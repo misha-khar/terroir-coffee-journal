@@ -3,42 +3,25 @@
 import { useState } from 'react'
 import LogEntryForm from './LogEntryForm'
 import { CoffeeLog } from '@/app/(journal)/dashboard/page'
-import { Edit3, Star, MapPin, Coffee, Plus, Search, Globe } from 'lucide-react'
+import { Edit3, Star, MapPin, Coffee, Plus, Globe } from 'lucide-react'
 
 export default function LogController({ initialLogs }: { initialLogs: CoffeeLog[] }) {
   const [isAdding, setIsAdding] = useState(false)
   const [editingLog, setEditingLog] = useState<CoffeeLog | null>(null)
-  const [searchQuery, setSearchQuery] = useState('')
-
-  const filteredLogs = initialLogs.filter(log => 
-    log.roaster_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    log.origin_country.toLowerCase().includes(searchQuery.toLowerCase())
-  )
 
   return (
-    <div className="space-y-10">
-      {/* Precision Search */}
-      <div className="relative group max-w-md mx-auto">
-        <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-300 group-focus-within:text-zinc-900 transition-colors" size={20} />
-        <input 
-          type="text" 
-          placeholder="Search roaster or origin..." 
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full rounded-3xl border border-zinc-100 bg-white px-14 py-5 text-sm font-bold outline-none focus:ring-2 focus:ring-zinc-900 shadow-sm transition-all placeholder:text-zinc-300"
-        />
-      </div>
-
+    <div className="space-y-8">
       {/* Discovery Shelf */}
       <div className="grid gap-8">
-        {filteredLogs.length > 0 ? (
-          filteredLogs.map((log) => (
+        {initialLogs.length > 0 ? (
+          initialLogs.map((log) => (
             <div 
               key={log.id} 
-              className="group relative flex flex-col gap-6 rounded-[3rem] border border-zinc-100 bg-white p-10 shadow-sm transition-all hover:shadow-xl hover:border-zinc-200"
+              className="group relative flex flex-col gap-6 rounded-[3.5rem] border border-zinc-100 bg-white p-10 shadow-sm transition-all hover:shadow-xl hover:border-zinc-200"
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-8">
+                  {/* Visual Identity Icon */}
                   <div className={`flex h-20 w-20 items-center justify-center rounded-[2rem] shadow-inner ${
                     log.entry_type === 'cafe' ? 'bg-orange-50 text-orange-600' : 'bg-zinc-50 text-zinc-900'
                   }`}>
@@ -70,7 +53,7 @@ export default function LogController({ initialLogs }: { initialLogs: CoffeeLog[
                 </div>
               </div>
 
-              {/* Technical Specifications */}
+              {/* Technical Specifications Row */}
               {(log.metadata?.variety || log.metadata?.process) && (
                 <div className="flex items-center gap-10 border-t border-zinc-50 pt-8">
                   {log.metadata.variety && (
@@ -105,12 +88,12 @@ export default function LogController({ initialLogs }: { initialLogs: CoffeeLog[
           ))
         ) : (
           <div className="py-24 text-center text-zinc-300 font-black uppercase tracking-widest">
-            Registry Empty for "{searchQuery}"
+            The Shelf is currently empty.
           </div>
         )}
       </div>
 
-      {/* Entry Overlay */}
+      {/* Entry Overlay Modal */}
       {(isAdding || editingLog) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/60 backdrop-blur-md p-6 animate-in fade-in duration-300">
           <LogEntryForm 
@@ -120,7 +103,7 @@ export default function LogController({ initialLogs }: { initialLogs: CoffeeLog[
         </div>
       )}
 
-      {/* Main Action Trigger */}
+      {/* Floating Action Button */}
       <button 
         onClick={() => setIsAdding(true)}
         className="fixed bottom-12 left-1/2 -translate-x-1/2 flex items-center gap-4 rounded-full bg-zinc-900 px-10 py-6 font-black text-white shadow-2xl hover:scale-105 active:scale-95 transition-all z-40 uppercase tracking-[0.2em] text-xs"
