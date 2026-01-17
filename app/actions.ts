@@ -4,76 +4,71 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 
-export async function signInWithGoogle() {
+/**
+ * Handles both creating new entries and updating existing ones.
+ * Using a single 'upsert' logic prevents code duplication.
+ */
+export async function upsertCoffeeLog(id: string | null, prevState: any, formData: FormData) {
   const supabase = await createClient()
   
-  // Explicitly use the site URL for Codespaces/Production
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+  // 1. Structural Data
+  const payload = {
+    roaster_name: formData.get('roaster_name') as string,
+    origin_country: formData.get('origin_country') as string,
+    entry_type: formData.get('entry_type') as string,
+    rating: parseFloat(formData.get('rating') as string),
+    flavor_notes: formData.getAll('flavor_notes') as string[],
+    notes: formData.get('notes') as string,
+    metadata: {
+      variety: formData.get('variety'),
+      elevation: formData.get('elevation'),
+      process: formData.get('process'),
+      price: formData.get('price'),
+    }
+  }
 
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: `${origin}/auth/callback`,
-    },
-  })
+  // 2. Validation
+  if (!payload.roaster_name || !payload.origin_country) {
+    return { error: "Roaster and Origin are required to archive a discovery." }
+  }
+
+  // 3. Database Operation
+  const query = id 
+    ? supabase.from('coffee_entries').update(payload).eq('id', id)
+    : supabase.from('coffee_entries').insert(payload)
+
+  const { error } = await query
 
   if (error) {
-    console.error('OAuth Error:', error)
-    redirect('/login?error=Google login failed')
+    console.error('DB Error:', error.message)
+    return { error: "Vault sync failed. Please check your connection." }
   }
 
-  if (data?.url) {
-    redirect(data.url)
-  }
+  // 4. Cache Management
+  revalidatePath('/dashboard')
+  
+  // Redirect only on new entries to clear the form state
+  if (!id) redirect('/dashboard')
+  return { success: true }
 }
 
-export async function login(formData: FormData) {
+/**
+ * Permanent removal of a discovery.
+ */
+export async function deleteCoffeeLog(id: string) {
   const supabase = await createClient()
-  const data = Object.fromEntries(formData)
-
-  const { error } = await supabase.auth.signInWithPassword({
-    email: data.email as string,
-    password: data.password as string,
-  })
-
-  if (error) {
-    redirect('/login?error=Invalid email or password')
-  }
-
-  revalidatePath('/', 'layout')
-  redirect('/dashboard')
+  const { error } = await supabase.from('coffee_entries').delete().eq('id', id)
+  
+  if (error) throw new Error("Could not delete entry.")
+  
+  revalidatePath('/dashboard')
 }
 
-export async function signup(formData: FormData) {
-  const supabase = await createClient()
-  const data = Object.fromEntries(formData)
-
-  const { error } = await supabase.auth.signUp({
-    email: data.email as string,
-    password: data.password as string,
-  })
-
-  if (error) {
-    redirect('/login?error=Could not create account')
-  }
-
-  redirect('/login?message=Check your email to confirm your account')
-}
-
+/**
+ * Standard Auth Sign Out
+ */
 export async function logout() {
   const supabase = await createClient()
-  
-  // 1. Sign out from Supabase (clears the session cookie)
-  const { error } = await supabase.auth.signOut()
-
-  if (error) {
-    console.error('Logout error:', error)
-    redirect('/dashboard?error=logout-failed')
-  }
-
-  // 2. Clear the cache for all pages to ensure no stale user data
-  revalidatePath('/', 'layout')
-  
-  // 3. Send the user back to the login screen
+  await supabase.auth.signOut()
   redirect('/login')
 }
