@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { logout } from '@/app/(auth)/actions'
+import { logout } from '@/app/auth/actions'
 import Image from 'next/image'
 
 export default async function DashboardPage() {
