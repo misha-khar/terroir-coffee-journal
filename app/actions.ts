@@ -1,3 +1,4 @@
+// app/actions.ts
 "use server";
 
 import { revalidatePath } from 'next/cache'
@@ -64,10 +65,14 @@ export async function signInWithGoogle() {
   if (data?.url) redirect(data.url)
 }
 
-export async function logout() {
+// Renamed from logout to signOut to resolve the component error
+export async function signOut() {
   const supabase = await createClient()
   await supabase.auth.signOut()
-  redirect('/login')
+  
+  // Clear the cache and send user to the public homepage
+  revalidatePath('/', 'layout')
+  redirect('/')
 }
 
 /**

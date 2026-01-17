@@ -1,6 +1,17 @@
+// app/terms/page.tsx
+import Link from "next/link";
+
 export default function TermsPage() {
   return (
     <div className="max-w-2xl mx-auto px-6 py-20 font-sans text-zinc-800">
+      {/* Back to Home Link */}
+      <Link 
+        href="/" 
+        className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-800 transition-colors mb-12"
+      >
+        ← Back to Home
+      </Link>
+
       <h1 className="text-3xl font-black italic mb-8 uppercase tracking-tighter">Terms of Service</h1>
       
       <div className="space-y-8 leading-relaxed">
