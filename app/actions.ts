@@ -49,11 +49,14 @@ export async function signup(formData: FormData) {
 
 export async function signInWithGoogle() {
   const supabase = await createClient()
+
+  // We point the redirect to our own domain's proxy route
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
+      // This tells Google to send the user back to your proxy
       redirectTo: `${origin}/auth/callback`,
     },
   })
@@ -73,7 +76,7 @@ export async function logout() {
 
 export async function upsertCoffeeLog(id: string | null, prevState: any, formData: FormData) {
   const supabase = await createClient()
-  
+
   const payload = {
     roaster_name: formData.get('roaster_name') as string,
     origin_country: formData.get('origin_country') as string,
@@ -89,7 +92,7 @@ export async function upsertCoffeeLog(id: string | null, prevState: any, formDat
     }
   }
 
-  const query = id 
+  const query = id
     ? supabase.from('coffee_entries').update(payload).eq('id', id)
     : supabase.from('coffee_entries').insert(payload)
 
