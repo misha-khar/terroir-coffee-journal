@@ -1,4 +1,5 @@
 import { login, signup, signInWithGoogle } from '@/app/actions'
+import Link from 'next/link'
 
 export default async function LoginPage(props: {
   searchParams: Promise<{ message?: string; error?: string }>
@@ -9,31 +10,23 @@ export default async function LoginPage(props: {
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 py-12 font-sans">
       <div className="w-full max-w-md space-y-8 rounded-[2.5rem] border border-zinc-200 bg-white p-10 shadow-xl">
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-900 text-white text-xl font-black italic tracking-tighter">
-            T
-          </div>
           <h2 className="text-3xl font-black tracking-tight text-zinc-900 italic">
             Terroir
           </h2>
-          <p className="mt-2 text-sm font-medium text-zinc-500">
-            Your specialty coffee discovery journal
+          <p className="mt-2 text-sm font-medium text-zinc-500 uppercase tracking-widest">
+            Discovery Journal
           </p>
         </div>
 
         <div className="mt-8 space-y-6">
-          {/* Google Login Section */}
-          <form>
+          {/* Form 1: Google Login (Independent) */}
+          <form action={signInWithGoogle}>
             <button
-              formAction={signInWithGoogle}
               type="submit"
-              className="group relative flex w-full items-center justify-center rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 text-sm font-bold text-zinc-700 transition-all hover:bg-zinc-50 hover:border-zinc-300 active:scale-[0.98]"
+              className="group relative flex w-full items-center justify-center rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 text-sm font-bold text-zinc-700 transition-all hover:bg-zinc-50 active:scale-[0.98]"
             >
               <span className="absolute left-4">
-                <img
-                  src="https://www.google.com/favicon.ico"
-                  alt="Google"
-                  className="h-5 w-5 opacity-80"
-                />
+                <img src="https://www.google.com/favicon.ico" alt="Google" className="h-5 w-5 opacity-80" />
               </span>
               Continue with Google
             </button>
@@ -48,42 +41,22 @@ export default async function LoginPage(props: {
             </div>
           </div>
 
-          {/* Email/Password Section */}
-          <form className="mt-8 space-y-6">
+          {/* Form 2: Email Login (Independent) */}
+          <form className="space-y-6">
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <label className="ml-1 block text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-                  Email address
-                </label>
-                <input
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  className="block w-full rounded-2xl border border-zinc-100 bg-zinc-50 px-4 py-3 text-zinc-900 placeholder-zinc-300 focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 transition-all sm:text-sm"
-                  placeholder="name@example.com"
-                />
+                <label className="ml-1 block text-[10px] font-bold uppercase tracking-widest text-zinc-400">Email address</label>
+                <input name="email" type="email" required className="block w-full rounded-2xl border border-zinc-100 bg-zinc-50 px-4 py-3 text-sm font-bold outline-none focus:ring-1 focus:ring-zinc-900 transition-all" />
               </div>
               <div className="space-y-1.5">
-                <label className="ml-1 block text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-                  Password
-                </label>
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  className="block w-full rounded-2xl border border-zinc-100 bg-zinc-50 px-4 py-3 text-zinc-900 placeholder-zinc-300 focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 transition-all sm:text-sm"
-                  placeholder="••••••••"
-                />
+                <label className="ml-1 block text-[10px] font-bold uppercase tracking-widest text-zinc-400">Password</label>
+                <input name="password" type="password" required className="block w-full rounded-2xl border border-zinc-100 bg-zinc-50 px-4 py-3 text-sm font-bold outline-none focus:ring-1 focus:ring-zinc-900 transition-all" />
               </div>
             </div>
 
-            {/* Error/Message Handling */}
+            {/* Message Handling */}
             {(searchParams.message || searchParams.error) && (
-              <div className={`rounded-xl p-3 text-xs font-bold text-center animate-in fade-in slide-in-from-top-2 ${
-                searchParams.error ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'
-              }`}>
+              <div className={`rounded-xl p-3 text-xs font-bold text-center ${searchParams.error ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
                 {searchParams.error || searchParams.message}
               </div>
             )}
@@ -105,22 +78,13 @@ export default async function LoginPage(props: {
               </button>
             </div>
           </form>
-          {/* ... inside your LoginPage component, below the form ... */}
-<footer className="mt-12 flex justify-center gap-8 border-t border-zinc-100 pt-8">
-  <a 
-    href="/privacy" 
-    className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300 hover:text-zinc-900 transition-colors"
-  >
-    Privacy Policy
-  </a>
-  <a 
-    href="/terms" 
-    className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300 hover:text-zinc-900 transition-colors"
-  >
-    Terms of Service
-  </a>
-</footer>
         </div>
+
+        {/* Public Footer */}
+        <footer className="mt-8 flex justify-center gap-6 border-t border-zinc-50 pt-8">
+          <Link href="/privacy" className="text-[10px] font-black uppercase tracking-widest text-zinc-300 hover:text-zinc-900 transition-colors">Privacy Policy</Link>
+          <Link href="/terms" className="text-[10px] font-black uppercase tracking-widest text-zinc-300 hover:text-zinc-900 transition-colors">Terms of Service</Link>
+        </footer>
       </div>
     </div>
   )
