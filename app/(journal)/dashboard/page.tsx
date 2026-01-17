@@ -1,5 +1,6 @@
+// app/(journal)/dashboard/page.tsx
 import { createClient } from '@/lib/supabase/server'
-import { logout } from '@/app/actions'
+import { signOut } from '@/app/actions' // Changed from logout to signOut
 import LogController from '@/components/LogController'
 import { Coffee, MapPin, Search } from 'lucide-react'
 
@@ -46,7 +47,8 @@ export default async function DashboardPage() {
             </div>
             <span className="font-bold tracking-tight text-zinc-900">Terroir</span>
           </div>
-          <form action={logout}>
+          {/* Action changed to signOut */}
+          <form action={signOut}>
             <button className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-red-500 transition-colors">
               Sign Out
             </button>
