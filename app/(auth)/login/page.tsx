@@ -105,6 +105,21 @@ export default async function LoginPage(props: {
               </button>
             </div>
           </form>
+          {/* ... inside your LoginPage component, below the form ... */}
+<footer className="mt-12 flex justify-center gap-8 border-t border-zinc-100 pt-8">
+  <a 
+    href="/privacy" 
+    className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300 hover:text-zinc-900 transition-colors"
+  >
+    Privacy Policy
+  </a>
+  <a 
+    href="/terms" 
+    className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300 hover:text-zinc-900 transition-colors"
+  >
+    Terms of Service
+  </a>
+</footer>
         </div>
       </div>
     </div>
