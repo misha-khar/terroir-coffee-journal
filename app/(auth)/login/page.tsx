@@ -1,4 +1,4 @@
-import { login, signup, signInWithGoogle } from '../actions'
+import { login, signup, signInWithGoogle } from '../../actions'
 
 export default async function LoginPage(props: {
   searchParams: Promise<{ message?: string; error?: string }>

@@ -30,8 +30,8 @@ export async function updateSession(request: NextRequest) {
 
     const isRootPage = request.nextUrl.pathname === '/'
 
-    // If no user and trying to access a protected page, go to login
-    if (!user && !isAuthPage && !isRootPage) {
+    // If there is no user and they aren't on the login page, boot them to login
+    if (!user && !request.nextUrl.pathname.startsWith('/login') && !request.nextUrl.pathname.startsWith('/auth')) {
         const url = request.nextUrl.clone()
         url.pathname = '/login'
         return NextResponse.redirect(url)

@@ -62,8 +62,18 @@ export async function signup(formData: FormData) {
 
 export async function logout() {
   const supabase = await createClient()
-  await supabase.auth.signOut()
   
+  // 1. Sign out from Supabase (clears the session cookie)
+  const { error } = await supabase.auth.signOut()
+
+  if (error) {
+    console.error('Logout error:', error)
+    redirect('/dashboard?error=logout-failed')
+  }
+
+  // 2. Clear the cache for all pages to ensure no stale user data
   revalidatePath('/', 'layout')
+  
+  // 3. Send the user back to the login screen
   redirect('/login')
 }
