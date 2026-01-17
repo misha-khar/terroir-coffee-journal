@@ -1,3 +1,4 @@
+// src/lib/supabase/middleware.ts
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
@@ -21,19 +22,38 @@ export async function updateSession(request: NextRequest) {
         }
     )
 
-    // Inside updateSession function in src/lib/supabase/middleware.ts
-
     const { data: { user } } = await supabase.auth.getUser()
+    const path = request.nextUrl.pathname
 
-    const isAuthPage = request.nextUrl.pathname.startsWith('/login') ||
-        request.nextUrl.pathname.startsWith('/auth')
+    // 1. Define your Public Routes
+    // Add any new public pages to this list
+    const publicRoutes = [
+        '/',
+        '/login',
+        '/auth',
+        '/privacy-policy',
+        '/terms-of-service',
+    ]
 
-    const isRootPage = request.nextUrl.pathname === '/'
+    // Check if the current path is in the public list or starts with an auth path
+    const isPublicRoute = publicRoutes.some(route => 
+        path === route || path.startsWith('/auth')
+    )
 
-    // If there is no user and they aren't on the login page, boot them to login
-    if (!user && !request.nextUrl.pathname.startsWith('/login') && !request.nextUrl.pathname.startsWith('/auth')) {
+    const isAuthPage = path.startsWith('/login')
+
+    // RULE A: If NOT logged in and trying to access a PROTECTED route
+    if (!user && !isPublicRoute) {
         const url = request.nextUrl.clone()
         url.pathname = '/login'
+        return NextResponse.redirect(url)
+    }
+
+    // RULE B: If LOGGED in and trying to access the Login page
+    // (We allow them to stay on Privacy/Terms even if logged in)
+    if (user && isAuthPage) {
+        const url = request.nextUrl.clone()
+        url.pathname = '/' 
         return NextResponse.redirect(url)
     }
 
