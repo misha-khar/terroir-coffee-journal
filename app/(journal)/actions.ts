@@ -12,10 +12,12 @@ export async function createCoffeeLog(prevState: any, formData: FormData) {
   const origin = formData.get('origin_country') as string
   const entry_type = formData.get('entry_type') as 'cafe' | 'bag'
   const rating = parseInt(formData.get('rating') as string)
+  
+  // Get all selected flavor notes from the checkboxes
+  const flavor_notes = formData.getAll('flavor_notes') as string[]
 
-  // Simple Validation
   if (!roaster || !origin || !rating) {
-    return { error: 'Please fill in all required fields.' }
+    return { error: 'Required fields are missing.' }
   }
 
   const { error } = await supabase.from('coffee_entries').insert({
@@ -23,13 +25,11 @@ export async function createCoffeeLog(prevState: any, formData: FormData) {
     origin_country: origin,
     entry_type: entry_type,
     rating: rating,
+    flavor_notes: flavor_notes, // Saved as a JSON array
   })
 
-  if (error) {
-    return { error: 'Failed to save log. Try again.' }
-  }
+  if (error) return { error: 'Failed to save.' }
 
-  // Refresh the dashboard and close the form
   revalidatePath('/dashboard')
   redirect('/dashboard')
 }
