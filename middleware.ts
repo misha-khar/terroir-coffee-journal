@@ -4,21 +4,21 @@ import { updateSession } from '@/lib/supabase/middleware'
 export async function middleware(request: NextRequest) {
   const { nextUrl } = request
   
-  // 1. Define your public routes that don't require login
-  const publicRoutes = ['/login', '/auth', '/privacy', '/terms']
+  // Explicitly allow these paths to bypass the auth check
+  const publicPaths = ['/login', '/auth', '/privacy', '/terms']
   
-  // 2. Check if the current path is public
-  const isPublicRoute = publicRoutes.some(route => 
-    nextUrl.pathname.startsWith(route)
+  const isPublicPath = publicPaths.some(path => 
+    nextUrl.pathname.startsWith(path)
   )
 
-  // 3. Update the session (this refreshes the cookie)
-  const response = await updateSession(request)
+  // If it's a public path, just update the session and let them through
+  if (isPublicPath) {
+    return await updateSession(request)
+  }
 
-  // 4. Logic: If not public and no session, you can redirect here 
-  // (or handle inside updateSession if following the standard Supabase pattern)
-  
-  return response
+  // For all other paths (like /dashboard), the updateSession logic 
+  // inside your middleware should handle the redirect to /login
+  return await updateSession(request)
 }
 
 export const config = {
@@ -28,7 +28,7 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
-     * Feel free to modify this pattern to include more paths.
+     * - Public assets (svg, png, etc)
      */
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
