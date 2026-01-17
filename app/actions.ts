@@ -49,15 +49,15 @@ export async function signup(formData: FormData) {
 
 export async function signInWithGoogle() {
   const supabase = await createClient()
-
-  // We point the redirect to our own domain's proxy route
+  
+  // Use localhost for dev, and your Vercel URL for production
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      // This tells Google to send the user back to your proxy
-      redirectTo: `${origin}/auth/callback`,
+      // This is the URI Google needs to see
+      redirectTo: `${origin}/auth-proxy/callback`, 
     },
   })
 
