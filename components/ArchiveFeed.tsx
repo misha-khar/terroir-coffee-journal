@@ -17,8 +17,8 @@ export default function ArchiveFeed({ initialLogs, experienceLevel }: { initialL
   return (
     <div className="space-y-4">
       {initialLogs.map((log) => (
-        <div 
-          key={log.id} 
+        <div
+          key={log.id}
           onClick={() => setViewingLog(log)}
           className="group flex flex-col md:flex-row md:items-center gap-6 p-6 md:p-10 bg-white border border-zinc-50 rounded-[2.5rem] hover:shadow-xl hover:border-zinc-200 active:scale-[0.99] transition-all duration-500 cursor-pointer"
         >
@@ -60,7 +60,7 @@ export default function ArchiveFeed({ initialLogs, experienceLevel }: { initialL
       ))}
 
       {viewingLog && (
-        <CoffeeViewCard 
+        <CoffeeViewCard
           log={viewingLog}
           experienceLevel={experienceLevel}
           onClose={() => setViewingLog(null)}
@@ -70,7 +70,7 @@ export default function ArchiveFeed({ initialLogs, experienceLevel }: { initialL
 
       {editingLog && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-900/40 backdrop-blur-md p-4 animate-in fade-in duration-300">
-          <LogEntryForm initialData={editingLog} roasterList={roasterList} cafeList={cafeList} onClose={() => setEditingLog(null)} />
+          <LogEntryForm initialData={editingLog} roasterList={roasterList} cafeList={cafeList} experienceLevel={experienceLevel} onClose={() => setEditingLog(null)} />
         </div>
       )}
     </div>

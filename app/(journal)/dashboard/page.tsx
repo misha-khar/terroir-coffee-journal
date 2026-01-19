@@ -60,7 +60,7 @@ export default async function DashboardPage() {
           </h1>
         </header>
 
-        <DashboardHub roasterList={roasterList} cafeList={cafeList as string[]} />
+        <DashboardHub roasterList={roasterList} experienceLevel={experienceLevel} cafeList={cafeList as string[]} />
       </main>
     </div>
   )

@@ -43,13 +43,6 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
           <span className="text-[9px] font-black uppercase tracking-widest text-zinc-300">Roasters Logged</span>
           <span className="text-4xl font-black italic tracking-tighter leading-none">{uniqueRoasters}</span>
         </div>
-        <div className="col-span-2 md:col-span-1 bg-zinc-900 p-6 rounded-[2rem] flex flex-col justify-between h-32 shadow-xl">
-          <span className="text-[9px] font-black uppercase tracking-widest text-zinc-500 italic">Curated Favorites</span>
-          <div className="flex items-center justify-between">
-            <span className="text-4xl font-black italic tracking-tighter text-white">{favoritesCount}</span>
-            <Heart size={20} className="fill-red-500 text-red-500" />
-          </div>
-        </div>
       </div>
 
       {/* Primary Action */}
@@ -125,6 +118,7 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
             initialData={editingLog} 
             roasterList={roasterList}
             cafeList={cafeList}
+            experienceLevel={experienceLevel}
             onClose={() => { setIsAdding(false); setEditingLog(null); }} 
           />
         </div>
