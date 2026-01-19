@@ -17,18 +17,38 @@ export default function PrivacyPage() {
       
       <div className="space-y-8 leading-relaxed">
         <section className="space-y-4">
-          <h2 className="text-lg font-black uppercase tracking-tight">1. Data Collection</h2>
-          <p>Terroir collects your email address and name via Google OAuth or manual registration solely for the purpose of creating and maintaining your personal coffee journal.</p>
+          <h2 className="text-lg font-black uppercase tracking-tight">1. Data Collection & Access</h2>
+          <p>Terroir collects information to provide a better experience for all our users. When you use our service, we may access the following:</p>
+          <ul className="list-disc ml-6 space-y-2 text-zinc-600">
+            <li><strong>Google User Data:</strong> If you choose to sign in with Google, we access your <strong>primary Google email address</strong> and <strong>basic profile information</strong> (specifically your name and profile picture URL).</li>
+            <li><strong>Manual Registration:</strong> If you register manually, we collect the email address and password you provide.</li>
+          </ul>
         </section>
 
         <section className="space-y-4">
-          <h2 className="text-lg font-black uppercase tracking-tight">2. Coffee Log Data</h2>
-          <p>The roast data, flavor notes, and technical metadata you input are stored securely in Supabase. This data is private by default and is not shared with or sold to third parties.</p>
+          <h2 className="text-lg font-black uppercase tracking-tight">2. Data Usage</h2>
+          <p>We use the data we access for the following specific purposes:</p>
+          <ul className="list-disc ml-6 space-y-2 text-zinc-600">
+            <li><strong>Account Identification:</strong> Your Google email address is used as a unique identifier to create and secure your Terroir account.</li>
+            <li><strong>Personalization:</strong> Your name and profile picture are used to personalize your "Vault Access" dashboard and user settings.</li>
+            <li><strong>Service Provision:</strong> This data is processed solely to maintain your personal coffee journal and provide the core functionality of the application.</li>
+            <li><strong>Security:</strong> We do not share, sell, or provide your Google user data to third-party ad networks or unrelated services.</li>
+          </ul>
         </section>
 
         <section className="space-y-4">
-          <h2 className="text-lg font-black uppercase tracking-tight">3. Security</h2>
-          <p>We use industry-standard encryption and Row Level Security (RLS) to ensure that your coffee logs are only accessible by you.</p>
+          <h2 className="text-lg font-black uppercase tracking-tight">3. Coffee Log Data</h2>
+          <p>The roast data, flavor notes, and technical metadata you input are stored securely in Supabase. This data is private by default and is restricted to your authenticated session using Row Level Security (RLS).</p>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-lg font-black uppercase tracking-tight">4. Data Retention and Deletion</h2>
+          <p>We retain your data for as long as your account is active. You may delete your account and all associated coffee logs at any time through the "Settings" page, which will trigger an immediate and permanent removal of your data from our active databases.</p>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-lg font-black uppercase tracking-tight">5. Security</h2>
+          <p>We use industry-standard encryption and secure authentication protocols to ensure that your data remains protected and accessible only to you.</p>
         </section>
       </div>
     </div>
