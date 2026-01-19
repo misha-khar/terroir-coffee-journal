@@ -20,7 +20,7 @@ export default async function ArchivePage() {
       <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-zinc-100 px-6 py-5">
         <div className="mx-auto max-w-4xl flex items-center justify-between">
           
-          {/* Prominent Back Button */}
+          {/* Prominent Back Button: Audited for high-contrast mobile touch */}
           <Link 
             href="/dashboard" 
             className="group flex items-center gap-3 bg-white border border-zinc-200 px-5 py-2.5 rounded-2xl hover:bg-zinc-900 hover:border-zinc-900 transition-all shadow-sm active:scale-95"

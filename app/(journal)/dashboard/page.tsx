@@ -1,11 +1,9 @@
-// app/(journal)/dashboard/page.tsx
 import { createClient } from '@/lib/supabase/server'
 import { signOut } from '@/app/actions'
 import DashboardHub from '@/components/DashboardHub'
 import { Settings, LogOut } from 'lucide-react'
 import Link from 'next/link'
 
-// This MUST have the 'export' keyword
 export interface CoffeeLog {
   id: string
   coffee_name: string | null
@@ -41,7 +39,7 @@ export default async function DashboardPage() {
   const cafeList = Array.from(new Set(logs?.map(l => l.cafe_name).filter(Boolean) || [])).sort()
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans">
+    <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans selection:bg-zinc-900 selection:text-white">
       <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-zinc-100 px-6 py-4">
         <div className="mx-auto max-w-2xl flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -49,17 +47,17 @@ export default async function DashboardPage() {
             <span className="text-xs font-gray uppercase tracking-[0.3em] italic">Current Level: {experienceLevel}</span>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/settings" className="p-2 text-zinc-400 hover:text-zinc-900 transition-colors"><Settings size={18} /></Link>
-            <form action={signOut}><button className="p-2 text-zinc-400 hover:text-red-500 transition-colors"><LogOut size={18} /></button></form>
+            <Link href="/settings" className="p-3 text-zinc-400 hover:text-zinc-900 transition-colors rounded-xl hover:bg-zinc-50"><Settings size={20} /></Link>
+            <form action={signOut}><button className="p-3 text-zinc-400 hover:text-red-500 transition-colors rounded-xl hover:bg-red-50"><LogOut size={20} /></button></form>
           </div>
         </div>
       </nav>
 
       <main className="mx-auto max-w-2xl px-6 py-12 md:py-24">
         <header className="mb-16 space-y-4">
-          <h2 className="text-4xl md:text-6xl font-black italic uppercase tracking-tighter leading-[0.85]">
-            Log a Coffee<br />// View Your Archive
-          </h2>
+          <h1 className="text-6xl md:text-8xl font-black italic uppercase tracking-tighter leading-[0.85]">
+            Vault<br />Access
+          </h1>
         </header>
 
         <DashboardHub roasterList={roasterList} cafeList={cafeList as string[]} />
