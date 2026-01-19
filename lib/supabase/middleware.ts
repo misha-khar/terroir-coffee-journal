@@ -32,26 +32,19 @@ export async function updateSession(request: NextRequest) {
     const path = request.nextUrl.pathname
 
     // 1. Define all routes that should be accessible without logging in
+    // Removed '/login' as it no longer exists
     const publicRoutes = [
         '/',
-        '/login',
         '/privacy',
         '/terms',
     ]
 
     // Check if current path is public or an auth callback path
     const isPublicRoute = publicRoutes.includes(path) || path.startsWith('/auth')
-    const isAuthPage = path.startsWith('/login')
 
-    // RULE: If not logged in and trying to access a non-public route, go to login
+    // RULE: If not logged in and trying to access a non-public route (like /dashboard), 
+    // redirect to the homepage
     if (!user && !isPublicRoute) {
-        const url = request.nextUrl.clone()
-        url.pathname = '/login'
-        return NextResponse.redirect(url)
-    }
-
-    // RULE: If logged in and trying to access login, go to home
-    if (user && isAuthPage) {
         const url = request.nextUrl.clone()
         url.pathname = '/'
         return NextResponse.redirect(url)

@@ -14,6 +14,8 @@ const badwords = new BadWordsNext({ data: en });
  * AUTHENTICATION ACTIONS
  */
 
+// app/actions.ts
+
 export async function login(formData: FormData) {
   const supabase = await createClient()
   const email = formData.get('email') as string
@@ -25,7 +27,8 @@ export async function login(formData: FormData) {
   })
 
   if (error) {
-    redirect('/login?error=Invalid credentials')
+    // Redirect back to home with error
+    redirect('/?error=Invalid credentials')
   }
 
   revalidatePath('/', 'layout')
@@ -43,10 +46,12 @@ export async function signup(formData: FormData) {
   })
 
   if (error) {
-    redirect('/login?error=Could not create account')
+    // Redirect back to home with error
+    redirect(`/?error=${encodeURIComponent(error.message)}`)
   }
 
-  redirect('/login?message=Check your email to confirm your account')
+  // Redirect back to home with success message
+  redirect('/?message=Check your email to confirm your account')
 }
 
 /**
@@ -55,7 +60,7 @@ export async function signup(formData: FormData) {
  */
 export async function signInWithGoogle() {
   const supabase = await createClient()
-  
+
   // Use the origin (localhost or production domain)
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 
@@ -82,7 +87,7 @@ export async function signOut() {
 
 export async function updateProfile(prevState: any, formData: FormData) {
   const supabase = await createClient()
-  
+
   const screenName = formData.get('screen_name') as string
   const experienceLevel = formData.get('experience_level') as string
 
@@ -92,9 +97,9 @@ export async function updateProfile(prevState: any, formData: FormData) {
   }
 
   const { error } = await supabase.auth.updateUser({
-    data: { 
+    data: {
       screen_name: screenName,
-      experience_level: experienceLevel 
+      experience_level: experienceLevel
     }
   })
 
