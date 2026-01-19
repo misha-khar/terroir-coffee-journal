@@ -68,3 +68,46 @@ export const LEXICON_NOTES = [
   "Spices", "Cinnamon", "Clove", "Ginger", "Black Pepper",
   "Earthy", "Herbal", "Tea-like", "Earl Grey", "Black Tea"
 ].sort();
+
+export const SCA_FLAVOR_MAP: Record<string, { category: string, color: string }> = {
+  // Fruity
+  'Blackberry': { category: 'Fruity', color: '#da1f28' },
+  'Raspberry': { category: 'Fruity', color: '#da1f28' },
+  'Blueberry': { category: 'Fruity', color: '#da1f28' },
+  'Strawberry': { category: 'Fruity', color: '#da1f28' },
+  'Cherry': { category: 'Fruity', color: '#da1f28' },
+  'Plum': { category: 'Fruity', color: '#da1f28' },
+  'Orange': { category: 'Fruity', color: '#da1f28' },
+  'Lemon': { category: 'Fruity', color: '#da1f28' },
+  'Lime': { category: 'Fruity', color: '#da1f28' },
+  'Grape': { category: 'Fruity', color: '#da1f28' },
+  'Apple': { category: 'Fruity', color: '#da1f28' },
+  'Peach': { category: 'Fruity', color: '#da1f28' },
+  'Pear': { category: 'Fruity', color: '#da1f28' },
+  'Pineapple': { category: 'Fruity', color: '#da1f28' },
+  // Floral
+  'Jasmine': { category: 'Floral', color: '#e0719c' },
+  'Rose': { category: 'Floral', color: '#e0719c' },
+  'Chamomile': { category: 'Floral', color: '#e0719c' },
+  'Black Tea': { category: 'Floral', color: '#e0719c' },
+  // Sweet
+  'Caramel': { category: 'Sweet', color: '#f39422' },
+  'Honey': { category: 'Sweet', color: '#f39422' },
+  'Vanilla': { category: 'Sweet', color: '#f39422' },
+  'Brown Sugar': { category: 'Sweet', color: '#f39422' },
+  'Maple Syrup': { category: 'Sweet', color: '#f39422' },
+  // Nutty/Cocoa
+  'Chocolate': { category: 'Nutty/Cocoa', color: '#a87b51' },
+  'Dark Chocolate': { category: 'Nutty/Cocoa', color: '#a87b51' },
+  'Almond': { category: 'Nutty/Cocoa', color: '#a87b51' },
+  'Hazelnut': { category: 'Nutty/Cocoa', color: '#a87b51' },
+  'Peanut': { category: 'Nutty/Cocoa', color: '#a87b51' },
+  // Spices
+  'Cinnamon': { category: 'Spices', color: '#c94930' },
+  'Nutmeg': { category: 'Spices', color: '#c94930' },
+  'Clove': { category: 'Spices', color: '#c94930' },
+  // Roasted
+  'Smoky': { category: 'Roasted', color: '#3e3b39' },
+  'Tobacco': { category: 'Roasted', color: '#3e3b39' },
+  'Malt': { category: 'Roasted', color: '#3e3b39' },
+};

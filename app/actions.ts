@@ -56,7 +56,7 @@ export async function signup(formData: FormData) {
     redirect(`/?error=${encodeURIComponent(message)}`)
   }
 
-  redirect('/?message=Check your email to verify your identity.')
+  redirect('/? message=Check your email to verify your identity.')
 }
 
 export async function signInWithGoogle() {
@@ -78,6 +78,50 @@ export async function signOut() {
   await supabase.auth.signOut()
   revalidatePath('/', 'layout')
   redirect('/')
+}
+
+/**
+ * USER PROFILE & SETTINGS
+ */
+
+export async function updateProfile(prevState: any, formData: FormData) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: "Identify yourself to update credentials." }
+
+  const screenName = formData.get('screen_name') as string
+  const experienceLevel = formData.get('experience_level') as string
+
+  if (badwords.check(screenName)) {
+    return { error: "Please choose a more appropriate screen name." }
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    data: { 
+      screen_name: screenName,
+      experience_level: experienceLevel 
+    }
+  })
+
+  if (error) return { error: error.message }
+
+  revalidatePath('/settings')
+  revalidatePath('/dashboard')
+  return { success: "Archive credentials updated successfully." }
+}
+
+export async function deleteUserAccount() {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('delete_user_account')
+
+  if (error) {
+    console.error("Error deleting account:", error.message)
+    redirect("/settings?error=Failed to delete account")
+  }
+
+  await supabase.auth.signOut()
+  revalidatePath("/", "layout")
+  redirect("/")
 }
 
 /**
@@ -130,7 +174,7 @@ export async function deleteCoffeeLog(id: string) {
 }
 
 /**
- * SUPPORT & FEEDBACK
+ * SUPPORT & FEEDBACK (Discord Webhook Approach)
  */
 export async function submitSupportRequest(formData: FormData) {
   const supabase = await createClient();
@@ -169,6 +213,7 @@ export async function submitSupportRequest(formData: FormData) {
 
     return { success: true };
   } catch (error: any) {
+    console.error("Transmission error:", error);
     return { error: "Failed to send transmission." };
   }
 }
