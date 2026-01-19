@@ -99,9 +99,9 @@ export async function updateProfile(prevState: any, formData: FormData) {
   }
 
   const { error } = await supabase.auth.updateUser({
-    data: { 
+    data: {
       screen_name: screenName,
-      experience_level: experienceLevel 
+      experience_level: experienceLevel
     }
   })
 
@@ -181,7 +181,7 @@ export async function deleteCoffeeLog(id: string) {
 export async function submitSupportRequest(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  
+
   if (!user) return { error: "Identify yourself to submit feedback." };
 
   const type = formData.get('type') as string;
@@ -221,54 +221,84 @@ export async function submitSupportRequest(formData: FormData) {
 }
 
 /**
- * ANALYZE COFFEE LOGS
+ * ANALYZE COFFEE ARCHIVE (Buying & Ordering Focus)
  */
 export async function analyzePalateMetrics() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  
-  // 1. Check if user exists
+
+  // 1. Authentication & Feature Gate
   if (!user) return { error: "Identify yourself to unlock insights." };
 
-  // 2. Feature Gate: Check for 'is_tester' flag in metadata
   const isTester = user.user_metadata?.is_tester === true;
   if (!isTester) {
     return { error: "Access Restricted: You are not currently in the testing cohort." };
   }
 
-  // Fetch only the necessary fields for sensory analysis
+  // 2. Resolve Experience Level & Sensory Instructions
+  // Mapping specific tiers to retail-focused LLM guidance
+  type ExperienceLevel = 'Beginner' | 'Home Pro' | 'Barista';
+  const experienceLevel = (user.user_metadata?.experience_level as ExperienceLevel) || 'Beginner';
+
+  const levelInstructions: Record<ExperienceLevel, string> = {
+    'Beginner': `Focus on "Profile Buying." Recommend broad flavor categories (e.g., 'Smooth & Nutty') found on standard retail labels. Explain regions simply (e.g., 'Central American coffees are often like chocolate'). Avoid technical jargon.`,
+    'Home Pro': `Focus on "Retail Nuance." Discuss processing methods (Honey, Natural, Washed) and elevation. Help them identify roaster styles (e.g., 'Nordic Light' vs. 'Modern Medium') and specific botanical varietals.`,
+    'Barista': `Focus on "Advanced Curation." Discuss micro-lot specificities, rare varietals (Sidra, Gesha, Wush Wush), and experimental fermentation. Focus on navigating "Competition Series" or "Limited Release" retail menus with high sensory precision.`
+  };
+
+  const selectedInstructions = levelInstructions[experienceLevel];
+
+  // 3. Data Extraction (Intrinsic Sensory Attributes Only)
   const { data: logs } = await supabase
     .from('coffee_entries')
     .select('origin_country, rating, flavor_notes, notes, metadata')
     .eq('user_id', user.id);
 
   if (!logs || logs.length < 3) {
-    return { error: "Log at least 3 coffees to calibrate the AI analysis." };
+    return { error: "Log at least 3 coffees to calibrate the curation engine." };
   }
 
   try {
+    // 4. LLM Generation
     const { text } = await generateText({
       model: google("gemini-2.0-flash"),
-      prompt: `Act as a professional Q-Grader and sensory analyst. 
-      Analyze these coffee logs and identify 3 distinct patterns in this user's palate based on their origins, processing methods, and bag notes. 
-      Provide 2 "Expert Recommendations" for what they should seek out next.
-      Keep the tone sophisticated yet accessible, like a high-end coffee journal.
-      Provide the response in markdown format with appropriate section headings and formating as needed.
-      Logs Data: ${JSON.stringify(logs)}`,
+      prompt: `Act as a professional Coffee Curator and Retail Consultant. 
+      Your audience is a coffee ${experienceLevel}.
+      
+      CORE DIRECTIVE: Generate a "Buying & Ordering Guide" based on their log history. 
+      DO NOT discuss brewing equipment, techniques, or recipes. Focus exclusively on what they should BUY or ORDER.
+      
+      ADAPT SENSORY DEPTH: ${selectedInstructions}
+  
+      Format strictly in Markdown:
+      1. ## Your Buying Profile (Summary of the 'Bag Attributes' they gravitate toward based on 3 distinct patterns)
+      2. ## Next Retail Discovery (2-3 specific coffee regions, producers, or varietals to look for on their next bag purchase)
+      3. ## The Cafe Order (Specific descriptors or origins to ask for when ordering at a multi-roaster shop to ensure they get something they love)
+      
+      Tone: Editorial, sophisticated, and tailored for a ${experienceLevel}.
+      Do not include images, links, or external references.
+      Logs: ${JSON.stringify(logs)}`,
     });
 
-    // SAVE TO METADATA: Store the insight and the current timestamp
     const generatedAt = new Date().toISOString();
-    await supabase.auth.updateUser({
-      data: { 
-        last_ai_insight: text,
-        ai_insight_generated_at: generatedAt
-      }
-    });
 
-    return { analysis: text };
+    // SUCCESS: Save to the DB Table, NOT Metadata
+    const { error: dbError } = await supabase
+      .from('ai_insights')
+      .upsert({ 
+        user_id: user.id, 
+        content: text, 
+        generated_at: generatedAt,
+        experience_level: experienceLevel 
+      }, { onConflict: 'user_id' });
+
+    if (dbError) throw dbError;
+
+    revalidatePath('/recs');
+    revalidatePath('/stats');
+    return { analysis: text, generatedAt };
   } catch (error: any) {
     console.error("AI Analysis Error:", error);
-    return { error: "The sensory engine is currently offline. Please try again later." };
+    return { error: "Analysis failed. Please try again." };
   }
 }

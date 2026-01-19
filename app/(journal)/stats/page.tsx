@@ -6,7 +6,6 @@ import {
 } from 'lucide-react'
 import PalateWheel from '@/components/PalateWheel'
 import { SCA_FLAVOR_MAP } from '@/lib/coffee-data'
-import AIInsights from '@/components/AIInsights'
 
 export default async function StatsPage() {
   const supabase = await createClient()
@@ -201,10 +200,6 @@ export default async function StatsPage() {
                </div>
             </div>
           </div>
-          
-          <section className="mt-12">
-          <AIInsights user={user} />
-        </section>
 
         <footer className="mt-12 p-10 bg-zinc-50 border border-zinc-100 rounded-[3rem] border-dashed flex flex-col items-center justify-center py-12 text-center">
           <Activity className="text-zinc-200 mb-4" size={32} />
