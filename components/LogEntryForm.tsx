@@ -1,158 +1,219 @@
 'use client'
 
-import { useState, useActionState, useEffect } from 'react'
+import { useState, useActionState, useEffect, useRef } from 'react'
 import { upsertCoffeeLog, deleteCoffeeLog } from '@/app/actions'
-import { COUNTRIES, VARIETIES, PROCESSES, LEXICON_NOTES } from '@/lib/coffee-data'
-import { X, ChevronDown, ChevronUp, Microscope, Plus, Tag, Globe, Trash2, PencilLine, Layers } from 'lucide-react'
+import { BREW_METHODS, VARIETIES, PROCESSES, LEXICON_NOTES, SPECIALTY_REGIONS } from '@/lib/coffee-data'
+import countries from 'world-countries'
+import { X, Plus, Tag, PencilLine, Layers, Trash2, Zap, Heart, MessageSquare, Calendar, Bookmark } from 'lucide-react'
 
-export default function LogEntryForm({ initialData, onClose }: { initialData?: any, onClose: () => void }) {
+const COMBINED_ORIGINS = Array.from(
+  new Set([...countries.map(c => c.name.common), ...SPECIALTY_REGIONS])
+).sort((a, b) => a.localeCompare(b))
+
+interface LogEntryFormProps {
+  initialData?: any
+  roasterList: string[]
+  cafeList: string[]
+  onClose: () => void
+}
+
+export default function LogEntryForm({ initialData, roasterList, cafeList, onClose }: LogEntryFormProps) {
   const boundAction = upsertCoffeeLog.bind(null, initialData?.id || null)
   const [state, formAction, isPending] = useActionState(boundAction, null)
-  
+
+  const [entryType, setEntryType] = useState(initialData?.entry_type || 'Cafe')
   const [rating, setRating] = useState(initialData?.rating || 7)
   const [showAdvanced, setShowAdvanced] = useState(!!initialData?.metadata?.variety)
-  const [customNotes, setCustomNotes] = useState<string[]>(
-    initialData?.flavor_notes?.filter((n: string) => !LEXICON_NOTES.includes(n)) || []
-  )
-  const [currentCustom, setCurrentCustom] = useState('')
+  const [flavorNotes, setFlavorNotes] = useState<string[]>(initialData?.flavor_notes || [])
+  const [currentNote, setCurrentNote] = useState('')
+  
+  const today = new Date().toISOString().split('T')[0]
+  const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || today)
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    if (e.target) {
+      e.target.style.height = 'auto'
+      e.target.style.height = `${e.target.scrollHeight}px`
+    }
+  }
 
   useEffect(() => {
-    if (state?.success && initialData) onClose()
+    if (state?.success && !initialData) onClose()
   }, [state, initialData, onClose])
 
-  const addCustomNote = () => {
-    if (currentCustom.trim() && !customNotes.includes(currentCustom.trim())) {
-      setCustomNotes([...customNotes, currentCustom.trim()])
-      setCurrentCustom('')
+  const handleAddNote = (e?: React.MouseEvent | React.KeyboardEvent) => {
+    if (e) e.preventDefault()
+    const trimmed = currentNote.trim()
+    if (trimmed && !flavorNotes.includes(trimmed)) {
+      setFlavorNotes([...flavorNotes, trimmed])
+      setCurrentNote('')
     }
   }
 
   return (
-    <div className="relative w-full max-w-xl rounded-[3.5rem] bg-white shadow-2xl border border-zinc-200 max-h-[90vh] overflow-hidden flex flex-col font-sans">
-      {/* Header */}
-      <header className="flex justify-between items-center p-8 border-b border-zinc-50 bg-white z-10">
-        <h2 className="text-2xl font-black text-zinc-900 italic tracking-tighter uppercase flex items-center gap-3">
-          {initialData ? <PencilLine size={24} /> : <Plus size={24} />}
-          {initialData ? 'Edit Record' : 'Log Discovery'}
+    <div className="relative w-full max-w-xl rounded-t-[2.5rem] md:rounded-[3.5rem] bg-white shadow-2xl border border-zinc-200 h-[95vh] flex flex-col font-sans overflow-hidden">
+      
+      <header className="flex justify-between items-center p-6 md:p-8 border-b border-zinc-50 bg-white shrink-0 z-20">
+        <h2 className="text-xl md:text-2xl font-black text-zinc-900 italic tracking-tighter uppercase flex items-center gap-3">
+          {initialData ? <PencilLine size={24} /> : <Zap size={24} />}
+          {initialData ? 'Update Record' : 'Log Coffee'}
         </h2>
         <button type="button" onClick={onClose} className="h-10 w-10 flex items-center justify-center rounded-full bg-zinc-50 text-zinc-300 hover:text-zinc-900 transition-all">
           <X size={20} />
         </button>
       </header>
 
-      <form action={formAction} className="flex-1 overflow-y-auto no-scrollbar p-8 space-y-12">
-        
-        {/* IDENTITY BLOCK */}
-        <section className="space-y-6">
-          <div className="flex gap-2 p-1 bg-zinc-100 rounded-2xl w-fit">
-            {['cafe', 'bag'].map((type) => (
-              <label key={type} className="cursor-pointer">
-                <input type="radio" name="entry_type" value={type} defaultChecked={initialData?.entry_type === type || (type === 'cafe' && !initialData)} className="peer hidden" />
-                <div className="px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all peer-checked:bg-white peer-checked:text-zinc-900 peer-checked:shadow-sm text-zinc-400">
-                  {type}
-                </div>
-              </label>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300">Roaster</label>
-              <input name="roaster_name" defaultValue={initialData?.roaster_name} placeholder="Roaster Name" className="w-full text-xl font-bold outline-none bg-transparent border-b border-zinc-100 focus:border-zinc-900 pb-2 transition-all" required />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300">Origin</label>
-              <input list="countries" name="origin_country" defaultValue={initialData?.origin_country} placeholder="Select Country" className="w-full text-xl font-bold outline-none bg-transparent border-b border-zinc-100 focus:border-zinc-900 pb-2 transition-all" required />
-              <datalist id="countries">{COUNTRIES.map(c => <option key={c} value={c} />)}</datalist>
-            </div>
-          </div>
-        </section>
-
-        {/* SENSORY VAULT */}
-        <section className="bg-zinc-50 rounded-[3rem] p-10 space-y-10 border border-zinc-100/50">
-          <div className="space-y-6">
-            <div className="flex justify-between items-end">
-              <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-400">Score</label>
-              <div className="flex items-baseline gap-1">
-                <span className="text-6xl font-black italic tracking-tighter text-zinc-900">{rating}</span>
-                <span className="text-xl font-bold text-zinc-300">.0</span>
-              </div>
-            </div>
-            <input name="rating" type="range" min="1" max="10" step="1" value={rating} onChange={(e) => setRating(parseFloat(e.target.value))} className="w-full h-2 rounded-lg bg-zinc-200 appearance-none accent-zinc-900 cursor-pointer" />
-          </div>
-
-          <div className="space-y-6">
-            <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-400 flex items-center gap-2"><Tag size={14} className="text-zinc-300" /> Sensory Profile</label>
-            <div className="flex flex-wrap gap-2.5">
-              {LEXICON_NOTES.map((note) => (
-                <label key={note} className="cursor-pointer">
-                  <input type="checkbox" name="flavor_notes" value={note} defaultChecked={initialData?.flavor_notes?.includes(note)} className="peer hidden" />
-                  <div className="rounded-xl border border-zinc-200 bg-white px-5 py-2 text-[10px] font-extrabold uppercase tracking-widest text-zinc-500 peer-checked:bg-zinc-900 peer-checked:text-white peer-checked:border-zinc-900 transition-all hover:bg-zinc-100">
-                    {note}
+      <form action={formAction} className="flex-1 overflow-y-auto no-scrollbar scroll-smooth flex flex-col">
+        <div className="p-6 md:p-8 space-y-12 flex-1">
+          
+          <section className="space-y-8">
+            <div className="flex gap-2 p-1 bg-zinc-100 rounded-2xl w-fit">
+              {['Cafe', 'At Home'].map((type) => (
+                <label key={type} className="cursor-pointer">
+                  <input type="radio" name="entry_type" value={type} onChange={() => setEntryType(type)} checked={entryType === type} className="peer hidden" />
+                  <div className="px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all peer-checked:bg-white peer-checked:text-zinc-900 text-zinc-400">
+                    {type}
                   </div>
                 </label>
               ))}
-              {customNotes.map(note => (
-                <label key={note} className="cursor-pointer">
-                  <input type="checkbox" name="flavor_notes" value={note} defaultChecked className="peer hidden" />
-                  <div className="rounded-xl bg-zinc-900 text-white px-5 py-2 text-[10px] font-extrabold uppercase tracking-widest">{note}</div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-8">
+              {/* Primary Coffee Name Field */}
+              <div className="md:col-span-2 space-y-1.5 border-b border-zinc-900/5 pb-4">
+                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2">
+                  <Bookmark size={10} /> Coffee Name
                 </label>
+                <input 
+                  name="coffee_name" 
+                  defaultValue={initialData?.coffee_name} 
+                  placeholder="e.g. Ethiopia Guji, Summer Blend..." 
+                  className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent placeholder:text-zinc-100 focus:text-zinc-900 transition-all" 
+                />
+              </div>
+
+              {entryType === 'Cafe' && (
+                <div className="space-y-1.5 animate-in fade-in slide-in-from-left-2">
+                  <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Cafe</label>
+                  <input name="cafe_name" defaultValue={initialData?.cafe_name} list="cafe-history" placeholder="Location..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 focus:border-zinc-900 pb-2 bg-transparent" />
+                  <datalist id="cafe-history">{cafeList.map(name => <option key={name} value={name} />)}</datalist>
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Roaster</label>
+                <input name="roaster_name" defaultValue={initialData?.roaster_name} list="roaster-history" placeholder="Roaster..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 focus:border-zinc-900 pb-2 bg-transparent" required />
+                <datalist id="roaster-history">{roasterList.map(name => <option key={name} value={name} />)}</datalist>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Origin</label>
+                <input name="origin_country" defaultValue={initialData?.origin_country} list="origin-list" placeholder="Select Region" className="w-full text-lg font-bold outline-none border-b border-zinc-100 focus:border-zinc-900 pb-2 bg-transparent" required />
+                <datalist id="origin-list">{COMBINED_ORIGINS.map(origin => <option key={origin} value={origin} />)}</datalist>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Brew Method</label>
+                <input name="brewing_type" defaultValue={initialData?.brewing_type} list="brewing-list" placeholder="Method..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 focus:border-zinc-900 pb-2 bg-transparent" />
+                <datalist id="brewing-list">{BREW_METHODS.map(p => <option key={p} value={p} />)}</datalist>
+              </div>
+            </div>
+          </section>
+
+          {/* Sensory Tags Section */}
+          <section className="space-y-6">
+            <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-300 flex items-center gap-2 italic">
+              <Tag size={14} /> Flavor Notes
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {flavorNotes.map((note) => (
+                <div key={note} className="flex items-center gap-2 rounded-xl bg-zinc-900 text-white px-4 py-2 text-[10px] font-black uppercase tracking-widest">
+                  <span>{note}</span>
+                  <button type="button" onClick={() => setFlavorNotes(n => n.filter(x => x !== note))} className="text-zinc-400 hover:text-white"><X size={12} strokeWidth={3} /></button>
+                  <input type="hidden" name="flavor_notes" value={note} />
+                </div>
               ))}
             </div>
-            <div className="flex gap-4 bg-white rounded-2xl p-4 border border-zinc-200 shadow-inner">
-              <input type="text" value={currentCustom} onChange={(e) => setCurrentCustom(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCustomNote())} placeholder="Add Custom Descriptor..." className="flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-zinc-200" />
-              <button type="button" onClick={addCustomNote} className="h-8 w-8 flex items-center justify-center rounded-lg bg-zinc-900 text-white transition-transform active:scale-90"><Plus size={18}/></button>
+            <div className="flex gap-2 bg-zinc-50 rounded-2xl p-2 border border-zinc-100 focus-within:ring-2 focus-within:ring-zinc-900 transition-all shadow-inner">
+              <input type="text" list="lexicon-suggestions" value={currentNote} onChange={(e) => setCurrentNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddNote(e)} placeholder="Add nuance..." className="flex-1 bg-transparent px-4 py-2 text-sm font-bold outline-none placeholder:text-zinc-200" />
+              <datalist id="lexicon-suggestions">{LEXICON_NOTES.map(note => <option key={note} value={note} />)}</datalist>
+              <button type="button" onClick={handleAddNote} className="h-10 w-10 flex items-center justify-center rounded-xl bg-zinc-900 text-white"><Plus size={20} /></button>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* TECHNICALS BLOCK */}
-        <section className="space-y-8">
-          <div className="border-t border-zinc-100 pt-8">
-            <button type="button" onClick={() => setShowAdvanced(!showAdvanced)} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-zinc-400 hover:text-zinc-900 transition-colors">
-              <Layers size={14} /> 
-              {showAdvanced ? 'Hide Technical Context' : 'Reveal Technical Context'}
-            </button>
-            
-            {showAdvanced && (
-              <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10 px-2 animate-in fade-in slide-in-from-top-4 duration-500">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-zinc-300">Variety</label>
-                  <input list="varieties" name="variety" defaultValue={initialData?.metadata?.variety} className="w-full border-b border-zinc-100 py-2 text-sm font-bold outline-none focus:border-zinc-900 bg-transparent" placeholder="Search Botanicals..." />
-                  <datalist id="varieties">{VARIETIES.map(v => <option key={v} value={v} />)}</datalist>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-zinc-300">Process</label>
-                  <input list="processes" name="process" defaultValue={initialData?.metadata?.process} className="w-full border-b border-zinc-100 py-2 text-sm font-bold outline-none focus:border-zinc-900 bg-transparent" placeholder="Search Processing..." />
-                  <datalist id="processes">{PROCESSES.map(p => <option key={p} value={p} />)}</datalist>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-zinc-300">Elevation (MASL)</label>
-                  <input type="number" name="elevation" defaultValue={initialData?.metadata?.elevation} className="w-full border-b border-zinc-100 py-2 text-sm font-bold outline-none focus:border-zinc-900" placeholder="e.g. 2100" />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-zinc-300">Price (USD)</label>
-                  <input type="number" step="0.01" name="price" defaultValue={initialData?.metadata?.price} className="w-full border-b border-zinc-100 py-2 text-sm font-bold outline-none focus:border-zinc-900" placeholder="0.00" />
+          {/* Journal Section */}
+          <section className="space-y-4 pt-4">
+            <div className="flex items-center gap-3 text-zinc-300">
+              <MessageSquare size={14} />
+              <label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Journal Entry</label>
+            </div>
+            <textarea
+              name="notes"
+              ref={textareaRef}
+              defaultValue={initialData?.notes}
+              onChange={handleTextareaChange}
+              rows={1}
+              placeholder="Start typing your thoughts..."
+              className="w-full text-base font-bold text-zinc-800 outline-none bg-transparent placeholder:text-zinc-100 resize-none overflow-hidden min-h-[40px] leading-relaxed"
+            />
+          </section>
+
+          {/* Discovery Date Selector */}
+          <section className="flex items-center justify-between border-t border-zinc-50 pt-8">
+            <div className="flex items-center gap-2 text-zinc-300">
+              <Calendar size={14} />
+              <label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Discovery Date</label>
+            </div>
+            <input 
+              type="date" 
+              name="logged_at" 
+              value={loggedAt} 
+              onChange={(e) => setLoggedAt(e.target.value)}
+              className="text-[10px] font-black uppercase tracking-widest text-zinc-900 bg-zinc-50 px-4 py-2 rounded-xl border border-zinc-100 outline-none cursor-pointer"
+            />
+          </section>
+        </div>
+
+        {/* Verdict & Footer */}
+        <section className="bg-zinc-900 p-8 md:p-12 space-y-12 text-white shrink-0">
+          <div className="space-y-10">
+            <div className="flex justify-between items-center">
+              <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500 italic flex items-center gap-2">
+                <Heart size={14} className="text-red-500" /> Buy Again?
+              </label>
+              <div className="flex gap-2 p-1 bg-white/5 rounded-2xl">
+                {['No', 'Maybe', 'Yes'].map((opt) => (
+                  <label key={opt} className="cursor-pointer">
+                    <input type="radio" name="buy_again" value={opt} defaultChecked={initialData?.buy_again === opt} className="peer hidden" />
+                    <div className="px-5 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all peer-checked:bg-white peer-checked:text-zinc-900 text-zinc-500">
+                      {opt}
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              <div className="flex justify-between items-end">
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500 italic text-left">Personal Rating</label>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-6xl font-black italic tracking-tighter text-white">{rating}</span>
+                  <span className="text-xl font-bold text-zinc-600">.0</span>
                 </div>
               </div>
-            )}
+              <input name="rating" type="range" min="1" max="10" step="1" value={rating} onChange={(e) => setRating(parseFloat(e.target.value))} className="w-full h-2 rounded-lg bg-zinc-800 appearance-none accent-white cursor-pointer" />
+            </div>
           </div>
 
-          <div className="space-y-4">
-            <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400 ml-4">Journal Entry</label>
-            <textarea name="notes" defaultValue={initialData?.notes} rows={4} placeholder="Describe sensory nuances or brewing parameters..." className="w-full rounded-[2.5rem] border border-zinc-100 bg-zinc-50 p-8 text-sm font-bold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-900 transition-all shadow-inner" />
+          <div className="flex gap-4">
+            {initialData && (
+              <button type="button" onClick={async () => { if (confirm('Purge?')) { await deleteCoffeeLog(initialData.id); onClose(); } }} className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[2rem] bg-zinc-800 text-red-500 active:scale-95 transition-all"><Trash2 size={24} /></button>
+            )}
+            <button disabled={isPending} className="flex-1 rounded-[2.25rem] bg-white py-6 text-xs font-black uppercase tracking-[0.3em] text-zinc-900 hover:bg-zinc-100 disabled:opacity-50 transition-all shadow-xl active:scale-[0.98]">
+              {isPending ? 'Syncing...' : initialData ? 'Update Archive' : 'Commit to Vault'}
+            </button>
           </div>
         </section>
 
-        {/* Footer */}
-        <div className="flex gap-4 pt-10 border-t border-zinc-50">
-          {initialData && (
-            <button type="button" onClick={async () => { if(confirm('Purge record?')) { await deleteCoffeeLog(initialData.id); onClose(); } }} className="flex h-16 w-16 items-center justify-center rounded-[2rem] bg-red-50 text-red-600 hover:bg-red-100 transition-all active:scale-95"><Trash2 size={24} /></button>
-          )}
-          <button disabled={isPending} className="flex-1 rounded-[2.25rem] bg-zinc-900 py-6 text-xs font-black uppercase tracking-[0.3em] text-white hover:bg-zinc-800 disabled:opacity-50 transition-all shadow-2xl shadow-zinc-200 active:scale-[0.98]">
-            {isPending ? 'Syncing...' : initialData ? 'Update Archive' : 'Commit to Vault'}
-          </button>
-        </div>
+        <div className="h-10 bg-zinc-900 shrink-0" />
       </form>
     </div>
   )

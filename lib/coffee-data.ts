@@ -1,13 +1,19 @@
+// Brew Methods
+export const BREW_METHODS = [
+  'Pourover',
+  'Drip',
+  'Espresso',
+  'Espresso+Milk'
+];
+
 // --- COUNTRIES (Categorized by Region) ---
-export const COUNTRIES = [
-  // Africa
-  "Ethiopia", "Kenya", "Burundi", "Rwanda", "Uganda", "Tanzania", "DR Congo",
-  // Americas
-  "Colombia", "Guatemala", "Panama", "Costa Rica", "Honduras", "Brazil", "El Salvador", 
-  "Mexico", "Peru", "Nicaragua", "Ecuador", "Bolivia",
-  // Asia/Pacific
-  "Indonesia", "Vietnam", "Thailand", "Papua New Guinea", "Yemen", "India", "Myanmar"
-].sort();
+export const SPECIALTY_REGIONS = [
+  "Hawaii",
+  "Puerto Rico",
+  "Galápagos Islands",
+  "Saint Helena",
+  "Réunion"
+];
 
 // --- VARIETIES (From Heirloom to Lab-Created) ---
 export const VARIETIES = [
@@ -26,9 +32,8 @@ export const VARIETIES = [
 export const PROCESSES = [
   // Traditional
   "Washed", 
-  "Natural / Dry Process", 
-  "Honey (White/Yellow)", 
-  "Honey (Red/Black)", 
+  "Natural", 
+  "Honey", 
   "Wet Hulled (Giling Basah)",
   // Advanced Fermentation
   "Anaerobic Washed", 
