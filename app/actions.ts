@@ -176,3 +176,53 @@ export async function deleteCoffeeLog(id: string) {
   if (error) throw new Error(error.message)
   revalidatePath('/dashboard')
 }
+
+/**
+ * SUPPORT & FEEDBACK (Discord Webhook Approach)
+ */
+export async function submitSupportRequest(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  if (!user) return { error: "Identify yourself to submit feedback." };
+
+  const type = formData.get('type') as string;
+  const description = formData.get('description') as string;
+  const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
+
+  if (!webhookUrl) {
+    console.error("Discord Webhook URL is not configured.");
+    return { error: "System configuration error." };
+  }
+
+  try {
+    // Construct the Discord message payload
+    const discordPayload = {
+      embeds: [{
+        title: `🆕 ${type}`,
+        color: type === 'Bug Report' ? 0xff4b4b : 0x7289da, // Red for bugs, Blue for features
+        fields: [
+          { name: "User Identity", value: user.email, inline: true },
+          { name: "Category", value: type, inline: true },
+          { name: "Description", value: description }
+        ],
+        timestamp: new Date().toISOString(),
+        footer: { text: "Terroir Archive Transmission System" }
+      }]
+    };
+
+    // Native fetch call to the webhook
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(discordPayload),
+    });
+
+    if (!response.ok) throw new Error('Network response was not ok');
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Transmission error:", error);
+    return { error: "Failed to send transmission." };
+  }
+}
