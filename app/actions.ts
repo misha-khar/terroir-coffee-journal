@@ -37,7 +37,6 @@ export async function signup(formData: FormData) {
   const password = formData.get('password') as string
   const confirmPassword = formData.get('confirm_password') as string
 
-  // Server-side password match validation
   if (password !== confirmPassword) {
     redirect(`/?error=${encodeURIComponent("Passwords do not match.")}`)
   }
@@ -48,12 +47,10 @@ export async function signup(formData: FormData) {
   })
 
   if (error) {
-    // Map Supabase error codes to user-friendly messages
     let message = error.message
     if (error.message.includes("already registered")) {
       message = "This email is already associated with an archive."
     } else if (error.message.includes("at least 6 characters")) {
-      // Updated terminology for user friendliness
       message = "Password must be at least 6 characters."
     }
     redirect(`/?error=${encodeURIComponent(message)}`)
@@ -84,52 +81,6 @@ export async function signOut() {
 }
 
 /**
- * USER PROFILE MANAGEMENT
- */
-
-export async function updateProfile(prevState: any, formData: FormData) {
-  const supabase = await createClient()
-  
-  const screenName = formData.get('screen_name') as string
-  const experienceLevel = formData.get('experience_level') as string
-
-  if (badwords.check(screenName)) {
-    return { error: "Please choose a more appropriate screen name." }
-  }
-
-  const { error } = await supabase.auth.updateUser({
-    data: { 
-      screen_name: screenName,
-      experience_level: experienceLevel 
-    }
-  })
-
-  if (error) {
-    return { error: error.message }
-  }
-
-  revalidatePath('/settings')
-  revalidatePath('/dashboard')
-  return { success: true }
-}
-
-export async function deleteUserAccount() {
-  const supabase = await createClient()
-
-  // Calls the custom PostgreSQL function (RPC) created in Supabase
-  const { error } = await supabase.rpc('delete_user_account')
-
-  if (error) {
-    console.error("Error deleting account:", error.message)
-    redirect("/settings?error=Failed to delete account")
-  }
-
-  await supabase.auth.signOut()
-  revalidatePath("/", "layout")
-  redirect("/")
-}
-
-/**
  * COFFEE LOG LOGIC
  */
 
@@ -150,12 +101,12 @@ export async function upsertCoffeeLog(id: string | null, prevState: any, formDat
     buy_again: (formData.get('buy_again') as string) || null,
     rating: parseFloat(formData.get('rating') as string),
     flavor_notes: formData.getAll('flavor_notes') as string[],
-    caffeine: formData.get('caffeine'),
-    notes: formData.get('notes') as string,
+    notes: (formData.get('notes') as string) || '',
     metadata: {
-      variety: formData.get('variety'),
-      elevation: formData.get('elevation'),
-      process: formData.get('process'),
+      variety: (formData.get('variety') as string) || null,
+      elevation: (formData.get('elevation') as string) || null,
+      process: (formData.get('process') as string) || null,
+      caffeine: (formData.get('caffeine') as string) || '4', // Default to Full Caf
     }
   }
 
@@ -179,7 +130,7 @@ export async function deleteCoffeeLog(id: string) {
 }
 
 /**
- * SUPPORT & FEEDBACK (Discord Webhook Approach)
+ * SUPPORT & FEEDBACK
  */
 export async function submitSupportRequest(formData: FormData) {
   const supabase = await createClient();
@@ -191,17 +142,13 @@ export async function submitSupportRequest(formData: FormData) {
   const description = formData.get('description') as string;
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
 
-  if (!webhookUrl) {
-    console.error("Discord Webhook URL is not configured.");
-    return { error: "System configuration error." };
-  }
+  if (!webhookUrl) return { error: "System configuration error." };
 
   try {
-    // Construct the Discord message payload
     const discordPayload = {
       embeds: [{
         title: `🆕 ${type}`,
-        color: type === 'Bug Report' ? 0xff4b4b : 0x7289da, // Red for bugs, Blue for features
+        color: type === 'Bug Report' ? 0xff4b4b : 0x7289da,
         fields: [
           { name: "User Identity", value: user.email, inline: true },
           { name: "Category", value: type, inline: true },
@@ -212,7 +159,6 @@ export async function submitSupportRequest(formData: FormData) {
       }]
     };
 
-    // Native fetch call to the webhook
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -223,7 +169,6 @@ export async function submitSupportRequest(formData: FormData) {
 
     return { success: true };
   } catch (error: any) {
-    console.error("Transmission error:", error);
     return { error: "Failed to send transmission." };
   }
 }
