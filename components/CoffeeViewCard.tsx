@@ -13,6 +13,7 @@ interface CoffeeViewCardProps {
 export default function CoffeeViewCard({ log, experienceLevel, onClose, onEdit }: CoffeeViewCardProps) {
   const isIntermediate = ['Intermediate', 'Advanced', 'Barista'].includes(experienceLevel)
   const isExpert = ['Advanced', 'Barista'].includes(experienceLevel)
+  const CAFFEINE_LABELS = ['Decaf', '25% Caf', 'Half Caf', '75% Caf', 'Full Caf']
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-900/40 backdrop-blur-md p-4 animate-in fade-in duration-300">
@@ -68,25 +69,24 @@ export default function CoffeeViewCard({ log, experienceLevel, onClose, onEdit }
             </section>
           )}
 
-          {isExpert && (log.metadata?.process || log.metadata?.variety) && (
-            <section className="p-8 bg-zinc-50 rounded-[2.5rem] border border-zinc-100 space-y-6">
-               <span className="text-[9px] font-black uppercase tracking-widest text-zinc-300 flex items-center gap-2 italic"><Beaker size={12} /> Technical Context</span>
-               <div className="grid grid-cols-2 gap-6">
-                 {log.metadata.process && (
-                   <div className="space-y-1">
-                     <span className="text-[8px] font-black text-zinc-400 uppercase tracking-widest">Process</span>
-                     <p className="text-[10px] font-bold text-zinc-900 uppercase">{log.metadata.process}</p>
-                   </div>
-                 )}
-                 {log.metadata.variety && (
-                   <div className="space-y-1">
-                     <span className="text-[8px] font-black text-zinc-400 uppercase tracking-widest">Variety</span>
-                     <p className="text-[10px] font-bold text-zinc-900 uppercase">{log.metadata.variety}</p>
-                   </div>
-                 )}
-               </div>
-            </section>
-          )}
+          
+
+          {isExpert && (log.metadata?.process || log.metadata?.variety || log.metadata?.caffeine) && (
+    <section className="p-8 bg-zinc-50 rounded-[2.5rem] border border-zinc-100 space-y-6">
+       <span className="text-[9px] font-black uppercase tracking-widest text-zinc-300 flex items-center gap-2 italic"><Beaker size={12} /> Technical Context</span>
+       <div className="grid grid-cols-2 gap-6">
+         {/* ... process and variety */}
+         {log.metadata.caffeine && (
+           <div className="space-y-1">
+             <span className="text-[8px] font-black text-zinc-400 uppercase tracking-widest">Caffeine</span>
+             <p className="text-[10px] font-bold text-zinc-900 uppercase">
+               {CAFFEINE_LABELS[parseInt(log.metadata.caffeine)]}
+             </p>
+           </div>
+         )}
+       </div>
+    </section>
+  )}
 
           {log.notes && (
             <section className="space-y-4">

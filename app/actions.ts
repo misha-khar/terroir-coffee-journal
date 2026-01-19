@@ -150,6 +150,7 @@ export async function upsertCoffeeLog(id: string | null, prevState: any, formDat
     buy_again: (formData.get('buy_again') as string) || null,
     rating: parseFloat(formData.get('rating') as string),
     flavor_notes: formData.getAll('flavor_notes') as string[],
+    caffeine: formData.get('caffeine'),
     notes: formData.get('notes') as string,
     metadata: {
       variety: formData.get('variety'),

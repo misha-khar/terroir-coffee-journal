@@ -21,6 +21,14 @@ interface LogEntryFormProps {
   onClose: () => void
 }
 
+const CAFFEINE_LEVELS = [
+  { label: 'Decaf', value: '0' },
+  { label: '25% Caf', value: '1' },
+  { label: 'Half Caf', value: '2' },
+  { label: '75% Caf', value: '3' },
+  { label: 'Full Caf', value: '4' }
+]
+
 export default function LogEntryForm({
   initialData,
   roasterList,
@@ -30,6 +38,7 @@ export default function LogEntryForm({
 }: LogEntryFormProps) {
   const boundAction = upsertCoffeeLog.bind(null, initialData?.id || null) //
   const [state, formAction, isPending] = useActionState(boundAction, null)
+  const [caffeine, setCaffeine] = useState(initialData?.metadata?.caffeine || '4') // Default to Full Caf
 
   const [entryType, setEntryType] = useState(initialData?.entry_type || 'Cafe')
   const [rating, setRating] = useState(initialData?.rating || 7)
@@ -171,11 +180,39 @@ export default function LogEntryForm({
                   <datalist id="variety-list">{VARIETIES.map(v => <option key={v} value={v} />)}</datalist>
                 </div>
 
+
+
                 <div className="space-y-1.5">
                   <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2">
                     <Mountain size={10} /> Elevation (MASL)
                   </label>
                   <input name="elevation" type="number" defaultValue={initialData?.metadata?.elevation} placeholder="e.g. 1800" className="w-full text-lg font-bold outline-none border-b border-zinc-100 focus:border-zinc-900 pb-2 bg-transparent" />
+                </div>
+
+                <div className="md:col-span-2 space-y-4 pt-4 border-t border-zinc-200/50">
+                  <div className="flex justify-between items-center">
+                    <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2">
+                      <Zap size={10} /> Caffeine Content
+                    </label>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-zinc-900 bg-white px-3 py-1 rounded-lg border border-zinc-100 shadow-sm">
+                      {CAFFEINE_LEVELS[parseInt(caffeine)].label}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    name="caffeine"
+                    min="0"
+                    max="4"
+                    step="1"
+                    value={caffeine}
+                    onChange={(e) => setCaffeine(e.target.value)}
+                    className="w-full h-2 bg-zinc-200 rounded-lg appearance-none cursor-pointer accent-zinc-900"
+                  />
+                  <div className="flex justify-between px-1">
+                    {CAFFEINE_LEVELS.map((lvl, i) => (
+                      <div key={lvl.label} className={`h-1 w-1 rounded-full ${i <= parseInt(caffeine) ? 'bg-zinc-900' : 'bg-zinc-200'}`} />
+                    ))}
+                  </div>
                 </div>
 
 
