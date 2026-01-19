@@ -6,9 +6,11 @@ import {
 } from 'lucide-react'
 import PalateWheel from '@/components/PalateWheel'
 import { SCA_FLAVOR_MAP } from '@/lib/coffee-data'
+import AIInsights from '@/components/AIInsights'
 
 export default async function StatsPage() {
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
   
   const { data: logs } = await supabase
     .from('coffee_entries')
@@ -200,12 +202,16 @@ export default async function StatsPage() {
             </div>
           </div>
           
-          <footer className="p-10 bg-zinc-50 border border-zinc-100 rounded-[3rem] border-dashed flex flex-col items-center justify-center py-12 text-center">
-            <Activity className="text-zinc-200 mb-4" size={32} />
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-300 italic max-w-xs leading-relaxed">
-              These insights reflect the official attributes of the coffees you choose to log in your journal.
-            </p>
-          </footer>
+          <section className="mt-12">
+          <AIInsights user={user} />
+        </section>
+
+        <footer className="mt-12 p-10 bg-zinc-50 border border-zinc-100 rounded-[3rem] border-dashed flex flex-col items-center justify-center py-12 text-center">
+          <Activity className="text-zinc-200 mb-4" size={32} />
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-300 italic max-w-xs leading-relaxed">
+            These insights reflect the official attributes of the coffees you choose to document in your journal.
+          </p>
+        </footer>
         </section>
       </main>
     </div>

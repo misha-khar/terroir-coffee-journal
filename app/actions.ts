@@ -6,6 +6,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import BadWordsNext from 'bad-words-next'
 import en from 'bad-words-next/lib/en'
+import { google } from "@ai-sdk/google";
+import { generateText } from "ai";
 
 const badwords = new BadWordsNext({ data: en });
 
@@ -215,5 +217,58 @@ export async function submitSupportRequest(formData: FormData) {
   } catch (error: any) {
     console.error("Transmission error:", error);
     return { error: "Failed to send transmission." };
+  }
+}
+
+/**
+ * ANALYZE COFFEE LOGS
+ */
+export async function analyzePalateMetrics() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  // 1. Check if user exists
+  if (!user) return { error: "Identify yourself to unlock insights." };
+
+  // 2. Feature Gate: Check for 'is_tester' flag in metadata
+  const isTester = user.user_metadata?.is_tester === true;
+  if (!isTester) {
+    return { error: "Access Restricted: You are not currently in the testing cohort." };
+  }
+
+  // Fetch only the necessary fields for sensory analysis
+  const { data: logs } = await supabase
+    .from('coffee_entries')
+    .select('origin_country, rating, flavor_notes, notes, metadata')
+    .eq('user_id', user.id);
+
+  if (!logs || logs.length < 3) {
+    return { error: "Log at least 3 coffees to calibrate the AI analysis." };
+  }
+
+  try {
+    const { text } = await generateText({
+      model: google("gemini-2.0-flash"),
+      prompt: `Act as a professional Q-Grader and sensory analyst. 
+      Analyze these coffee logs and identify 3 distinct patterns in this user's palate based on their origins, processing methods, and bag notes. 
+      Provide 2 "Expert Recommendations" for what they should seek out next.
+      Keep the tone sophisticated yet accessible, like a high-end coffee journal.
+      Provide the response in markdown format with appropriate section headings and formating as needed.
+      Logs Data: ${JSON.stringify(logs)}`,
+    });
+
+    // SAVE TO METADATA: Store the insight and the current timestamp
+    const generatedAt = new Date().toISOString();
+    await supabase.auth.updateUser({
+      data: { 
+        last_ai_insight: text,
+        ai_insight_generated_at: generatedAt
+      }
+    });
+
+    return { analysis: text };
+  } catch (error: any) {
+    console.error("AI Analysis Error:", error);
+    return { error: "The sensory engine is currently offline. Please try again later." };
   }
 }
