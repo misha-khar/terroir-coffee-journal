@@ -1,4 +1,3 @@
-// app/actions.ts
 "use server";
 
 import { revalidatePath } from 'next/cache'
@@ -7,14 +6,11 @@ import { createClient } from '@/lib/supabase/server'
 import BadWordsNext from 'bad-words-next'
 import en from 'bad-words-next/lib/en'
 
-// Initialize profanity filter
 const badwords = new BadWordsNext({ data: en });
 
 /**
  * AUTHENTICATION ACTIONS
  */
-
-// app/actions.ts
 
 export async function login(formData: FormData) {
   const supabase = await createClient()
@@ -27,7 +23,6 @@ export async function login(formData: FormData) {
   })
 
   if (error) {
-    // Redirect back to home with error
     redirect('/?error=Invalid credentials')
   }
 
@@ -39,6 +34,12 @@ export async function signup(formData: FormData) {
   const supabase = await createClient()
   const email = formData.get('email') as string
   const password = formData.get('password') as string
+  const confirmPassword = formData.get('confirm_password') as string
+
+  // Server-side password match validation
+  if (password !== confirmPassword) {
+    redirect(`/?error=${encodeURIComponent("Passwords do not match.")}`)
+  }
 
   const { error } = await supabase.auth.signUp({
     email,
@@ -46,22 +47,22 @@ export async function signup(formData: FormData) {
   })
 
   if (error) {
-    // Redirect back to home with error
-    redirect(`/?error=${encodeURIComponent(error.message)}`)
+    // Map Supabase error codes to user-friendly messages
+    let message = error.message
+    if (error.message.includes("already registered")) {
+      message = "This email is already associated with an archive."
+    } else if (error.message.includes("at least 6 characters")) {
+      // Updated terminology
+      message = "Password must be at least 6 characters."
+    }
+    redirect(`/?error=${encodeURIComponent(message)}`)
   }
 
-  // Redirect back to home with success message
-  redirect('/?message=Check your email to confirm your account')
+  redirect('/?message=Check your email to verify your identity.')
 }
 
-/**
- * GOOGLE OAUTH
- * This function handles the redirection to Google's authentication servers.
- */
 export async function signInWithGoogle() {
   const supabase = await createClient()
-
-  // Use the origin (localhost or production domain)
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -87,19 +88,18 @@ export async function signOut() {
 
 export async function updateProfile(prevState: any, formData: FormData) {
   const supabase = await createClient()
-
+  
   const screenName = formData.get('screen_name') as string
   const experienceLevel = formData.get('experience_level') as string
 
-  // Check for profanity in screen name
   if (badwords.check(screenName)) {
     return { error: "Please choose a more appropriate screen name." }
   }
 
   const { error } = await supabase.auth.updateUser({
-    data: {
+    data: { 
       screen_name: screenName,
-      experience_level: experienceLevel
+      experience_level: experienceLevel 
     }
   })
 
