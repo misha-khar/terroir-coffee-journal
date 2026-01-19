@@ -20,7 +20,7 @@ export default function RecommendationEngine({ user, initialInsight, initialDate
   const [insight, setInsight] = useState<string | null>(initialInsight || null)
   const [generatedAt, setGeneratedAt] = useState<string | null>(initialDate || null)
 
-  const hasAccess = user?.user_metadata?.is_tester === true;
+  const hasAccess = user.app_metadata?.is_tester === true
 
   async function handleGenerate() {
     setLoading(true);
