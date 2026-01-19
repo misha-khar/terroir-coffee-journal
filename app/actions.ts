@@ -1,3 +1,4 @@
+// app/actions.ts
 "use server";
 
 import { revalidatePath } from 'next/cache'
@@ -52,7 +53,7 @@ export async function signup(formData: FormData) {
     if (error.message.includes("already registered")) {
       message = "This email is already associated with an archive."
     } else if (error.message.includes("at least 6 characters")) {
-      // Updated terminology
+      // Updated terminology for user friendliness
       message = "Password must be at least 6 characters."
     }
     redirect(`/?error=${encodeURIComponent(message)}`)
