@@ -93,27 +93,30 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
   const screenName = formData.get('screen_name') as string
   const experienceLevel = formData.get('experience_level') as string
-  // Default to on (true) unless explicitly 'off'
+  
+  // HTML Checkboxes send "on" if checked, otherwise they are null
   const globalRoasterSearch = formData.get('global_roaster_search') === 'on'
+
+  if (badwords.check(screenName)) {
+    return { error: "Please choose a more appropriate screen name." }
+  }
 
   const { error } = await supabase.auth.updateUser({
     data: {
       screen_name: screenName,
       experience_level: experienceLevel,
-      global_roaster_search: globalRoasterSearch 
+      global_roaster_search: globalRoasterSearch // ENSURE THIS IS SAVED
     }
   })
 
   if (error) return { error: error.message }
-  
+
   revalidatePath('/settings')
   
-  // Return the new values so the client can sync state
+  // Return the new value so the UI can confirm it
   return { 
-    success: "Profile synchronized.",
-    newSettings: {
-        globalRoasterSearch
-    }
+    success: "Archive profile synchronized.",
+    newGlobalSearch: globalRoasterSearch 
   }
 }
 

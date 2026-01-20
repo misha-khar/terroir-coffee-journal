@@ -38,11 +38,11 @@ export default async function SettingsPage() {
           </header>
 
           {/* Pass the extracted DB info into the form component */}
-          <SettingsForm
-            currentScreenName={currentScreenName}
-            currentExp={currentExp}
-            globalRoasterSearch={globalRoasterSearch}
-          />
+          <SettingsForm 
+    currentScreenName={user?.user_metadata?.screen_name || ''} 
+    currentExp={user?.user_metadata?.experience_level || 'Beginner'} 
+    globalRoasterSearch={globalRoasterSearch} 
+  />
         </section>
 
         {/* Danger Zone remains unchanged */}
