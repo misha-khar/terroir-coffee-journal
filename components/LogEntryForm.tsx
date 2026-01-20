@@ -150,44 +150,45 @@ useEffect(() => {
                 <input name="coffee_name" defaultValue={initialData?.coffee_name} placeholder="e.g. Ethiopia Guji..." className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent placeholder:text-zinc-100" />
               </div>
 
-              {/* ROASTER INPUT WITH AUTOCOMPLETE */}
-              <div className="relative space-y-2" ref={roasterRef}>
-                <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Roaster Name</label>
-                <div className="relative">
-                  <input
-                    name="roaster_name"
-                    value={roasterValue}
-                    onChange={(e) => setRoasterValue(e.target.value)}
-                    required
-                    autoComplete="off"
-                    className="w-full bg-white border border-zinc-100 p-4 rounded-2xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-zinc-900/5 transition-all"
-                    placeholder="e.g. The Boredom Set"
-                  />
-                  {isSearching && (
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-200">
-                      <Loader2 size={18} className="animate-spin" />
-                    </div>
-                  )}
-                </div>
+              <div className="relative space-y-1.5" ref={roasterRef}>
+  <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">
+    Roaster Name
+  </label>
+  <div className="relative">
+    <input
+      name="roaster_name"
+      value={roasterValue}
+      onChange={(e) => setRoasterValue(e.target.value)}
+      required
+      autoComplete="off"
+      className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent placeholder:text-zinc-200 transition-all focus:border-zinc-900"
+      placeholder="e.g. The Boredom Set"
+    />
+    {isSearching && (
+      <div className="absolute right-0 top-1/2 -translate-y-1/2 text-zinc-200">
+        <Loader2 size={16} className="animate-spin" />
+      </div>
+    )}
+  </div>
 
-                {suggestions.length > 0 && (
-                  <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-60 overflow-y-auto">
-                    {suggestions.map((name) => (
-                      <button
-                        key={name}
-                        type="button"
-                        onClick={() => {
-                          setRoasterValue(name)
-                          setSuggestions([])
-                        }}
-                        className="w-full text-left px-5 py-4 text-xs font-black uppercase tracking-tight hover:bg-zinc-900 hover:text-white transition-colors border-b border-zinc-50 last:border-0"
-                      >
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+  {suggestions.length > 0 && (
+    <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-60 overflow-y-auto">
+      {suggestions.map((name) => (
+        <button
+          key={name}
+          type="button"
+          onClick={() => {
+            setRoasterValue(name)
+            setSuggestions([])
+          }}
+          className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b border-zinc-50 last:border-0"
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  )}
+</div>
 
               <div className="space-y-1.5">
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Origin</label>
