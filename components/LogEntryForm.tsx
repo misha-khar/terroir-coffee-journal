@@ -29,7 +29,7 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
   const [rating, setRating] = useState(initialData?.rating || 7)
   const [flavorNotes, setFlavorNotes] = useState<string[]>(initialData?.flavor_notes || [])
   const [currentNote, setCurrentNote] = useState('')
-  const [caffeine, setCaffeine] = useState(initialData?.metadata?.caffeine || '4') 
+  const [caffeine, setCaffeine] = useState(initialData?.metadata?.caffeine || '4')
 
   const isPowerUser = experienceLevel === 'Home Pro' || experienceLevel === 'Barista'
   const [showAdvanced, setShowAdvanced] = useState(isPowerUser || !!initialData?.metadata?.variety)
@@ -54,32 +54,32 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
 
   const searchCache = useRef<Record<string, string[]>>({}); // Persistent cache for the session
 
-useEffect(() => {
-  const fetchSuggestions = async () => {
-    if (roasterValue.length < 2) {
-      setSuggestions([]);
-      return;
-    }
+  useEffect(() => {
+    const fetchSuggestions = async () => {
+      if (roasterValue.length < 2) {
+        setSuggestions([]);
+        return;
+      }
 
-    // Check cache first
-    if (searchCache.current[roasterValue]) {
-      setSuggestions(searchCache.current[roasterValue]);
-      return;
-    }
+      // Check cache first
+      if (searchCache.current[roasterValue]) {
+        setSuggestions(searchCache.current[roasterValue]);
+        return;
+      }
 
-    setIsSearching(true);
-    const results = await getGlobalSuggestions(roasterValue, 'roaster_name');
-    
-    // Save to cache
-    searchCache.current[roasterValue] = results;
-    
-    setSuggestions(results);
-    setIsSearching(false);
-  };
+      setIsSearching(true);
+      const results = await getGlobalSuggestions(roasterValue, 'roaster_name');
 
-  const timer = setTimeout(fetchSuggestions, 300);
-  return () => clearTimeout(timer);
-}, [roasterValue]);
+      // Save to cache
+      searchCache.current[roasterValue] = results;
+
+      setSuggestions(results);
+      setIsSearching(false);
+    };
+
+    const timer = setTimeout(fetchSuggestions, 300);
+    return () => clearTimeout(timer);
+  }, [roasterValue]);
 
   // CLOSE DROPDOWN ON OUTSIDE CLICK
   useEffect(() => {
@@ -105,7 +105,7 @@ useEffect(() => {
       setIsSearching(false)
     }
 
-    const timer = setTimeout(fetchSuggestions, 300) 
+    const timer = setTimeout(fetchSuggestions, 300)
     return () => clearTimeout(timer)
   }, [roasterValue])
 
@@ -151,44 +151,44 @@ useEffect(() => {
               </div>
 
               <div className="relative space-y-1.5" ref={roasterRef}>
-  <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">
-    Roaster Name
-  </label>
-  <div className="relative">
-    <input
-      name="roaster_name"
-      value={roasterValue}
-      onChange={(e) => setRoasterValue(e.target.value)}
-      required
-      autoComplete="off"
-      className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent placeholder:text-zinc-200 transition-all focus:border-zinc-900"
-      placeholder="e.g. The Boredom Set"
-    />
-    {isSearching && (
-      <div className="absolute right-0 top-1/2 -translate-y-1/2 text-zinc-200">
-        <Loader2 size={16} className="animate-spin" />
-      </div>
-    )}
-  </div>
+                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">
+                  Roaster Name
+                </label>
+                <div className="relative">
+                  <input
+                    name="roaster_name"
+                    value={roasterValue}
+                    onChange={(e) => setRoasterValue(e.target.value)}
+                    required
+                    autoComplete="off"
+                    className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent placeholder:text-zinc-200 transition-all focus:border-zinc-900"
+                    placeholder="e.g. The Boredom Set"
+                  />
+                  {isSearching && (
+                    <div className="absolute right-0 top-1/2 -translate-y-1/2 text-zinc-200">
+                      <Loader2 size={16} className="animate-spin" />
+                    </div>
+                  )}
+                </div>
 
-  {suggestions.length > 0 && (
-    <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-60 overflow-y-auto">
-      {suggestions.map((name) => (
-        <button
-          key={name}
-          type="button"
-          onClick={() => {
-            setRoasterValue(name)
-            setSuggestions([])
-          }}
-          className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b border-zinc-50 last:border-0"
-        >
-          {name}
-        </button>
-      ))}
-    </div>
-  )}
-</div>
+                {suggestions.length > 0 && (
+                  <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-60 overflow-y-auto">
+                    {suggestions.map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => {
+                          setRoasterValue(name)
+                          setSuggestions([])
+                        }}
+                        className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b border-zinc-50 last:border-0"
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
 
               <div className="space-y-1.5">
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Origin</label>
