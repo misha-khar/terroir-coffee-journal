@@ -1,13 +1,12 @@
-// components/LogEntryForm.tsx
 'use client'
 
 import { useState, useActionState, useEffect, useRef } from 'react'
-import { upsertCoffeeLog, deleteCoffeeLog } from '@/app/actions' 
-import { BREW_METHODS, VARIETIES, PROCESSES, LEXICON_NOTES, SPECIALTY_REGIONS } from '@/lib/coffee-data' 
+import { upsertCoffeeLog, deleteCoffeeLog, getGlobalSuggestions } from '@/app/actions'
+import { BREW_METHODS, VARIETIES, PROCESSES, LEXICON_NOTES, SPECIALTY_REGIONS } from '@/lib/coffee-data'
 import countries from 'world-countries'
-import { 
-  X, Plus, Tag, PencilLine, Trash2, Zap, Heart, 
-  MessageSquare, Calendar, Bookmark, Layers, Mountain, Beaker 
+import {
+  X, Plus, Tag, PencilLine, Trash2, Zap, Heart,
+  MessageSquare, Calendar, Bookmark, Layers, Mountain, Beaker, Loader2
 } from 'lucide-react'
 
 const COMBINED_ORIGINS = Array.from(
@@ -22,7 +21,7 @@ const CAFFEINE_LEVELS = [
   { label: 'Full Caf', value: '4' }
 ]
 
-export default function LogEntryForm({ initialData, roasterList, cafeList, experienceLevel, onClose }: any) {
+export default function LogEntryForm({ initialData, experienceLevel, onClose }: any) {
   const boundAction = upsertCoffeeLog.bind(null, initialData?.id || null)
   const [state, formAction, isPending] = useActionState(boundAction, null)
 
@@ -30,7 +29,7 @@ export default function LogEntryForm({ initialData, roasterList, cafeList, exper
   const [rating, setRating] = useState(initialData?.rating || 7)
   const [flavorNotes, setFlavorNotes] = useState<string[]>(initialData?.flavor_notes || [])
   const [currentNote, setCurrentNote] = useState('')
-  const [caffeine, setCaffeine] = useState(initialData?.metadata?.caffeine || '4') // Default to Full Caf
+  const [caffeine, setCaffeine] = useState(initialData?.metadata?.caffeine || '4') 
 
   const isPowerUser = experienceLevel === 'Home Pro' || experienceLevel === 'Barista'
   const [showAdvanced, setShowAdvanced] = useState(isPowerUser || !!initialData?.metadata?.variety)
@@ -39,12 +38,47 @@ export default function LogEntryForm({ initialData, roasterList, cafeList, exper
   const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || today)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const roasterRef = useRef<HTMLDivElement>(null) // FIX: Ref for outside clicks
+
+  // ROASTER SUGGESTION STATE
+  const [roasterValue, setRoasterValue] = useState(initialData?.roaster_name || '')
+  const [suggestions, setSuggestions] = useState<string[]>([])
+  const [isSearching, setIsSearching] = useState(false)
+
   const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (e.target) {
       e.target.style.height = 'auto'
       e.target.style.height = `${e.target.scrollHeight}px`
     }
   }
+
+  // CLOSE DROPDOWN ON OUTSIDE CLICK
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (roasterRef.current && !roasterRef.current.contains(event.target as Node)) {
+        setSuggestions([])
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  // DEBOUNCED ROASTER SEARCH
+  useEffect(() => {
+    const fetchSuggestions = async () => {
+      if (roasterValue.length < 2) {
+        setSuggestions([])
+        return
+      }
+      setIsSearching(true)
+      const results = await getGlobalSuggestions(roasterValue, 'roaster_name')
+      setSuggestions(results)
+      setIsSearching(false)
+    }
+
+    const timer = setTimeout(fetchSuggestions, 300) 
+    return () => clearTimeout(timer)
+  }, [roasterValue])
 
   useEffect(() => {
     if (state?.success && !initialData) onClose()
@@ -86,11 +120,46 @@ export default function LogEntryForm({ initialData, roasterList, cafeList, exper
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2"><Bookmark size={10} /> Coffee Name</label>
                 <input name="coffee_name" defaultValue={initialData?.coffee_name} placeholder="e.g. Ethiopia Guji..." className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent placeholder:text-zinc-100" />
               </div>
-              <div className="space-y-1.5">
-                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Roaster</label>
-                <input name="roaster_name" defaultValue={initialData?.roaster_name} list="roaster-history" placeholder="Roaster Name..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" required />
-                <datalist id="roaster-history">{roasterList.map((name: string) => <option key={name} value={name} />)}</datalist>
+
+              {/* ROASTER INPUT WITH AUTOCOMPLETE */}
+              <div className="relative space-y-2" ref={roasterRef}>
+                <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Roaster Name</label>
+                <div className="relative">
+                  <input
+                    name="roaster_name"
+                    value={roasterValue}
+                    onChange={(e) => setRoasterValue(e.target.value)}
+                    required
+                    autoComplete="off"
+                    className="w-full bg-white border border-zinc-100 p-4 rounded-2xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-zinc-900/5 transition-all"
+                    placeholder="e.g. The Boredom Set"
+                  />
+                  {isSearching && (
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-200">
+                      <Loader2 size={18} className="animate-spin" />
+                    </div>
+                  )}
+                </div>
+
+                {suggestions.length > 0 && (
+                  <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-60 overflow-y-auto">
+                    {suggestions.map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => {
+                          setRoasterValue(name)
+                          setSuggestions([])
+                        }}
+                        className="w-full text-left px-5 py-4 text-xs font-black uppercase tracking-tight hover:bg-zinc-900 hover:text-white transition-colors border-b border-zinc-50 last:border-0"
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
+
               <div className="space-y-1.5">
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Origin</label>
                 <input name="origin_country" defaultValue={initialData?.origin_country} list="origin-list" placeholder="Panama, Kenya..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" required />
@@ -98,12 +167,12 @@ export default function LogEntryForm({ initialData, roasterList, cafeList, exper
               </div>
               <div className="space-y-1.5">
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2"><Beaker size={10} /> Processing</label>
-                <input name="process" defaultValue={initialData?.metadata?.process} list="process-list" placeholder="Drip, Espresso..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
+                <input name="process" defaultValue={initialData?.metadata?.process} list="process-list" placeholder="Washed, Natural..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
                 <datalist id="process-list">{PROCESSES.map(p => <option key={p} value={p} />)}</datalist>
               </div>
               <div className="space-y-1.5">
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Brew Method</label>
-                <input name="brewing_type" defaultValue={initialData?.brewing_type} list="brewing-list" placeholder="Washed, Natural..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
+                <input name="brewing_type" defaultValue={initialData?.brewing_type} list="brewing-list" placeholder="V60, Espresso..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
                 <datalist id="brewing-list">{BREW_METHODS.map(p => <option key={p} value={p} />)}</datalist>
               </div>
             </div>

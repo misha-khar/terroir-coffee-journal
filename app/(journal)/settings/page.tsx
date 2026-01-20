@@ -1,4 +1,3 @@
-// app/(journal)/settings/page.tsx
 import { createClient } from '@/lib/supabase/server'
 import { deleteUserAccount } from '@/app/actions'
 import SettingsForm from '@/components/SettingsForm'
@@ -11,8 +10,12 @@ export default async function SettingsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
+  // Extract metadata to ensure the form is pre-populated with DB values
   const currentScreenName = user?.user_metadata?.screen_name || ''
   const currentExp = user?.user_metadata?.experience_level || 'Beginner'
+  
+  // NEW: Pre-load the global search preference
+  const globalRoasterSearch = user?.user_metadata?.global_roaster_search === true
 
   return (
     <div className="min-h-screen bg-[#FDFDFC] pb-20 font-sans">
@@ -26,7 +29,6 @@ export default async function SettingsPage() {
       </nav>
 
       <main className="mx-auto max-w-xl px-4 py-12 space-y-12">
-        {/* Profile Update Section */}
         <section className="space-y-6">
           <header className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl bg-zinc-900 flex items-center justify-center text-white shadow-lg">
@@ -35,10 +37,15 @@ export default async function SettingsPage() {
             <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Identity & Expertise</h2>
           </header>
           
-          <SettingsForm currentScreenName={currentScreenName} currentExp={currentExp} />
+          {/* Pass the extracted DB info into the form component */}
+          <SettingsForm 
+            currentScreenName={currentScreenName} 
+            currentExp={currentExp} 
+            globalRoasterSearch={globalRoasterSearch} 
+          />
         </section>
 
-        {/* Danger Zone */}
+        {/* Danger Zone remains unchanged */}
         <section className="pt-12 border-t border-zinc-100 space-y-6">
           <h2 className="text-xs font-black uppercase tracking-[0.2em] text-red-300 italic">Danger Zone</h2>
           <div className="rounded-3xl border border-red-50 bg-red-50/20 p-8">
@@ -55,13 +62,13 @@ export default async function SettingsPage() {
                   </div>
                   <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Destroy Record?</DialogTitle>
                   <DialogDescription className="text-sm font-medium text-zinc-500 leading-relaxed px-4">
-                    This will permanently delete your profile and all archived specialty discoveries. This action is irreversible.
+                    This will permanently delete your profile and all archived specialty discoveries.
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter className="mt-6">
                   <form action={deleteUserAccount} className="w-full">
                     <Button type="submit" variant="destructive" className="w-full font-black uppercase tracking-widest text-[10px] py-6 rounded-2xl">
-                      Confirm Permanent Deletion
+                      Confirm Deletion
                     </Button>
                   </form>
                 </DialogFooter>

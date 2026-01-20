@@ -86,6 +86,7 @@ export async function signOut() {
  * USER PROFILE & SETTINGS
  */
 
+// app/actions.ts
 export async function updateProfile(prevState: any, formData: FormData) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -93,23 +94,20 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
   const screenName = formData.get('screen_name') as string
   const experienceLevel = formData.get('experience_level') as string
-
-  if (badwords.check(screenName)) {
-    return { error: "Please choose a more appropriate screen name." }
-  }
+  // Checkbox values are 'on' if checked, otherwise null
+  const globalRoasterSearch = formData.get('global_roaster_search') === 'on'
 
   const { error } = await supabase.auth.updateUser({
     data: {
       screen_name: screenName,
-      experience_level: experienceLevel
+      experience_level: experienceLevel,
+      global_roaster_search: globalRoasterSearch 
     }
   })
 
   if (error) return { error: error.message }
-
   revalidatePath('/settings')
-  revalidatePath('/dashboard')
-  return { success: "Archive credentials updated successfully." }
+  return { success: "Profile synchronized." }
 }
 
 export async function deleteUserAccount() {
@@ -129,16 +127,32 @@ export async function deleteUserAccount() {
 /**
  * COFFEE LOG LOGIC
  */
-
 export async function upsertCoffeeLog(id: string | null, prevState: any, formData: FormData) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Unauthorized" }
 
+  const roasterName = formData.get('roaster_name') as string
+
+  // NEW: Global Roaster Check
+  // Verifies if the roaster exists in the global 'roasters' table. 
+  // If not, it adds it so it becomes available for future autocomplete suggestions.
+  if (roasterName) {
+    const { data: existingRoaster } = await supabase
+      .from('roasters')
+      .select('name')
+      .ilike('name', roasterName)
+      .maybeSingle()
+
+    if (!existingRoaster) {
+      await supabase.from('roasters').insert({ name: roasterName })
+    }
+  }
+
   const payload = {
     user_id: user.id,
     coffee_name: (formData.get('coffee_name') as string) || null,
-    roaster_name: formData.get('roaster_name') as string,
+    roaster_name: roasterName,
     origin_country: formData.get('origin_country') as string,
     entry_type: formData.get('entry_type') as string,
     cafe_name: (formData.get('cafe_name') as string) || null,
@@ -152,7 +166,7 @@ export async function upsertCoffeeLog(id: string | null, prevState: any, formDat
       variety: (formData.get('variety') as string) || null,
       elevation: (formData.get('elevation') as string) || null,
       process: (formData.get('process') as string) || null,
-      caffeine: (formData.get('caffeine') as string) || '4', // Default to Full Caf
+      caffeine: (formData.get('caffeine') as string) || '4',
     }
   }
 
@@ -300,5 +314,39 @@ export async function analyzePalateMetrics() {
   } catch (error: any) {
     console.error("AI Analysis Error:", error);
     return { error: "Analysis failed. Please try again." };
+  }
+}
+
+
+/**
+ * GENERAL SUGGESTIONS ENGINE
+ */
+export async function getGlobalSuggestions(searchTerm: string, attribute: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user || searchTerm.length < 2) return [];
+
+  // Check user preference for community discovery
+  const isGlobalEnabled = user.user_metadata?.global_roaster_search === true;
+
+  if (isGlobalEnabled && attribute === 'roaster_name') {
+    // 1. Search the community 'roasters' table (Fuzzy ILIKE)
+    const { data } = await supabase
+      .from('roasters')
+      .select('name')
+      .ilike('name', `%${searchTerm}%`)
+      .limit(8);
+    
+    return data?.map(d => d.name) || [];
+  } else {
+    // 2. Fallback: Search only the current user's personal history
+    const { data } = await supabase
+      .from('coffee_entries')
+      .select(attribute)
+      .eq('user_id', user.id)
+      .ilike(attribute, `%${searchTerm}%`);
+    
+    const unique = Array.from(new Set(data?.map((d: any) => d[attribute])));
+    return unique.slice(0, 8);
   }
 }
