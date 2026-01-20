@@ -52,6 +52,35 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
     }
   }
 
+  const searchCache = useRef<Record<string, string[]>>({}); // Persistent cache for the session
+
+useEffect(() => {
+  const fetchSuggestions = async () => {
+    if (roasterValue.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+
+    // Check cache first
+    if (searchCache.current[roasterValue]) {
+      setSuggestions(searchCache.current[roasterValue]);
+      return;
+    }
+
+    setIsSearching(true);
+    const results = await getGlobalSuggestions(roasterValue, 'roaster_name');
+    
+    // Save to cache
+    searchCache.current[roasterValue] = results;
+    
+    setSuggestions(results);
+    setIsSearching(false);
+  };
+
+  const timer = setTimeout(fetchSuggestions, 300);
+  return () => clearTimeout(timer);
+}, [roasterValue]);
+
   // CLOSE DROPDOWN ON OUTSIDE CLICK
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
