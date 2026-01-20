@@ -86,7 +86,6 @@ export async function signOut() {
  * USER PROFILE & SETTINGS
  */
 
-// app/actions.ts
 export async function updateProfile(prevState: any, formData: FormData) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -94,7 +93,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
   const screenName = formData.get('screen_name') as string
   const experienceLevel = formData.get('experience_level') as string
-  // Checkbox values are 'on' if checked, otherwise null
+  // Default to on (true) unless explicitly 'off'
   const globalRoasterSearch = formData.get('global_roaster_search') === 'on'
 
   const { error } = await supabase.auth.updateUser({
@@ -106,8 +105,16 @@ export async function updateProfile(prevState: any, formData: FormData) {
   })
 
   if (error) return { error: error.message }
+  
   revalidatePath('/settings')
-  return { success: "Profile synchronized." }
+  
+  // Return the new values so the client can sync state
+  return { 
+    success: "Profile synchronized.",
+    newSettings: {
+        globalRoasterSearch
+    }
+  }
 }
 
 export async function deleteUserAccount() {
@@ -327,7 +334,7 @@ export async function getGlobalSuggestions(searchTerm: string, attribute: string
   if (!user || searchTerm.length < 2) return [];
 
   // Check user preference for community discovery
-  const isGlobalEnabled = user.user_metadata?.global_roaster_search === true;
+  const isGlobalEnabled = user.user_metadata?.global_roaster_search !== false;
 
   if (isGlobalEnabled && attribute === 'roaster_name') {
     // 1. Search the community 'roasters' table (Fuzzy ILIKE)

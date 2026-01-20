@@ -13,9 +13,9 @@ export default async function SettingsPage() {
   // Extract metadata to ensure the form is pre-populated with DB values
   const currentScreenName = user?.user_metadata?.screen_name || ''
   const currentExp = user?.user_metadata?.experience_level || 'Beginner'
-  
+
   // NEW: Pre-load the global search preference
-  const globalRoasterSearch = user?.user_metadata?.global_roaster_search === true
+  const globalRoasterSearch = user?.user_metadata?.global_roaster_search !== false;
 
   return (
     <div className="min-h-screen bg-[#FDFDFC] pb-20 font-sans">
@@ -36,12 +36,12 @@ export default async function SettingsPage() {
             </div>
             <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Identity & Expertise</h2>
           </header>
-          
+
           {/* Pass the extracted DB info into the form component */}
-          <SettingsForm 
-            currentScreenName={currentScreenName} 
-            currentExp={currentExp} 
-            globalRoasterSearch={globalRoasterSearch} 
+          <SettingsForm
+            currentScreenName={currentScreenName}
+            currentExp={currentExp}
+            globalRoasterSearch={globalRoasterSearch}
           />
         </section>
 
