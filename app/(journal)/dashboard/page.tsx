@@ -84,10 +84,6 @@ export default async function DashboardPage() {
         />
       </main>
 
-      {/* Centered Feedback Footer */}
-      <footer className="mx-auto max-w-2xl w-full px-6 py-12 flex justify-center border-t border-zinc-50">
-        <SupportModal />
-      </footer>
     </div>
   )
 }
