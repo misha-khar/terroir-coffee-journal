@@ -3,10 +3,12 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, ShieldAlert, Users, Factory, Zap, Search } from 'lucide-react'
 import { getAdminUserStats, getRecentRoasters } from '@/app/actions'
+import RoasterManager from '@/components/RoasterManager'
 
 export default async function AdminPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  const roasters = await getRecentRoasters() // You may want to fetch more than just 10 here
 
   // 1. Strict Server-Side Security
   if (user?.user_metadata?.is_admin !== true) {
@@ -73,34 +75,8 @@ export default async function AdminPage() {
           </div>
         </section>
 
-        {/* SECTION 02: RECENT GLOBAL ROASTERS */}
-        <section className="space-y-6">
-          <header className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-zinc-900 flex items-center justify-center text-white shadow-lg shadow-zinc-200">
-              <Factory size={20} />
-            </div>
-            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Global Roaster Intake</h2>
-          </header>
-          
-          <div className="rounded-[2.5rem] border border-zinc-100 bg-white overflow-hidden shadow-sm">
-            {recentRoasters.length > 0 ? (
-              recentRoasters.map((roaster, i) => (
-                <div key={i} className="px-8 py-5 border-b border-zinc-50 last:border-0 flex justify-between items-center hover:bg-zinc-50/50 transition-colors">
-                  <span className="text-sm font-black uppercase italic tracking-tight text-zinc-900">{roaster.name}</span>
-                  <div className="flex flex-col items-end">
-                    <span className="text-[9px] font-black text-zinc-300 uppercase italic">
-                      {new Date(roaster.created_at).toLocaleDateString()}
-                    </span>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="p-12 text-center">
-                <p className="text-[10px] font-black uppercase tracking-widest text-zinc-300 italic">Global list is empty.</p>
-              </div>
-            )}
-          </div>
-        </section>
+        <RoasterManager initialRoasters={roasters} />
+
 
         {/* SECTION 03: SYSTEM LOGS (STATIC) */}
         <section className="pt-8 border-t border-zinc-100">

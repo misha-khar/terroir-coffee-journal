@@ -417,14 +417,14 @@ export async function getRecentRoasters() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  // ADD THIS GUARD: Ensure only admins can see the intake log
+  // Ensure only admins can see the intake log
   if (user?.user_metadata?.is_admin !== true) return [];
 
   const { data, error } = await supabase
     .from('roasters')
-    .select('name, created_at')
+    .select('id, name, created_at') // Add 'id' here
     .order('created_at', { ascending: false })
-    .limit(10);
+    .limit(20); // You might want to increase this limit for the admin panel
 
   if (error) return [];
   return data;
@@ -449,4 +449,29 @@ export async function getUserCafeSuggestions() {
 
   // Return a unique list of non-null cafe names
   return Array.from(new Set(data.map(item => item.cafe_name))) as string[];
+}
+
+// app/actions.ts
+
+export async function deleteRoaster(roasterId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  // Security Gate: Ensure only admins can delete global records
+  if (user?.user_metadata?.is_admin !== true) {
+    throw new Error("Unauthorized: Admin privileges required.");
+  }
+
+  const { error } = await supabase
+    .from('roasters')
+    .delete()
+    .eq('id', roasterId);
+
+  if (error) {
+    console.error("Error deleting roaster:", error.message);
+    return { error: "Failed to purge roaster from global list." };
+  }
+
+  revalidatePath('/admin');
+  return { success: true };
 }
