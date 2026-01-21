@@ -415,6 +415,11 @@ export async function getAdminUserStats() {
 
 export async function getRecentRoasters() {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  // ADD THIS GUARD: Ensure only admins can see the intake log
+  if (user?.user_metadata?.is_admin !== true) return [];
+
   const { data, error } = await supabase
     .from('roasters')
     .select('name, created_at')

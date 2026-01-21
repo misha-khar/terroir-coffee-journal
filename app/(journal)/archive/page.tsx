@@ -7,9 +7,13 @@ export default async function ArchivePage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
+  // Ensure the user is authenticated
+  if (!user) return null;
+
   const { data: logs } = await supabase
     .from('coffee_entries')
     .select('*')
+    .eq('user_id', user.id) // This is the missing link
     .order('logged_at', { ascending: false })
 
   const experienceLevel = user?.user_metadata?.experience_level || 'Beginner'

@@ -11,9 +11,14 @@ export default async function StatsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   
+  // Ensure user is authenticated
+  if (!user) return null;
+
+  // FIX: Added .eq('user_id', user.id) to scope statistics to your archive
   const { data: logs } = await supabase
     .from('coffee_entries')
     .select('*')
+    .eq('user_id', user.id)
     .order('logged_at', { ascending: false })
 
   const totalLogs = logs?.length || 0

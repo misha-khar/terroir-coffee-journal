@@ -7,10 +7,14 @@ export default async function RecsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   
-  // Fetch existing insight from database
+  // Ensure user is authenticated
+  if (!user) return null;
+  
+  // FIX: Scoped the fetch to 'user_id' to prevent seeing others' insights
   const { data: insightData } = await supabase
     .from('ai_insights')
     .select('*')
+    .eq('user_id', user.id)
     .maybeSingle()
 
   return (
