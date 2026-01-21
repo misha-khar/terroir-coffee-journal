@@ -78,9 +78,7 @@ export default async function DashboardPage() {
         {/* FIX: Added the 'user' prop here */}
         <DashboardHub 
           user={user}
-          roasterList={roasterList} 
           experienceLevel={experienceLevel} 
-          cafeList={cafeList as string[]} 
         />
       </main>
 
