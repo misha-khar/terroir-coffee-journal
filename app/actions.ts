@@ -136,29 +136,35 @@ export async function deleteUserAccount() {
 
 /**
  * COFFEE LOG LOGIC
+ * Handles both the creation of new entries and updates to existing ones.
+ * Includes a fuzzy matching check for the community roasters table.
  */
 export async function upsertCoffeeLog(id: string | null, prevState: any, formData: FormData) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  
   if (!user) return { error: "Unauthorized" }
 
   const roasterName = formData.get('roaster_name') as string
 
-  // NEW: Global Roaster Check
-  // Verifies if the roaster exists in the global 'roasters' table. 
-  // If not, it adds it so it becomes available for future autocomplete suggestions.
+  // GLOBAL ROASTER CHECK WITH FUZZY MATCHING
+  // This prevents the 'roasters' table from being polluted with slight variations
+  // of the same name while keeping the shared autocomplete list clean.
   if (roasterName) {
-    const { data: existingRoaster } = await supabase
-      .from('roasters')
-      .select('name')
-      .ilike('name', roasterName)
-      .maybeSingle()
+    // We call the custom RPC function created in Supabase to check for high-similarity matches
+    const { data: isCloseMatch } = await supabase
+      .rpc('check_roaster_similarity', { 
+        input_name: roasterName,
+        threshold: 0.6 // 60% similarity threshold to detect near-duplicates
+      })
 
-    if (!existingRoaster) {
+    // Only insert into the global table if no "close enough" roaster exists
+    if (!isCloseMatch) {
       await supabase.from('roasters').insert({ name: roasterName })
     }
   }
 
+  // Construct the entry payload
   const payload = {
     user_id: user.id,
     coffee_name: (formData.get('coffee_name') as string) || null,
@@ -180,15 +186,21 @@ export async function upsertCoffeeLog(id: string | null, prevState: any, formDat
     }
   }
 
+  // Decide between UPDATE (for existing logs) and INSERT (for new logs)
   const query = id
     ? supabase.from('coffee_entries').update(payload).eq('id', id).eq('user_id', user.id)
     : supabase.from('coffee_entries').insert(payload)
 
   const { error } = await query
+  
   if (error) return { error: error.message }
 
+  // Clear cache for the dashboard to show new data in real-time
   revalidatePath('/dashboard')
+  
+  // If it was a new entry, send the user back to the dashboard view
   if (!id) redirect('/dashboard')
+  
   return { success: true }
 }
 
@@ -359,4 +371,56 @@ export async function getGlobalSuggestions(searchTerm: string, attribute: string
     const unique = Array.from(new Set(data?.map((d: any) => d[attribute])));
     return unique.slice(0, 8);
   }
+}
+
+/**
+ * ADMIN OVERSIGHT ACTIONS
+ */
+
+// app/actions.ts
+
+export async function getAdminUserStats() {
+  const supabase = await createClient();
+  const { data: { user: adminUser } } = await supabase.auth.getUser();
+
+  // Guard clause
+  if (adminUser?.user_metadata?.is_admin !== true) return [];
+
+  // Fetch profiles with a join to coffee_entries for the count
+  const { data: profiles, error } = await supabase
+    .from('profiles')
+    .select(`
+      id,
+      email,
+      screen_name,
+      is_tester,
+      coffee_entries:coffee_entries(count)
+    `)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error("Supabase Admin Fetch Error:", error.message);
+    return [];
+  }
+
+  return profiles.map(p => ({
+    id: p.id,
+    email: p.email,
+    name: p.screen_name || 'Anonymous Explorer',
+    isTester: p.is_tester,
+    // Accessing the count from the joined alias
+    entryCount: p.coffee_entries?.[0]?.count || 0
+  }));
+}
+
+export async function getRecentRoasters() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('roasters')
+    .select('name, created_at')
+    .order('created_at', { ascending: false })
+    .limit(10);
+
+  if (error) return [];
+  return data;
 }

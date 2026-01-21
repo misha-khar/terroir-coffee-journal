@@ -110,8 +110,10 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
   }, [roasterValue])
 
   useEffect(() => {
-    if (state?.success && !initialData) onClose()
-  }, [state, initialData, onClose])
+    if (state?.success) {
+      onClose()
+    }
+  }, [state, onClose])
 
   const handleAddNote = (e?: React.MouseEvent | React.KeyboardEvent) => {
     if (e) e.preventDefault()

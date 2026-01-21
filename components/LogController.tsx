@@ -115,6 +115,8 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
       {(isAdding || editingLog) && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-900/40 backdrop-blur-md p-4 animate-in fade-in duration-300">
           <LogEntryForm 
+            // FIX: Add a unique key based on the log ID (or 'new' for fresh logs)
+            key={editingLog?.id || 'new_discovery'}
             initialData={editingLog} 
             roasterList={roasterList}
             cafeList={cafeList}
