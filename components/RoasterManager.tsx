@@ -1,4 +1,3 @@
-// components/RoasterManager.tsx
 'use client'
 
 import { useState } from 'react'
@@ -15,9 +14,20 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 
-export default function RoasterManager({ initialRoasters }: { initialRoasters: any[] }) {
-  const [roasters, setRoasters] = useState(initialRoasters)
-  const [selectedRoaster, setSelectedRoaster] = useState<any>(null)
+// Define the Roaster interface to replace 'any'
+interface Roaster {
+  id: string;
+  name: string;
+  created_at: string;
+}
+
+interface RoasterManagerProps {
+  initialRoasters: Roaster[];
+}
+
+export default function RoasterManager({ initialRoasters }: RoasterManagerProps) {
+  const [roasters, setRoasters] = useState<Roaster[]>(initialRoasters)
+  const [selectedRoaster, setSelectedRoaster] = useState<Roaster | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
   const handleDelete = async () => {
@@ -44,7 +54,9 @@ export default function RoasterManager({ initialRoasters }: { initialRoasters: a
           <div key={roaster.id} className="flex items-center justify-between p-6 border-b border-zinc-50 last:border-0 hover:bg-zinc-50 transition-colors">
             <div className="space-y-1">
               <p className="font-black italic uppercase tracking-tighter text-zinc-900">{roaster.name}</p>
-              <p className="text-[9px] font-bold text-zinc-300 uppercase">Registered: {new Date(roaster.created_at).toLocaleDateString()}</p>
+              <p className="text-[9px] font-bold text-zinc-300 uppercase">
+                Registered: {new Date(roaster.created_at).toLocaleDateString()}
+              </p>
             </div>
             
             <button 
@@ -58,7 +70,7 @@ export default function RoasterManager({ initialRoasters }: { initialRoasters: a
       </div>
 
       {/* Confirmation Modal */}
-      <AlertDialog open={!!selectedRoaster} onOpenChange={() => setSelectedRoaster(null)}>
+      <AlertDialog open={!!selectedRoaster} onOpenChange={(open) => !open && setSelectedRoaster(null)}>
         <AlertDialogContent className="rounded-[2.5rem] border-zinc-100 shadow-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-black italic uppercase tracking-tighter">Purge Roaster?</AlertDialogTitle>
