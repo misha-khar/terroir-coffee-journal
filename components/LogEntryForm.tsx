@@ -305,7 +305,7 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
               
               <div className="space-y-1.5">
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Brew Method</label>
-                <input name="brewing_type" value={brewMethod} onChange={(e) => setBrewMethod(e.target.value)} list="brewing-list" placeholder="V60, Espresso..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
+                <input name="brewing_type" value={brewMethod} onChange={(e) => setBrewMethod(e.target.value)} list="brewing-list" placeholder="Drip, Espresso..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
                 <datalist id="brewing-list">{BREW_METHODS.map(p => <option key={p} value={p} />)}</datalist>
               </div>
             </div>
