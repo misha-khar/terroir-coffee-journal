@@ -6,7 +6,7 @@ import { BREW_METHODS, VARIETIES, PROCESSES, LEXICON_NOTES, SPECIALTY_REGIONS } 
 import countries from 'world-countries'
 import {
   X, Plus, Tag, PencilLine, Trash2, Zap, Heart,
-  MessageSquare, Calendar, Bookmark, Layers, Mountain, Beaker, Loader2
+  MessageSquare, Calendar, Bookmark, Layers, Mountain, Beaker, Loader2, MapPin
 } from 'lucide-react'
 
 const COMBINED_ORIGINS = Array.from(
@@ -38,12 +38,20 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
   const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || today)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const roasterRef = useRef<HTMLDivElement>(null) // FIX: Ref for outside clicks
+  const roasterRef = useRef<HTMLDivElement>(null)
+  const cafeRef = useRef<HTMLDivElement>(null)
 
   // ROASTER SUGGESTION STATE
   const [roasterValue, setRoasterValue] = useState(initialData?.roaster_name || '')
-  const [suggestions, setSuggestions] = useState<string[]>([])
-  const [isSearching, setIsSearching] = useState(false)
+  const [roasterSuggestions, setRoasterSuggestions] = useState<string[]>([])
+  const [isSearchingRoaster, setIsSearchingRoaster] = useState(false)
+
+  // CAFE SUGGESTION STATE
+  const [cafeValue, setCafeValue] = useState(initialData?.cafe_name || '')
+  const [cafeSuggestions, setCafeSuggestions] = useState<string[]>([])
+  const [isSearchingCafe, setIsSearchingCafe] = useState(false)
+
+  const searchCache = useRef<Record<string, string[]>>({});
 
   const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (e.target) {
@@ -52,67 +60,51 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
     }
   }
 
-  const searchCache = useRef<Record<string, string[]>>({}); // Persistent cache for the session
-
+  // ROASTER AUTOCOMPLETE LOGIC
   useEffect(() => {
     const fetchSuggestions = async () => {
-      if (roasterValue.length < 2) {
-        setSuggestions([]);
-        return;
-      }
-
-      // Check cache first
-      if (searchCache.current[roasterValue]) {
-        setSuggestions(searchCache.current[roasterValue]);
-        return;
-      }
-
-      setIsSearching(true);
+      if (roasterValue.length < 2) { setRoasterSuggestions([]); return; }
+      const cacheKey = `roaster_${roasterValue}`;
+      if (searchCache.current[cacheKey]) { setRoasterSuggestions(searchCache.current[cacheKey]); return; }
+      
+      setIsSearchingRoaster(true);
       const results = await getGlobalSuggestions(roasterValue, 'roaster_name');
-
-      // Save to cache
-      searchCache.current[roasterValue] = results;
-
-      setSuggestions(results);
-      setIsSearching(false);
+      searchCache.current[cacheKey] = results;
+      setRoasterSuggestions(results);
+      setIsSearchingRoaster(false);
     };
-
     const timer = setTimeout(fetchSuggestions, 300);
     return () => clearTimeout(timer);
   }, [roasterValue]);
 
-  // CLOSE DROPDOWN ON OUTSIDE CLICK
+  // CAFE AUTOCOMPLETE LOGIC
+  useEffect(() => {
+    const fetchSuggestions = async () => {
+      if (cafeValue.length < 2) { setCafeSuggestions([]); return; }
+      const cacheKey = `cafe_${cafeValue}`;
+      if (searchCache.current[cacheKey]) { setCafeSuggestions(searchCache.current[cacheKey]); return; }
+      
+      setIsSearchingCafe(true);
+      const results = await getGlobalSuggestions(cafeValue, 'cafe_name');
+      searchCache.current[cacheKey] = results;
+      setCafeSuggestions(results);
+      setIsSearchingCafe(false);
+    };
+    const timer = setTimeout(fetchSuggestions, 300);
+    return () => clearTimeout(timer);
+  }, [cafeValue]);
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (roasterRef.current && !roasterRef.current.contains(event.target as Node)) {
-        setSuggestions([])
-      }
+      if (roasterRef.current && !roasterRef.current.contains(event.target as Node)) { setRoasterSuggestions([]) }
+      if (cafeRef.current && !cafeRef.current.contains(event.target as Node)) { setCafeSuggestions([]) }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  // DEBOUNCED ROASTER SEARCH
   useEffect(() => {
-    const fetchSuggestions = async () => {
-      if (roasterValue.length < 2) {
-        setSuggestions([])
-        return
-      }
-      setIsSearching(true)
-      const results = await getGlobalSuggestions(roasterValue, 'roaster_name')
-      setSuggestions(results)
-      setIsSearching(false)
-    }
-
-    const timer = setTimeout(fetchSuggestions, 300)
-    return () => clearTimeout(timer)
-  }, [roasterValue])
-
-  useEffect(() => {
-    if (state?.success) {
-      onClose()
-    }
+    if (state?.success) { onClose() }
   }, [state, onClose])
 
   const handleAddNote = (e?: React.MouseEvent | React.KeyboardEvent) => {
@@ -152,10 +144,46 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
                 <input name="coffee_name" defaultValue={initialData?.coffee_name} placeholder="e.g. Ethiopia Guji..." className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent placeholder:text-zinc-100" />
               </div>
 
+              {/* CAFE NAME WITH AUTOCOMPLETE */}
+              {entryType === 'Cafe' && (
+                <div className="md:col-span-2 relative space-y-1.5" ref={cafeRef}>
+                  <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2">
+                    <MapPin size={10} /> Cafe Name
+                  </label>
+                  <div className="relative">
+                    <input
+                      name="cafe_name"
+                      value={cafeValue}
+                      onChange={(e) => setCafeValue(e.target.value)}
+                      autoComplete="off"
+                      className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent placeholder:text-zinc-200 transition-all focus:border-zinc-900"
+                      placeholder="e.g. Sey Coffee, Dayglow..."
+                    />
+                    {isSearchingCafe && (
+                      <div className="absolute right-0 top-1/2 -translate-y-1/2 text-zinc-200">
+                        <Loader2 size={16} className="animate-spin" />
+                      </div>
+                    )}
+                  </div>
+                  {cafeSuggestions.length > 0 && (
+                    <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden max-h-40 overflow-y-auto">
+                      {cafeSuggestions.map((name) => (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() => { setCafeValue(name); setCafeSuggestions([]); }}
+                          className="w-full text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b border-zinc-50 last:border-0"
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="relative space-y-1.5" ref={roasterRef}>
-                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">
-                  Roaster Name
-                </label>
+                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Roaster Name</label>
                 <div className="relative">
                   <input
                     name="roaster_name"
@@ -166,23 +194,19 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
                     className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent placeholder:text-zinc-200 transition-all focus:border-zinc-900"
                     placeholder="e.g. The Boredom Set"
                   />
-                  {isSearching && (
+                  {isSearchingRoaster && (
                     <div className="absolute right-0 top-1/2 -translate-y-1/2 text-zinc-200">
                       <Loader2 size={16} className="animate-spin" />
                     </div>
                   )}
                 </div>
-
-                {suggestions.length > 0 && (
-                  <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-60 overflow-y-auto">
-                    {suggestions.map((name) => (
+                {roasterSuggestions.length > 0 && (
+                  <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
+                    {roasterSuggestions.map((name) => (
                       <button
                         key={name}
                         type="button"
-                        onClick={() => {
-                          setRoasterValue(name)
-                          setSuggestions([])
-                        }}
+                        onClick={() => { setRoasterValue(name); setRoasterSuggestions([]); }}
                         className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b border-zinc-50 last:border-0"
                       >
                         {name}
