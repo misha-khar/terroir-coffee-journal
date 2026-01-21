@@ -429,3 +429,24 @@ export async function getRecentRoasters() {
   if (error) return [];
   return data;
 }
+
+/**
+ * Fetches unique cafe names previously entered by the user.
+ */
+export async function getUserCafeSuggestions() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) return [];
+
+  const { data, error } = await supabase
+    .from('coffee_entries')
+    .select('cafe_name')
+    .eq('user_id', user.id)
+    .not('cafe_name', 'is', null);
+
+  if (error) return [];
+
+  // Return a unique list of non-null cafe names
+  return Array.from(new Set(data.map(item => item.cafe_name))) as string[];
+}

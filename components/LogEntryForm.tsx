@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useActionState, useEffect, useRef } from 'react'
-import { upsertCoffeeLog, deleteCoffeeLog, getGlobalSuggestions } from '@/app/actions'
+import { upsertCoffeeLog, deleteCoffeeLog, getGlobalSuggestions, getUserCafeSuggestions } from '@/app/actions'
 import { BREW_METHODS, VARIETIES, PROCESSES, LEXICON_NOTES, SPECIALTY_REGIONS } from '@/lib/coffee-data'
 import countries from 'world-countries'
 import {
   X, Plus, Tag, PencilLine, Trash2, Zap, Heart,
-  MessageSquare, Calendar, Bookmark, Layers, Mountain, Beaker, Loader2
+  MessageSquare, Calendar, Bookmark, Layers, Mountain, Beaker, Loader2, MapPin
 } from 'lucide-react'
 
 const COMBINED_ORIGINS = Array.from(
@@ -20,6 +20,24 @@ const CAFFEINE_LEVELS = [
   { label: '75% Caf', value: '3' },
   { label: 'Full Caf', value: '4' }
 ]
+
+function fuzzyMatch(term: string, target: string) {
+  const s1 = term.toLowerCase().trim();
+  const s2 = (target || '').toLowerCase().trim();
+  if (s2.includes(s1)) return true;
+  const distance = (a: string, b: string) => {
+    const matrix = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) matrix[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        matrix[i][j] = Math.min(matrix[i - 1][j] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j - 1] + cost);
+      }
+    }
+    return matrix[a.length][b.length];
+  };
+  return distance(s1, s2) <= (s1.length > 5 ? 2 : 1);
+}
 
 export default function LogEntryForm({ initialData, experienceLevel, onClose }: any) {
   const boundAction = upsertCoffeeLog.bind(null, initialData?.id || null)
@@ -44,6 +62,35 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
   const [roasterValue, setRoasterValue] = useState(initialData?.roaster_name || '')
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [isSearching, setIsSearching] = useState(false)
+
+  const [cafeValue, setCafeValue] = useState(initialData?.cafe_name || '');
+  const [allUserCafes, setAllUserCafes] = useState<string[]>([]);
+  const [cafeSuggestions, setCafeSuggestions] = useState<string[]>([]);
+  const cafeRef = useRef<HTMLDivElement>(null);
+
+  // 1. Fetch all unique cafes on mount
+  useEffect(() => {
+    getUserCafeSuggestions().then(setAllUserCafes);
+  }, []);
+
+  // 2. Filter using fuzzy matching whenever cafeValue changes
+  useEffect(() => {
+    if (cafeValue.length < 2) {
+      setCafeSuggestions([]);
+      return;
+    }
+    const matches = allUserCafes.filter(cafe => fuzzyMatch(cafeValue, cafe));
+    setCafeSuggestions(matches.slice(0, 5)); // Limit to top 5 matches
+  }, [cafeValue, allUserCafes]);
+
+  // 3. Add outside-click listener (similar to roasterRef)
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      if (cafeRef.current && !cafeRef.current.contains(e.target as Node)) setCafeSuggestions([]);
+    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, []);
 
   const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (e.target) {
@@ -145,6 +192,40 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
                 </label>
               ))}
             </div>
+
+            {entryType === 'Cafe' && (
+              <div className="md:col-span-2 relative space-y-1.5" ref={cafeRef}>
+                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2">
+                  <MapPin size={10} /> Cafe Location
+                </label>
+                <input
+                  name="cafe_name"
+                  value={cafeValue}
+                  onChange={(e) => setCafeValue(e.target.value)}
+                  autoComplete="off"
+                  placeholder="e.g. Orbis Caffe..."
+                  className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent placeholder:text-zinc-200 transition-all focus:border-zinc-900"
+                />
+
+                {cafeSuggestions.length > 0 && (
+                  <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                    {cafeSuggestions.map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => {
+                          setCafeValue(name);
+                          setCafeSuggestions([]);
+                        }}
+                        className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b border-zinc-50 last:border-0"
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-8">
               <div className="md:col-span-2 space-y-1.5 border-b border-zinc-900/5 pb-4">
