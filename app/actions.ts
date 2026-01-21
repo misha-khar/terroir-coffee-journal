@@ -140,68 +140,64 @@ export async function deleteUserAccount() {
  * Includes a fuzzy matching check for the community roasters table.
  */
 export async function upsertCoffeeLog(id: string | null, prevState: any, formData: FormData) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+
+  // Extract basic fields
+  const coffee_name = formData.get('coffee_name') as string;
+  const roaster_name = formData.get('roaster_name') as string;
+  const cafe_name = formData.get('cafe_name') as string;
+  const entry_type = formData.get('entry_type') as string;
+  const rating = parseFloat(formData.get('rating') as string);
+  const logged_at = formData.get('logged_at') as string;
+  const notes = formData.get('notes') as string;
+  const flavor_notes = formData.getAll('flavor_notes') as string[];
+  const brewing_type = formData.get('brewing_type') as string;
+  const origin_country = formData.get('origin_country') as string;
+
+  // NEW: Extract and parse Mapbox data
+  const mapDataRaw = formData.get('map_data') as string;
+  let map_data = null;
   
-  if (!user) return { error: "Unauthorized" }
-
-  const roasterName = formData.get('roaster_name') as string
-
-  // GLOBAL ROASTER CHECK WITH FUZZY MATCHING
-  // This prevents the 'roasters' table from being polluted with slight variations
-  // of the same name while keeping the shared autocomplete list clean.
-  if (roasterName) {
-    // We call the custom RPC function created in Supabase to check for high-similarity matches
-    const { data: isCloseMatch } = await supabase
-      .rpc('check_roaster_similarity', { 
-        input_name: roasterName,
-        threshold: 0.6 // 60% similarity threshold to detect near-duplicates
-      })
-
-    // Only insert into the global table if no "close enough" roaster exists
-    if (!isCloseMatch) {
-      await supabase.from('roasters').insert({ name: roasterName })
+  if (mapDataRaw) {
+    try {
+      map_data = JSON.parse(mapDataRaw);
+    } catch (e) {
+      console.error("Failed to parse map_data", e);
     }
   }
 
-  // Construct the entry payload
-  const payload = {
+  const logData = {
     user_id: user.id,
-    coffee_name: (formData.get('coffee_name') as string) || null,
-    roaster_name: roasterName,
-    origin_country: formData.get('origin_country') as string,
-    entry_type: formData.get('entry_type') as string,
-    cafe_name: (formData.get('cafe_name') as string) || null,
-    brewing_type: (formData.get('brewing_type') as string) || null,
-    logged_at: (formData.get('logged_at') as string) || new Date().toISOString().split('T')[0],
-    buy_again: (formData.get('buy_again') as string) || null,
-    rating: parseFloat(formData.get('rating') as string),
-    flavor_notes: formData.getAll('flavor_notes') as string[],
-    notes: (formData.get('notes') as string) || '',
+    coffee_name,
+    roaster_name,
+    cafe_name,
+    entry_type,
+    rating,
+    logged_at,
+    notes,
+    flavor_notes,
+    brewing_type,
+    origin_country,
+    map_data, // Save as JSONB
     metadata: {
-      variety: (formData.get('variety') as string) || null,
-      elevation: (formData.get('elevation') as string) || null,
-      process: (formData.get('process') as string) || null,
-      caffeine: (formData.get('caffeine') as string) || '4',
+      process: formData.get('process'),
+      variety: formData.get('variety'),
+      elevation: formData.get('elevation'),
+      caffeine: formData.get('caffeine'),
     }
-  }
+  };
 
-  // Decide between UPDATE (for existing logs) and INSERT (for new logs)
-  const query = id
-    ? supabase.from('coffee_entries').update(payload).eq('id', id).eq('user_id', user.id)
-    : supabase.from('coffee_entries').insert(payload)
+  const { error } = id 
+    ? await supabase.from('coffee_entries').update(logData).eq('id', id)
+    : await supabase.from('coffee_entries').insert([logData]);
 
-  const { error } = await query
+  if (error) return { success: false, error: error.message };
   
-  if (error) return { error: error.message }
-
-  // Clear cache for the dashboard to show new data in real-time
-  revalidatePath('/dashboard')
-  
-  // If it was a new entry, send the user back to the dashboard view
-  if (!id) redirect('/dashboard')
-  
-  return { success: true }
+  revalidatePath('/archive');
+  revalidatePath('/dashboard');
+  return { success: true };
 }
 
 export async function deleteCoffeeLog(id: string) {
@@ -428,5 +424,47 @@ export async function getRecentRoasters() {
 
   if (error) return [];
   return data;
+}
+
+
+
+export async function getMapboxSuggestions(searchTerm: string) {
+  console.log("🖥️ Server Action: getMapboxSuggestions called with:", searchTerm);
+  
+  if (!searchTerm || searchTerm.length < 3) return [];
+
+  const MAPBOX_TOKEN = process.env.MAPBOX_SECRET_TOKEN;
+  
+  // Log if the token is missing
+  if (!MAPBOX_TOKEN) {
+    console.error("🚨 CRITICAL: MAPBOX_SECRET_TOKEN is undefined in .env");
+    return [];
+  }
+
+  const url = `https://api.mapbox.com/search/searchbox/v1/suggest?q=${encodeURIComponent(searchTerm)}&access_token=${MAPBOX_TOKEN}&types=poi&poi_category=coffee_shop&limit=5`;
+
+  try {
+    const response = await fetch(url);
+    const data = await response.json();
+
+    console.log("🗺️ Mapbox API Response Status:", response.status);
+    
+    if (data.suggestions) {
+      console.log(`✨ Found ${data.suggestions.length} Mapbox suggestions`);
+    } else {
+      console.log("⚠️ Mapbox returned no suggestions. Full response:", data);
+    }
+
+    return data.suggestions.map((s: any) => ({
+      name: s.name,
+      full_address: s.full_address,
+      place_id: s.mapbox_id,
+      city: s.context?.place?.name || '',
+      country: s.context?.country?.name || ''
+    }));
+  } catch (e) {
+    console.error("❌ Mapbox API Fetch Error:", e);
+    return [];
+  }
 }
 
