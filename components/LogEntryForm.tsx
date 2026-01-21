@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useActionState, useEffect, useRef } from 'react'
-import { upsertCoffeeLog, deleteCoffeeLog, getGlobalSuggestions, getMapboxSuggestions } from '@/app/actions'
+import { upsertCoffeeLog, deleteCoffeeLog, getGlobalSuggestions } from '@/app/actions'
 import { BREW_METHODS, VARIETIES, PROCESSES, LEXICON_NOTES, SPECIALTY_REGIONS } from '@/lib/coffee-data'
 import countries from 'world-countries'
 import {
@@ -21,15 +21,9 @@ const CAFFEINE_LEVELS = [
   { label: 'Full Caf', value: '4' }
 ]
 
-export default function LogEntryForm({ initialData, experienceLevel, userMetadata, onClose }: any) {
+export default function LogEntryForm({ initialData, experienceLevel, onClose }: any) {
   const boundAction = upsertCoffeeLog.bind(null, initialData?.id || null)
   const [state, formAction, isPending] = useActionState(boundAction, null)
-
-  // This handles both boolean true AND the string "true"
-  const isTester = userMetadata?.is_tester === true || String(userMetadata?.is_tester) === "true";
-  console.log("🧑‍💻 User Metadata:", userMetadata);
-  console.log("🔍 Raw Metadata:", userMetadata?.is_tester);
-  console.log("🧪 Evaluated isTester:", isTester);
 
   const [entryType, setEntryType] = useState(initialData?.entry_type || 'Cafe')
   const [rating, setRating] = useState(initialData?.rating || 7)
@@ -52,13 +46,12 @@ export default function LogEntryForm({ initialData, experienceLevel, userMetadat
   const [roasterSuggestions, setRoasterSuggestions] = useState<string[]>([])
   const [isSearchingRoaster, setIsSearchingRoaster] = useState(false)
 
-  // CAFE & MAPBOX STATE
+  // CAFE SUGGESTION STATE
   const [cafeValue, setCafeValue] = useState(initialData?.cafe_name || '')
-  const [cafeSuggestions, setCafeSuggestions] = useState<any[]>([])
-  const [selectedMapData, setSelectedMapData] = useState(initialData?.map_data || null)
+  const [cafeSuggestions, setCafeSuggestions] = useState<string[]>([])
   const [isSearchingCafe, setIsSearchingCafe] = useState(false)
 
-  const searchCache = useRef<Record<string, any[]>>({});
+  const searchCache = useRef<Record<string, string[]>>({});
 
   const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (e.target) {
@@ -73,7 +66,7 @@ export default function LogEntryForm({ initialData, experienceLevel, userMetadat
       if (roasterValue.length < 2) { setRoasterSuggestions([]); return; }
       const cacheKey = `roaster_${roasterValue}`;
       if (searchCache.current[cacheKey]) { setRoasterSuggestions(searchCache.current[cacheKey]); return; }
-
+      
       setIsSearchingRoaster(true);
       const results = await getGlobalSuggestions(roasterValue, 'roaster_name');
       searchCache.current[cacheKey] = results;
@@ -84,47 +77,22 @@ export default function LogEntryForm({ initialData, experienceLevel, userMetadat
     return () => clearTimeout(timer);
   }, [roasterValue]);
 
-  // Inside useEffect for Cafe Autocomplete
+  // CAFE AUTOCOMPLETE LOGIC
   useEffect(() => {
     const fetchSuggestions = async () => {
-      // 1. Check if the gate conditions are met
-      console.log("🔍 Search Triggered:", { cafeValue, isTester, entryType });
-
-      if (!isTester || entryType !== 'Cafe' || cafeValue.length < 3) {
-        if (cafeValue.length > 0) console.log("🛑 Search Blocked: Criteria not met.");
-        setCafeSuggestions([]);
-        return;
-      }
-
-      const cacheKey = `cafe_${isTester ? 'mapbox_' : 'local_'}${cafeValue}`;
-      if (searchCache.current[cacheKey]) {
-        console.log("📦 Serving from Cache:", cacheKey);
-        setCafeSuggestions(searchCache.current[cacheKey]);
-        return;
-      }
-
+      if (cafeValue.length < 2) { setCafeSuggestions([]); return; }
+      const cacheKey = `cafe_${cafeValue}`;
+      if (searchCache.current[cacheKey]) { setCafeSuggestions(searchCache.current[cacheKey]); return; }
+      
       setIsSearchingCafe(true);
-
-      try {
-        console.log(`📡 Fetching ${isTester ? 'Mapbox' : 'Local'} results for:`, cafeValue);
-        const results = isTester
-          ? await getMapboxSuggestions(cafeValue)
-          : await getGlobalSuggestions(cafeValue, 'cafe_name');
-
-        console.log("✅ Results Received:", results); // CHECK THIS IN BROWSER CONSOLE
-
-        searchCache.current[cacheKey] = results;
-        setCafeSuggestions(results);
-      } catch (err) {
-        console.error("❌ Search Action Failed:", err);
-      } finally {
-        setIsSearchingCafe(false);
-      }
+      const results = await getGlobalSuggestions(cafeValue, 'cafe_name');
+      searchCache.current[cacheKey] = results;
+      setCafeSuggestions(results);
+      setIsSearchingCafe(false);
     };
-
-    const timer = setTimeout(fetchSuggestions, 400);
+    const timer = setTimeout(fetchSuggestions, 300);
     return () => clearTimeout(timer);
-  }, [cafeValue, isTester, entryType]);
+  }, [cafeValue]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -176,12 +144,11 @@ export default function LogEntryForm({ initialData, experienceLevel, userMetadat
                 <input name="coffee_name" defaultValue={initialData?.coffee_name} placeholder="e.g. Ethiopia Guji..." className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent placeholder:text-zinc-100" />
               </div>
 
-              {/* CAFE NAME WITH MAPBOX/LOCAL AUTOCOMPLETE */}
+              {/* CAFE NAME WITH AUTOCOMPLETE */}
               {entryType === 'Cafe' && (
                 <div className="md:col-span-2 relative space-y-1.5" ref={cafeRef}>
                   <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2">
                     <MapPin size={10} /> Cafe Name
-                    {isTester && <span className="text-[7px] bg-zinc-900 text-white px-1.5 py-0.5 rounded-full tracking-normal">MAPBOX BETA</span>}
                   </label>
                   <div className="relative">
                     <input
@@ -190,46 +157,31 @@ export default function LogEntryForm({ initialData, experienceLevel, userMetadat
                       onChange={(e) => setCafeValue(e.target.value)}
                       autoComplete="off"
                       className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent placeholder:text-zinc-200 transition-all focus:border-zinc-900"
-                      placeholder={isTester ? "Search for a cafe..." : "Enter cafe name..."}
+                      placeholder="e.g. Sey Coffee, Dayglow..."
                     />
                     {isSearchingCafe && (
                       <div className="absolute right-0 top-1/2 -translate-y-1/2 text-zinc-200">
                         <Loader2 size={16} className="animate-spin" />
                       </div>
                     )}
-                    {/* Hidden input to store JSON map data */}
-                    <input type="hidden" name="map_data" value={JSON.stringify(selectedMapData)} />
                   </div>
-
                   {cafeSuggestions.length > 0 && (
-                    <div className="absolute z-50 w-full mt-2 bg-white border border-zinc-100 rounded-[2rem] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-60 overflow-y-auto">
-                      {cafeSuggestions.map((item) => {
-                        // Handle both string results (local) and object results (mapbox)
-                        const name = typeof item === 'string' ? item : item.name;
-                        const subtext = item.full_address || null;
-
-                        return (
-                          <button
-                            key={item.place_id || name}
-                            type="button"
-                            onClick={() => {
-                              setCafeValue(name);
-                              if (isTester) setSelectedMapData(item);
-                              setCafeSuggestions([]);
-                            }}
-                            className="w-full text-left px-6 py-4 hover:bg-zinc-50 border-b border-zinc-50 last:border-0 group transition-colors"
-                          >
-                            <div className="text-[10px] font-black uppercase tracking-widest text-zinc-400 group-hover:text-zinc-900">{name}</div>
-                            {subtext && <div className="text-[8px] font-bold text-zinc-200 uppercase truncate group-hover:text-zinc-400">{subtext}</div>}
-                          </button>
-                        );
-                      })}
+                    <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden max-h-40 overflow-y-auto">
+                      {cafeSuggestions.map((name) => (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() => { setCafeValue(name); setCafeSuggestions([]); }}
+                          className="w-full text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b border-zinc-50 last:border-0"
+                        >
+                          {name}
+                        </button>
+                      ))}
                     </div>
                   )}
                 </div>
               )}
 
-              {/* ROASTER NAME */}
               <div className="relative space-y-1.5" ref={roasterRef}>
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Roaster Name</label>
                 <div className="relative">
@@ -249,13 +201,13 @@ export default function LogEntryForm({ initialData, experienceLevel, userMetadat
                   )}
                 </div>
                 {roasterSuggestions.length > 0 && (
-                  <div className="absolute z-50 w-full mt-2 bg-white border border-zinc-100 rounded-[2rem] shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
+                  <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
                     {roasterSuggestions.map((name) => (
                       <button
                         key={name}
                         type="button"
                         onClick={() => { setRoasterValue(name); setRoasterSuggestions([]); }}
-                        className="w-full text-left px-6 py-4 text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:bg-zinc-900 hover:text-white transition-all border-b border-zinc-50 last:border-0"
+                        className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b border-zinc-50 last:border-0"
                       >
                         {name}
                       </button>

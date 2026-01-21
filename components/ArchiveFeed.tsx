@@ -31,18 +31,7 @@ function fuzzyMatch(term: string, target: string) {
   return distance(s1, s2) <= (s1.length > 5 ? 2 : 1)
 }
 
-// FIX: Added userMetadata to the component props
-export default function ArchiveFeed({ 
-  initialLogs = [], 
-  experienceLevel, 
-  userMetadata 
-}: { 
-  initialLogs: CoffeeLog[], 
-  experienceLevel: string,
-  userMetadata: any 
-}) {
-
-  console.log("🧑‍💻 ArchiveFeed User Metadata:", userMetadata);
+export default function ArchiveFeed({ initialLogs = [], experienceLevel }: { initialLogs: CoffeeLog[], experienceLevel: string }) {
   const [viewingLog, setViewingLog] = useState<CoffeeLog | null>(null)
   const [editingLog, setEditingLog] = useState<CoffeeLog | null>(null)
   const [filters, setFilters] = useState<FilterCriteria | null>(null)
@@ -97,7 +86,7 @@ export default function ArchiveFeed({
           </h1>
         </div>
 
-        {/* Detail Level Selector */}
+        {/* Detail Level Selector with Explanatory Labels */}
         <div className="flex flex-col gap-3">
           <p className="text-[9px] font-black uppercase tracking-widest text-zinc-300 ml-1">View Density</p>
           <div className="flex items-center gap-1 p-1 bg-zinc-100/50 rounded-2xl w-fit">
@@ -193,15 +182,9 @@ export default function ArchiveFeed({
 
       {/* Overlays for viewing/editing */}
       {viewingLog && <CoffeeViewCard log={viewingLog} experienceLevel={experienceLevel} onClose={() => setViewingLog(null)} onEdit={() => { setEditingLog(viewingLog); setViewingLog(null); }} />}
-      
       {editingLog && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-900/40 backdrop-blur-md p-4 animate-in fade-in duration-300">
-          <LogEntryForm 
-            initialData={editingLog} 
-            experienceLevel={experienceLevel} 
-            userMetadata={userMetadata} // FIX: Pass metadata to the form
-            onClose={() => setEditingLog(null)} 
-          />
+          <LogEntryForm initialData={editingLog} roasterList={filterOptions.roasters} cafeList={filterOptions.cafeList} experienceLevel={experienceLevel} onClose={() => setEditingLog(null)} />
         </div>
       )}
     </div>
