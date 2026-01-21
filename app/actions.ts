@@ -323,19 +323,35 @@ export async function getUserCafeSuggestions(): Promise<string[]> {
 }
 
 /**
- * Fetches unique coffee names previously entered by the specific user.
+ * Returns unique coffee names paired with their most recent brew method.
  */
-export async function getUserCoffeeNames(): Promise<string[]> {
+export async function getUserCoffeeNames(): Promise<{ name: string; method: string | null }[]> {
   try {
     const supabase = await createClient();
     const user = await getAuthUser();
+
+    // Fetch name and method, ordered by date so the top of the list is most recent
     const { data } = await supabase
       .from('coffee_entries')
-      .select('coffee_name')
+      .select('coffee_name, brewing_type')
       .eq('user_id', user.id)
-      .not('coffee_name', 'is', null);
+      .not('coffee_name', 'is', null)
+      .order('logged_at', { ascending: false });
 
-    return Array.from(new Set(data?.map(item => item.coffee_name))).filter(Boolean) as string[];
+    if (!data) return [];
+
+    // Use a Map to keep only the first (latest) occurrence of each coffee name
+    const uniqueMap = new Map<string, string | null>();
+    data.forEach(item => {
+      if (!uniqueMap.has(item.coffee_name)) {
+        uniqueMap.set(item.coffee_name, item.brewing_type);
+      }
+    });
+
+    return Array.from(uniqueMap.entries()).map(([name, method]) => ({
+      name,
+      method
+    }));
   } catch {
     return [];
   }

@@ -1,20 +1,20 @@
 'use client'
 
 import { useState, useActionState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { 
-  upsertCoffeeLog, 
-  deleteCoffeeLog, 
-  getGlobalSuggestions, 
+import {
+  upsertCoffeeLog,
+  deleteCoffeeLog,
+  getGlobalSuggestions,
   getUserCafeSuggestions,
   getUserCoffeeNames,
-  getLatestEntryByName 
+  getLatestEntryByName
 } from '@/app/actions'
 import { BREW_METHODS, VARIETIES, PROCESSES, LEXICON_NOTES, SPECIALTY_REGIONS } from '@/lib/coffee-data'
 import { fuzzyMatch } from '@/lib/utils'
 import countries from 'world-countries'
 import {
   X, Plus, Tag, PencilLine, Trash2, Zap, Heart, ChevronRight,
-  MessageSquare, Calendar, Bookmark, Layers, Mountain, Beaker, Loader2, MapPin
+  MessageSquare, Calendar, Bookmark, Layers, Mountain, Beaker, Loader2, MapPin, History
 } from 'lucide-react'
 
 // --- Interfaces ---
@@ -71,7 +71,7 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
   const [brewMethod, setBrewMethod] = useState(initialData?.brewing_type || '')
   const [variety, setVariety] = useState(initialData?.metadata?.variety || '')
   const [elevation, setElevation] = useState(initialData?.metadata?.elevation || '')
-  const [rating, setRating] = useState(initialData?.rating || 7)
+  const [rating, setRating] = useState(initialData?.rating || 5)
   const [flavorNotes, setFlavorNotes] = useState<string[]>(initialData?.flavor_notes || [])
   const [notes, setNotes] = useState(initialData?.notes || '')
   const [caffeine, setCaffeine] = useState(initialData?.metadata?.caffeine || '4')
@@ -90,7 +90,7 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   // --- Data States ---
-  const [allUserCoffees, setAllUserCoffees] = useState<string[]>([])
+  const [allUserCoffees, setAllUserCoffees] = useState<{ name: string; method: string | null }[]>([])
   const [allUserCafes, setAllUserCafes] = useState<string[]>([])
   const [roasterSuggestions, setRoasterSuggestions] = useState<string[]>([])
   const [isSearchingRoaster, setIsSearchingRoaster] = useState(false)
@@ -105,16 +105,19 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
     getUserCafeSuggestions().then(setAllUserCafes)
   }, [])
 
-  // --- DERIVED SUGGESTIONS (Fixes "Cascading Renders" error) ---
   const coffeeSuggestions = useMemo(() => {
     if (coffeeName.length < 2) return []
-    return allUserCoffees.filter(name => fuzzyMatch(coffeeName, name)).slice(0, 5)
+    return allUserCoffees
+      .filter(item => fuzzyMatch(coffeeName, item.name))
+      .slice(0, 5)
   }, [coffeeName, allUserCoffees])
 
+  // 3. Update the reLogHint to store the whole object (Name + Method)
   const reLogHint = useMemo(() => {
-    return coffeeSuggestions.length > 0 && coffeeSuggestions[0] !== coffeeName 
-      ? coffeeSuggestions[0] 
-      : null
+    if (coffeeSuggestions.length > 0 && coffeeSuggestions[0].name !== coffeeName) {
+      return coffeeSuggestions[0]
+    }
+    return null
   }, [coffeeName, coffeeSuggestions])
 
   const cafeSuggestionsFiltered = useMemo(() => {
@@ -147,16 +150,16 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
     setRoasterName(latest.roaster_name)
     setOriginCountry(latest.origin_country)
     setProcess(latest.metadata?.process || '')
-    setBrewMethod(latest.brewing_type || '')
+    // setBrewMethod(latest.brewing_type || '')
     setVariety(latest.metadata?.variety || '')
     setElevation(latest.metadata?.elevation || '')
-    setRating(latest.rating)
+    // setRating(latest.rating)
     setFlavorNotes(latest.flavor_notes || [])
     setCaffeine(latest.metadata?.caffeine || '4')
-    setBuyAgain(latest.buy_again || 'Maybe')
+    // setBuyAgain(latest.buy_again || 'Maybe')
     setEntryType(latest.entry_type)
     setCafeName(latest.cafe_name || '')
-    
+
     setShowCoffeeMenu(false)
   }, [])
 
@@ -208,22 +211,44 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
 
             {/* Coffee Name with Re-Log Engine */}
             <div className="relative space-y-1.5 border-b border-zinc-900/5 pb-4" ref={coffeeRef}>
-              <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2"><Bookmark size={10} /> Coffee Name</label>
-              <input 
-                name="coffee_name" 
+              <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2"><Bookmark size={10} />Coffee Name</label>
+              <input
+                name="coffee_name"
                 value={coffeeName}
                 onFocus={() => setShowCoffeeMenu(true)}
                 onChange={(e) => { setCoffeeName(e.target.value); setShowCoffeeMenu(true); }}
-                placeholder="e.g. Ethiopia Guji..." 
+                placeholder="e.g. Ethiopia Guji..."
                 autoComplete="off"
-                className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent placeholder:text-zinc-100" 
+                className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent placeholder:text-zinc-100"
               />
-              
-              {showCoffeeMenu && coffeeSuggestions.length > 0 && coffeeName !== coffeeSuggestions[0] && (
+
+              {showCoffeeMenu && coffeeSuggestions.length > 0 && coffeeName !== coffeeSuggestions[0].name && (
                 <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-                  {coffeeSuggestions.map((name) => (
-                    <button key={name} type="button" onClick={() => handleReLog(name)} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b last:border-0">
-                      {name}
+                  {coffeeSuggestions.map((item) => (
+                    <button
+                      key={item.name}
+                      type="button"
+                      onClick={() => handleReLog(item.name)}
+                      className="w-full text-left px-5 py-4 hover:bg-zinc-900 hover:text-white transition-colors border-b last:border-0 group/item"
+                    >
+                      <div className="flex justify-between items-center w-full gap-4">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <History
+                            size={12}
+                            className="text-zinc-300 group-hover/item:text-zinc-500 transition-colors shrink-0"
+                          />
+                          <span className="text-[10px] font-black uppercase tracking-widest truncate">
+                            <span className="opacity-50 italic font-medium mr-1.5 lowercase">re-log</span>
+                            {item.name}
+                          </span>
+                        </div>
+
+                        {item.method && (
+                          <span className="text-[8px] font-bold uppercase tracking-tight opacity-30 group-hover/item:opacity-60 italic shrink-0">
+                            Last noted as {item.method}
+                          </span>
+                        )}
+                      </div>
                     </button>
                   ))}
                 </div>
@@ -231,9 +256,19 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
 
               {reLogHint && (
                 <div className="mt-2 animate-in fade-in slide-in-from-top-1 duration-300">
-                  <button type="button" onClick={() => handleReLog(reLogHint)} className="group flex items-center gap-2 px-3 py-1.5 bg-zinc-900 rounded-full text-[9px] font-black uppercase tracking-widest text-zinc-400 hover:text-white transition-all">
+                  <button
+                    type="button"
+                    onClick={() => handleReLog(reLogHint.name)}
+                    className="group flex items-center gap-2 px-3 py-1.5 bg-zinc-900 rounded-full text-[9px] font-black uppercase tracking-widest text-zinc-400 hover:text-white transition-all"
+                  >
                     <Zap size={10} className="text-yellow-500" />
-                    Re-log <span className="text-white italic">&quot;{reLogHint}&quot;</span>?
+                    Re-log <span className="text-white italic">&quot;{reLogHint.name}&quot;</span>
+                    {reLogHint.method && (
+                      <span className="text-zinc-600 group-hover:text-zinc-400 transition-colors ml-1">
+                        ({reLogHint.method})
+                      </span>
+                    )}
+                    ?
                     <ChevronRight size={10} className="group-hover:translate-x-1 transition-transform" />
                   </button>
                 </div>
@@ -296,13 +331,13 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
                 <input name="origin_country" value={originCountry} onChange={(e) => setOriginCountry(e.target.value)} list="origin-list" placeholder="Panama, Kenya..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" required />
                 <datalist id="origin-list">{COMBINED_ORIGINS.map(origin => <option key={origin} value={origin} />)}</datalist>
               </div>
-              
+
               <div className="space-y-1.5">
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2"><Beaker size={10} /> Processing</label>
                 <input name="process" value={process} onChange={(e) => setProcess(e.target.value)} list="process-list" placeholder="Washed, Natural..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
                 <datalist id="process-list">{PROCESSES.map(p => <option key={p} value={p} />)}</datalist>
               </div>
-              
+
               <div className="space-y-1.5">
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Brew Method</label>
                 <input name="brewing_type" value={brewMethod} onChange={(e) => setBrewMethod(e.target.value)} list="brewing-list" placeholder="Drip, Espresso..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
@@ -355,20 +390,20 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
 
           <section className="space-y-4 pt-4">
             <div className="flex items-center gap-3 text-zinc-300"><MessageSquare size={14} /><label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Additional Thoughts</label></div>
-            <textarea 
-              name="notes" 
-              value={notes} 
+            <textarea
+              name="notes"
+              value={notes}
               onChange={(e) => {
                 setNotes(e.target.value);
                 if (textareaRef.current) {
                   textareaRef.current.style.height = 'auto';
                   textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
                 }
-              }} 
+              }}
               ref={textareaRef}
-              rows={1} 
-              placeholder="Sensory info..." 
-              className="w-full text-base font-bold text-zinc-800 outline-none bg-transparent placeholder:text-zinc-100 resize-none overflow-hidden min-h-[40px] leading-relaxed" 
+              rows={1}
+              placeholder="Sensory info..."
+              className="w-full text-base font-bold text-zinc-800 outline-none bg-transparent placeholder:text-zinc-100 resize-none overflow-hidden min-h-[40px] leading-relaxed"
             />
           </section>
 
@@ -394,10 +429,30 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
 
             <div className="space-y-6">
               <div className="flex justify-between items-end">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500 italic text-left">Personal Rating</label>
-                <div className="flex items-baseline gap-1"><span className="text-6xl font-black italic tracking-tighter text-white">{rating}</span><span className="text-xl font-bold text-zinc-600">.0</span></div>
+                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500 italic text-left">
+                  Personal Rating
+                </label>
+                <div className="flex items-baseline gap-1">
+                  {/* Show the whole number (e.g., 8) */}
+                  <span className="text-6xl font-black italic tracking-tighter text-white">
+                    {Math.floor(rating)}
+                  </span>
+                  {/* Show .0 or .5 based on the remainder */}
+                  <span className="text-xl font-bold text-zinc-600">
+                    {rating % 1 === 0 ? '.0' : '.5'}
+                  </span>
+                </div>
               </div>
-              <input name="rating" type="range" min="1" max="10" step="1" value={rating} onChange={(e) => setRating(parseFloat(e.target.value))} className="w-full h-3 rounded-lg bg-zinc-800 appearance-none accent-white cursor-pointer" />
+              <input
+                name="rating"
+                type="range"
+                min="1"
+                max="10"
+                step="0.5"
+                value={rating}
+                onChange={(e) => setRating(parseFloat(e.target.value))}
+                className="w-full h-3 rounded-lg bg-zinc-800 appearance-none accent-white cursor-pointer"
+              />
             </div>
           </div>
 
