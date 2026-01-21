@@ -1,12 +1,63 @@
 'use client'
 
 import { useState } from 'react'
-import { CoffeeLog } from '@/app/(journal)/dashboard/page'
 import LogEntryForm from './LogEntryForm'
-import { Edit3, Star, Plus, Globe, MapPin, Heart, ChevronRight, Beaker } from 'lucide-react'
+import { Plus, Globe, MapPin, Heart, ChevronRight, Beaker } from 'lucide-react'
+
+// --- Interfaces ---
+
+/** * Represents the raw data shape coming directly from the database.
+ * We use optional properties (?) here because older entries might not have them.
+ */
+export interface RawCoffeeLog {
+  id: string;
+  coffee_name: string | null;
+  roaster_name: string;
+  origin_country: string;
+  entry_type: string;
+  cafe_name: string | null;
+  brewing_type: string | null;
+  logged_at: string;
+  buy_again: string | null;
+  rating: number;
+  flavor_notes: string[] | null;
+  notes: string | null;
+  metadata: {
+    variety?: string | null;
+    elevation?: string | null;
+    process?: string | null;
+    caffeine?: string | null;
+  } | null;
+}
+
+/**
+ * Represents the strict data shape required by the UI and the LogEntryForm.
+ */
+export interface CoffeeMetadata {
+  variety: string | null;
+  elevation: string | null;
+  process: string | null;
+  caffeine: string; 
+}
+
+export interface CoffeeLog {
+  id: string;
+  coffee_name: string | null;
+  roaster_name: string;
+  origin_country: string;
+  entry_type: string;
+  cafe_name: string | null;
+  brewing_type: string | null;
+  logged_at: string;
+  buy_again: string | null;
+  rating: number;
+  flavor_notes: string[];
+  notes: string;
+  metadata: CoffeeMetadata;
+}
 
 interface LogControllerProps {
-  initialLogs: CoffeeLog[]
+  initialLogs: RawCoffeeLog[] // Fixed: replaced 'any[]' with 'RawCoffeeLog[]'
   experienceLevel: string
 }
 
@@ -18,14 +69,31 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
   const isIntermediate = ['Intermediate', 'Advanced', 'Barista'].includes(experienceLevel)
   const isExpert = ['Advanced', 'Barista'].includes(experienceLevel)
 
-  // Bento Stats
-  const totalArchive = initialLogs.length
-  const uniqueRoasters = new Set(initialLogs.map(l => l.roaster_name)).size
-  const favoritesCount = initialLogs.filter(l => l.buy_again === 'Yes').length
+  // --- Transformation Logic ---
+  // Safely map RawCoffeeLog[] -> CoffeeLog[]
+  const logs: CoffeeLog[] = initialLogs.map(log => ({
+    id: log.id,
+    coffee_name: log.coffee_name,
+    roaster_name: log.roaster_name,
+    origin_country: log.origin_country,
+    entry_type: log.entry_type,
+    cafe_name: log.cafe_name,
+    brewing_type: log.brewing_type,
+    logged_at: log.logged_at,
+    buy_again: log.buy_again,
+    rating: log.rating,
+    flavor_notes: log.flavor_notes || [],
+    notes: log.notes || '',
+    metadata: {
+      variety: log.metadata?.variety || null,
+      elevation: log.metadata?.elevation || null,
+      process: log.metadata?.process || null,
+      caffeine: log.metadata?.caffeine || '4', // Fallback for legacy data
+    }
+  }))
 
-  // Autocomplete Data
-  const roasterList = Array.from(new Set(initialLogs.map(l => l.roaster_name))).sort()
-  const cafeList = Array.from(new Set(initialLogs.map(l => l.cafe_name).filter(Boolean) as string[])).sort()
+  const totalArchive = logs.length
+  const uniqueRoasters = new Set(logs.map(l => l.roaster_name)).size
 
   const formatDate = (dateStr: string) => {
     return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -58,7 +126,7 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
 
       {/* The Shelf Feed */}
       <div className="space-y-4">
-        {initialLogs.map((log) => (
+        {logs.map((log) => (
           <div 
             key={log.id} 
             onClick={() => setEditingLog(log)}
@@ -87,7 +155,6 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
                 <span className="flex items-center gap-1"><Globe size={10} /> {log.origin_country}</span>
                 {log.cafe_name && <span className="flex items-center gap-1 text-orange-400"><MapPin size={10} /> {log.cafe_name}</span>}
                 
-                {/* Tiered Details */}
                 {isIntermediate && log.brewing_type && (
                   <span className="text-zinc-900 border-b border-zinc-900 leading-none">{log.brewing_type}</span>
                 )}
@@ -115,11 +182,8 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
       {(isAdding || editingLog) && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-900/40 backdrop-blur-md p-4 animate-in fade-in duration-300">
           <LogEntryForm 
-            // FIX: Add a unique key based on the log ID (or 'new' for fresh logs)
             key={editingLog?.id || 'new_discovery'}
             initialData={editingLog} 
-            roasterList={roasterList}
-            cafeList={cafeList}
             experienceLevel={experienceLevel}
             onClose={() => { setIsAdding(false); setEditingLog(null); }} 
           />

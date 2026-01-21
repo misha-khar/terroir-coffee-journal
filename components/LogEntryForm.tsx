@@ -1,13 +1,49 @@
 'use client'
 
-import { useState, useActionState, useEffect, useRef } from 'react'
-import { upsertCoffeeLog, deleteCoffeeLog, getGlobalSuggestions, getUserCafeSuggestions } from '@/app/actions'
+import { useState, useActionState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { 
+  upsertCoffeeLog, 
+  deleteCoffeeLog, 
+  getGlobalSuggestions, 
+  getUserCafeSuggestions,
+  getUserCoffeeNames,
+  getLatestEntryByName 
+} from '@/app/actions'
 import { BREW_METHODS, VARIETIES, PROCESSES, LEXICON_NOTES, SPECIALTY_REGIONS } from '@/lib/coffee-data'
+import { fuzzyMatch } from '@/lib/utils'
 import countries from 'world-countries'
 import {
-  X, Plus, Tag, PencilLine, Trash2, Zap, Heart,
+  X, Plus, Tag, PencilLine, Trash2, Zap, Heart, ChevronRight,
   MessageSquare, Calendar, Bookmark, Layers, Mountain, Beaker, Loader2, MapPin
 } from 'lucide-react'
+
+// --- Interfaces ---
+interface CoffeeLog {
+  id: string;
+  coffee_name: string | null;
+  roaster_name: string;
+  origin_country: string;
+  entry_type: string;
+  cafe_name: string | null;
+  brewing_type: string | null;
+  logged_at: string;
+  buy_again: string | null;
+  rating: number;
+  flavor_notes: string[];
+  notes: string;
+  metadata: {
+    variety: string | null;
+    elevation: string | null;
+    process: string | null;
+    caffeine: string;
+  };
+}
+
+interface LogEntryFormProps {
+  initialData?: CoffeeLog | null;
+  experienceLevel: string;
+  onClose: () => void;
+}
 
 const COMBINED_ORIGINS = Array.from(
   new Set([...countries.map(c => c.name.common), ...SPECIALTY_REGIONS])
@@ -21,155 +57,132 @@ const CAFFEINE_LEVELS = [
   { label: 'Full Caf', value: '4' }
 ]
 
-function fuzzyMatch(term: string, target: string) {
-  const s1 = term.toLowerCase().trim();
-  const s2 = (target || '').toLowerCase().trim();
-  if (s2.includes(s1)) return true;
-  const distance = (a: string, b: string) => {
-    const matrix = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-    for (let j = 1; j <= b.length; j++) matrix[0][j] = j;
-    for (let i = 1; i <= a.length; i++) {
-      for (let j = 1; j <= b.length; j++) {
-        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-        matrix[i][j] = Math.min(matrix[i - 1][j] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j - 1] + cost);
-      }
-    }
-    return matrix[a.length][b.length];
-  };
-  return distance(s1, s2) <= (s1.length > 5 ? 2 : 1);
-}
-
-export default function LogEntryForm({ initialData, experienceLevel, onClose }: any) {
+export default function LogEntryForm({ initialData, experienceLevel, onClose }: LogEntryFormProps) {
   const boundAction = upsertCoffeeLog.bind(null, initialData?.id || null)
   const [state, formAction, isPending] = useActionState(boundAction, null)
 
+  // --- Controlled Form State ---
   const [entryType, setEntryType] = useState(initialData?.entry_type || 'Cafe')
+  const [coffeeName, setCoffeeName] = useState(initialData?.coffee_name || '')
+  const [roasterName, setRoasterName] = useState(initialData?.roaster_name || '')
+  const [originCountry, setOriginCountry] = useState(initialData?.origin_country || '')
+  const [cafeName, setCafeName] = useState(initialData?.cafe_name || '')
+  const [process, setProcess] = useState(initialData?.metadata?.process || '')
+  const [brewMethod, setBrewMethod] = useState(initialData?.brewing_type || '')
+  const [variety, setVariety] = useState(initialData?.metadata?.variety || '')
+  const [elevation, setElevation] = useState(initialData?.metadata?.elevation || '')
   const [rating, setRating] = useState(initialData?.rating || 7)
   const [flavorNotes, setFlavorNotes] = useState<string[]>(initialData?.flavor_notes || [])
-  const [currentNote, setCurrentNote] = useState('')
+  const [notes, setNotes] = useState(initialData?.notes || '')
   const [caffeine, setCaffeine] = useState(initialData?.metadata?.caffeine || '4')
+  const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || new Date().toISOString().split('T')[0])
+  const [buyAgain, setBuyAgain] = useState(initialData?.buy_again || 'Maybe')
+
+  // --- Visibility States ---
+  const [showCoffeeMenu, setShowCoffeeMenu] = useState(false)
+  const [showRoasterMenu, setShowRoasterMenu] = useState(false)
+  const [showCafeMenu, setShowCafeMenu] = useState(false)
+
+  // --- Individual Refs (Fixes "Cannot access during render" error) ---
+  const roasterRef = useRef<HTMLDivElement>(null)
+  const cafeRef = useRef<HTMLDivElement>(null)
+  const coffeeRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  // --- Data States ---
+  const [allUserCoffees, setAllUserCoffees] = useState<string[]>([])
+  const [allUserCafes, setAllUserCafes] = useState<string[]>([])
+  const [roasterSuggestions, setRoasterSuggestions] = useState<string[]>([])
+  const [isSearchingRoaster, setIsSearchingRoaster] = useState(false)
 
   const isPowerUser = experienceLevel === 'Home Pro' || experienceLevel === 'Barista'
   const [showAdvanced, setShowAdvanced] = useState(isPowerUser || !!initialData?.metadata?.variety)
+  const [currentNote, setCurrentNote] = useState('')
 
-  const today = new Date().toISOString().split('T')[0]
-  const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || today)
-
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const roasterRef = useRef<HTMLDivElement>(null) // FIX: Ref for outside clicks
-
-  // ROASTER SUGGESTION STATE
-  const [roasterValue, setRoasterValue] = useState(initialData?.roaster_name || '')
-  const [suggestions, setSuggestions] = useState<string[]>([])
-  const [isSearching, setIsSearching] = useState(false)
-
-  const [cafeValue, setCafeValue] = useState(initialData?.cafe_name || '');
-  const [allUserCafes, setAllUserCafes] = useState<string[]>([]);
-  const [cafeSuggestions, setCafeSuggestions] = useState<string[]>([]);
-  const cafeRef = useRef<HTMLDivElement>(null);
-
-  // 1. Fetch all unique cafes on mount
+  // Initial Data Fetch
   useEffect(() => {
-    getUserCafeSuggestions().then(setAllUserCafes);
-  }, []);
-
-  // 2. Filter using fuzzy matching whenever cafeValue changes
-  useEffect(() => {
-    if (cafeValue.length < 2) {
-      setCafeSuggestions([]);
-      return;
-    }
-    const matches = allUserCafes.filter(cafe => fuzzyMatch(cafeValue, cafe));
-    setCafeSuggestions(matches.slice(0, 5)); // Limit to top 5 matches
-  }, [cafeValue, allUserCafes]);
-
-  // 3. Add outside-click listener (similar to roasterRef)
-  useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      if (cafeRef.current && !cafeRef.current.contains(e.target as Node)) setCafeSuggestions([]);
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
-
-  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    if (e.target) {
-      e.target.style.height = 'auto'
-      e.target.style.height = `${e.target.scrollHeight}px`
-    }
-  }
-
-  const searchCache = useRef<Record<string, string[]>>({}); // Persistent cache for the session
-
-  useEffect(() => {
-    const fetchSuggestions = async () => {
-      if (roasterValue.length < 2) {
-        setSuggestions([]);
-        return;
-      }
-
-      // Check cache first
-      if (searchCache.current[roasterValue]) {
-        setSuggestions(searchCache.current[roasterValue]);
-        return;
-      }
-
-      setIsSearching(true);
-      const results = await getGlobalSuggestions(roasterValue, 'roaster_name');
-
-      // Save to cache
-      searchCache.current[roasterValue] = results;
-
-      setSuggestions(results);
-      setIsSearching(false);
-    };
-
-    const timer = setTimeout(fetchSuggestions, 300);
-    return () => clearTimeout(timer);
-  }, [roasterValue]);
-
-  // CLOSE DROPDOWN ON OUTSIDE CLICK
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (roasterRef.current && !roasterRef.current.contains(event.target as Node)) {
-        setSuggestions([])
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    getUserCoffeeNames().then(setAllUserCoffees)
+    getUserCafeSuggestions().then(setAllUserCafes)
   }, [])
 
-  // DEBOUNCED ROASTER SEARCH
+  // --- DERIVED SUGGESTIONS (Fixes "Cascading Renders" error) ---
+  const coffeeSuggestions = useMemo(() => {
+    if (coffeeName.length < 2) return []
+    return allUserCoffees.filter(name => fuzzyMatch(coffeeName, name)).slice(0, 5)
+  }, [coffeeName, allUserCoffees])
+
+  const reLogHint = useMemo(() => {
+    return coffeeSuggestions.length > 0 && coffeeSuggestions[0] !== coffeeName 
+      ? coffeeSuggestions[0] 
+      : null
+  }, [coffeeName, coffeeSuggestions])
+
+  const cafeSuggestionsFiltered = useMemo(() => {
+    if (cafeName.length < 2) return []
+    return allUserCafes.filter(cafe => fuzzyMatch(cafeName, cafe)).slice(0, 5)
+  }, [cafeName, allUserCafes])
+
+  // --- ASYNC EFFECTS ---
   useEffect(() => {
-    const fetchSuggestions = async () => {
-      if (roasterValue.length < 2) {
-        setSuggestions([])
+    const fetchRoasters = async () => {
+      if (roasterName.length < 2) {
+        setRoasterSuggestions([])
         return
       }
-      setIsSearching(true)
-      const results = await getGlobalSuggestions(roasterValue, 'roaster_name')
-      setSuggestions(results)
-      setIsSearching(false)
+      setIsSearchingRoaster(true)
+      const results = await getGlobalSuggestions(roasterName, 'roaster_name')
+      setRoasterSuggestions(results)
+      setIsSearchingRoaster(false)
     }
-
-    const timer = setTimeout(fetchSuggestions, 300)
+    const timer = setTimeout(fetchRoasters, 300)
     return () => clearTimeout(timer)
-  }, [roasterValue])
+  }, [roasterName])
+
+  // --- Handlers ---
+  const handleReLog = useCallback(async (name: string) => {
+    const latest = await getLatestEntryByName(name)
+    if (!latest) return
+
+    setCoffeeName(latest.coffee_name || '')
+    setRoasterName(latest.roaster_name)
+    setOriginCountry(latest.origin_country)
+    setProcess(latest.metadata?.process || '')
+    setBrewMethod(latest.brewing_type || '')
+    setVariety(latest.metadata?.variety || '')
+    setElevation(latest.metadata?.elevation || '')
+    setRating(latest.rating)
+    setFlavorNotes(latest.flavor_notes || [])
+    setCaffeine(latest.metadata?.caffeine || '4')
+    setBuyAgain(latest.buy_again || 'Maybe')
+    setEntryType(latest.entry_type)
+    setCafeName(latest.cafe_name || '')
+    
+    setShowCoffeeMenu(false)
+  }, [])
 
   useEffect(() => {
-    if (state?.success) {
-      onClose()
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as Node
+      if (roasterRef.current && !roasterRef.current.contains(target)) setShowRoasterMenu(false)
+      if (cafeRef.current && !cafeRef.current.contains(target)) setShowCafeMenu(false)
+      if (coffeeRef.current && !coffeeRef.current.contains(target)) setShowCoffeeMenu(false)
     }
-  }, [state, onClose])
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [])
 
-  const handleAddNote = (e?: React.MouseEvent | React.KeyboardEvent) => {
-    if (e) e.preventDefault()
+  const handleAddNote = () => {
     const trimmed = currentNote.trim()
     if (trimmed && !flavorNotes.includes(trimmed)) {
       setFlavorNotes([...flavorNotes, trimmed])
       setCurrentNote('')
     }
   }
+
+  // Auto-close on success
+  useEffect(() => {
+    if (state?.success) onClose()
+  }, [state, onClose])
 
   return (
     <div className="relative w-full max-w-xl rounded-t-[2.5rem] md:rounded-[3.5rem] bg-white shadow-2xl border border-zinc-200 h-[95dvh] flex flex-col font-sans overflow-hidden animate-in slide-in-from-bottom duration-500">
@@ -193,79 +206,84 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
               ))}
             </div>
 
-            {entryType === 'Cafe' && (
-              <div className="md:col-span-2 relative space-y-1.5" ref={cafeRef}>
-                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2">
-                  <MapPin size={10} /> Cafe Location
-                </label>
-                <input
-                  name="cafe_name"
-                  value={cafeValue}
-                  onChange={(e) => setCafeValue(e.target.value)}
-                  autoComplete="off"
-                  placeholder="e.g. Orbis Caffe..."
-                  className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent placeholder:text-zinc-200 transition-all focus:border-zinc-900"
-                />
+            {/* Coffee Name with Re-Log Engine */}
+            <div className="relative space-y-1.5 border-b border-zinc-900/5 pb-4" ref={coffeeRef}>
+              <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2"><Bookmark size={10} /> Coffee Name</label>
+              <input 
+                name="coffee_name" 
+                value={coffeeName}
+                onFocus={() => setShowCoffeeMenu(true)}
+                onChange={(e) => { setCoffeeName(e.target.value); setShowCoffeeMenu(true); }}
+                placeholder="e.g. Ethiopia Guji..." 
+                autoComplete="off"
+                className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent placeholder:text-zinc-100" 
+              />
+              
+              {showCoffeeMenu && coffeeSuggestions.length > 0 && coffeeName !== coffeeSuggestions[0] && (
+                <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                  {coffeeSuggestions.map((name) => (
+                    <button key={name} type="button" onClick={() => handleReLog(name)} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b last:border-0">
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              )}
 
-                {cafeSuggestions.length > 0 && (
-                  <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-                    {cafeSuggestions.map((name) => (
-                      <button
-                        key={name}
-                        type="button"
-                        onClick={() => {
-                          setCafeValue(name);
-                          setCafeSuggestions([]);
-                        }}
-                        className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b border-zinc-50 last:border-0"
-                      >
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+              {reLogHint && (
+                <div className="mt-2 animate-in fade-in slide-in-from-top-1 duration-300">
+                  <button type="button" onClick={() => handleReLog(reLogHint)} className="group flex items-center gap-2 px-3 py-1.5 bg-zinc-900 rounded-full text-[9px] font-black uppercase tracking-widest text-zinc-400 hover:text-white transition-all">
+                    <Zap size={10} className="text-yellow-500" />
+                    Re-log <span className="text-white italic">&quot;{reLogHint}&quot;</span>?
+                    <ChevronRight size={10} className="group-hover:translate-x-1 transition-transform" />
+                  </button>
+                </div>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-8">
-              <div className="md:col-span-2 space-y-1.5 border-b border-zinc-900/5 pb-4">
-                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2"><Bookmark size={10} /> Coffee Name</label>
-                <input name="coffee_name" defaultValue={initialData?.coffee_name} placeholder="e.g. Ethiopia Guji..." className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent placeholder:text-zinc-100" />
-              </div>
-
-              <div className="relative space-y-1.5" ref={roasterRef}>
-                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">
-                  Roaster Name
-                </label>
-                <div className="relative">
+              {entryType === 'Cafe' && (
+                <div className="md:col-span-2 relative space-y-1.5" ref={cafeRef}>
+                  <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2"><MapPin size={10} /> Cafe Location</label>
                   <input
-                    name="roaster_name"
-                    value={roasterValue}
-                    onChange={(e) => setRoasterValue(e.target.value)}
-                    required
+                    name="cafe_name"
+                    value={cafeName}
+                    onFocus={() => setShowCafeMenu(true)}
+                    onChange={(e) => { setCafeName(e.target.value); setShowCafeMenu(true); }}
                     autoComplete="off"
-                    className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent placeholder:text-zinc-200 transition-all focus:border-zinc-900"
-                    placeholder="e.g. The Boredom Set"
+                    placeholder="e.g. Orbis Caffe..."
+                    className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent transition-all focus:border-zinc-900"
                   />
-                  {isSearching && (
-                    <div className="absolute right-0 top-1/2 -translate-y-1/2 text-zinc-200">
-                      <Loader2 size={16} className="animate-spin" />
+                  {showCafeMenu && cafeSuggestionsFiltered.length > 0 && (
+                    <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden">
+                      {cafeSuggestionsFiltered.map((name) => (
+                        <button key={name} type="button" onClick={() => { setCafeName(name); setShowCafeMenu(false); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b last:border-0">
+                          {name}
+                        </button>
+                      ))}
                     </div>
                   )}
                 </div>
+              )}
 
-                {suggestions.length > 0 && (
-                  <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-60 overflow-y-auto">
-                    {suggestions.map((name) => (
-                      <button
-                        key={name}
-                        type="button"
-                        onClick={() => {
-                          setRoasterValue(name)
-                          setSuggestions([])
-                        }}
-                        className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b border-zinc-50 last:border-0"
-                      >
+              <div className="relative space-y-1.5" ref={roasterRef}>
+                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Roaster Name</label>
+                <div className="relative">
+                  <input
+                    name="roaster_name"
+                    value={roasterName}
+                    onFocus={() => setShowRoasterMenu(true)}
+                    onChange={(e) => { setRoasterName(e.target.value); setShowRoasterMenu(true); }}
+                    required
+                    autoComplete="off"
+                    className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent transition-all focus:border-zinc-900"
+                    placeholder="e.g. The Boredom Set"
+                  />
+                  {isSearchingRoaster && <div className="absolute right-0 top-1/2 -translate-y-1/2 text-zinc-200"><Loader2 size={16} className="animate-spin" /></div>}
+                </div>
+                {showRoasterMenu && roasterSuggestions.length > 0 && (
+                  <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
+                    {roasterSuggestions.map((name) => (
+                      <button key={name} type="button" onClick={() => { setRoasterName(name); setShowRoasterMenu(false); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-900 hover:text-white transition-colors border-b last:border-0">
                         {name}
                       </button>
                     ))}
@@ -275,43 +293,41 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
 
               <div className="space-y-1.5">
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Origin</label>
-                <input name="origin_country" defaultValue={initialData?.origin_country} list="origin-list" placeholder="Panama, Kenya..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" required />
+                <input name="origin_country" value={originCountry} onChange={(e) => setOriginCountry(e.target.value)} list="origin-list" placeholder="Panama, Kenya..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" required />
                 <datalist id="origin-list">{COMBINED_ORIGINS.map(origin => <option key={origin} value={origin} />)}</datalist>
               </div>
+              
               <div className="space-y-1.5">
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2"><Beaker size={10} /> Processing</label>
-                <input name="process" defaultValue={initialData?.metadata?.process} list="process-list" placeholder="Washed, Natural..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
+                <input name="process" value={process} onChange={(e) => setProcess(e.target.value)} list="process-list" placeholder="Washed, Natural..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
                 <datalist id="process-list">{PROCESSES.map(p => <option key={p} value={p} />)}</datalist>
               </div>
+              
               <div className="space-y-1.5">
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300">Brew Method</label>
-                <input name="brewing_type" defaultValue={initialData?.brewing_type} list="brewing-list" placeholder="V60, Espresso..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
+                <input name="brewing_type" value={brewMethod} onChange={(e) => setBrewMethod(e.target.value)} list="brewing-list" placeholder="V60, Espresso..." className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
                 <datalist id="brewing-list">{BREW_METHODS.map(p => <option key={p} value={p} />)}</datalist>
               </div>
             </div>
           </section>
 
           <section className="space-y-6">
-            <button type="button" onClick={() => setShowAdvanced(!showAdvanced)} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:text-zinc-900 transition-colors">
-              <Layers size={14} /> {showAdvanced ? 'Hide Additional Info' : 'Show Additional Info'}
-            </button>
+            <button type="button" onClick={() => setShowAdvanced(!showAdvanced)} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:text-zinc-900 transition-colors"><Layers size={14} /> {showAdvanced ? 'Hide Additional Info' : 'Show Additional Info'}</button>
             {showAdvanced && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-8 p-6 bg-zinc-50 rounded-3xl animate-in fade-in zoom-in-95">
                 <div className="space-y-1.5">
                   <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2"><Tag size={10} /> Variety</label>
-                  <input name="variety" placeholder="SL28, Typica..." defaultValue={initialData?.metadata?.variety} list="variety-list" className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
+                  <input name="variety" value={variety} onChange={(e) => setVariety(e.target.value)} placeholder="SL28, Typica..." list="variety-list" className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
                   <datalist id="variety-list">{VARIETIES.map(v => <option key={v} value={v} />)}</datalist>
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2"><Mountain size={10} /> Elevation (MASL)</label>
-                  <input name="elevation" placeholder='1500' type="number" defaultValue={initialData?.metadata?.elevation} className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
+                  <input name="elevation" value={elevation} onChange={(e) => setElevation(e.target.value)} placeholder='1500' type="number" className="w-full text-lg font-bold outline-none border-b border-zinc-100 pb-2 bg-transparent" />
                 </div>
                 <div className="md:col-span-2 space-y-4 pt-4 border-t border-zinc-200/50">
                   <div className="flex justify-between items-center">
                     <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2"><Zap size={10} /> Caffeine Content</label>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-zinc-900 bg-white px-3 py-1 rounded-lg border border-zinc-100 shadow-sm">
-                      {CAFFEINE_LEVELS[parseInt(caffeine)].label}
-                    </span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-zinc-900 bg-white px-3 py-1 rounded-lg border border-zinc-100 shadow-sm">{CAFFEINE_LEVELS[parseInt(caffeine)].label}</span>
                   </div>
                   <input type="range" name="caffeine" min="0" max="4" step="1" value={caffeine} onChange={(e) => setCaffeine(e.target.value)} className="w-full h-2 bg-zinc-200 rounded-lg appearance-none cursor-pointer accent-zinc-900" />
                 </div>
@@ -320,9 +336,7 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
           </section>
 
           <section className="space-y-6">
-            <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-300 flex items-center gap-2 italic">
-              <Tag size={14} /> Flavor Notes
-            </label>
+            <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-300 flex items-center gap-2 italic"><Tag size={14} /> Flavor Notes</label>
             <div className="flex flex-wrap gap-2">
               {flavorNotes.map((note) => (
                 <div key={note} className="flex items-center gap-2 rounded-xl bg-zinc-900 text-white px-4 py-2 text-[10px] font-black uppercase tracking-widest">
@@ -333,25 +347,33 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
               ))}
             </div>
             <div className="flex gap-2 bg-zinc-50 rounded-2xl p-2 border border-zinc-100 focus-within:ring-2 focus-within:ring-zinc-900 transition-all shadow-inner">
-              <input type="text" list="lexicon-suggestions" value={currentNote} onChange={(e) => setCurrentNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddNote(e)} placeholder="Citrus, Jasmine, Plum..." className="flex-1 bg-transparent px-4 py-2 text-sm font-bold outline-none placeholder:text-zinc-200" />
+              <input type="text" list="lexicon-suggestions" value={currentNote} onChange={(e) => setCurrentNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddNote())} placeholder="Add Flavor Note..." className="flex-1 bg-transparent px-4 py-2 text-sm font-bold outline-none placeholder:text-zinc-200" />
               <datalist id="lexicon-suggestions">{LEXICON_NOTES.map(note => <option key={note} value={note} />)}</datalist>
               <button type="button" onClick={handleAddNote} className="h-10 w-10 flex items-center justify-center rounded-xl bg-zinc-900 text-white active:scale-95"><Plus size={20} /></button>
             </div>
           </section>
 
           <section className="space-y-4 pt-4">
-            <div className="flex items-center gap-3 text-zinc-300">
-              <MessageSquare size={14} />
-              <label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Additional Thoughts</label>
-            </div>
-            <textarea name="notes" ref={textareaRef} defaultValue={initialData?.notes} onChange={handleTextareaChange} rows={1} placeholder="Sensory info..." className="w-full text-base font-bold text-zinc-800 outline-none bg-transparent placeholder:text-zinc-100 resize-none overflow-hidden min-h-[40px] leading-relaxed" />
+            <div className="flex items-center gap-3 text-zinc-300"><MessageSquare size={14} /><label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Additional Thoughts</label></div>
+            <textarea 
+              name="notes" 
+              value={notes} 
+              onChange={(e) => {
+                setNotes(e.target.value);
+                if (textareaRef.current) {
+                  textareaRef.current.style.height = 'auto';
+                  textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+                }
+              }} 
+              ref={textareaRef}
+              rows={1} 
+              placeholder="Sensory info..." 
+              className="w-full text-base font-bold text-zinc-800 outline-none bg-transparent placeholder:text-zinc-100 resize-none overflow-hidden min-h-[40px] leading-relaxed" 
+            />
           </section>
 
           <section className="flex items-center justify-between border-t border-zinc-50 pt-8">
-            <div className="flex items-center gap-2 text-zinc-300">
-              <Calendar size={14} />
-              <label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Discovery Date</label>
-            </div>
+            <div className="flex items-center gap-2 text-zinc-300"><Calendar size={14} /><label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Discovery Date</label></div>
             <input type="date" name="logged_at" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} className="text-[10px] font-black uppercase tracking-widest text-zinc-900 bg-zinc-50 px-4 py-2 rounded-xl border border-zinc-100 outline-none cursor-pointer" />
           </section>
         </div>
@@ -363,7 +385,7 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
               <div className="flex gap-2 p-1 bg-white/5 rounded-2xl">
                 {['No', 'Maybe', 'Yes'].map((opt) => (
                   <label key={opt} className="cursor-pointer">
-                    <input type="radio" name="buy_again" value={opt} defaultChecked={initialData?.buy_again === opt} className="peer hidden" />
+                    <input type="radio" name="buy_again" value={opt} onChange={() => setBuyAgain(opt)} checked={buyAgain === opt} className="peer hidden" />
                     <div className="px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all peer-checked:bg-white peer-checked:text-zinc-900 text-zinc-500">{opt}</div>
                   </label>
                 ))}
@@ -373,10 +395,7 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
             <div className="space-y-6">
               <div className="flex justify-between items-end">
                 <label className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500 italic text-left">Personal Rating</label>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-6xl font-black italic tracking-tighter text-white">{rating}</span>
-                  <span className="text-xl font-bold text-zinc-600">.0</span>
-                </div>
+                <div className="flex items-baseline gap-1"><span className="text-6xl font-black italic tracking-tighter text-white">{rating}</span><span className="text-xl font-bold text-zinc-600">.0</span></div>
               </div>
               <input name="rating" type="range" min="1" max="10" step="1" value={rating} onChange={(e) => setRating(parseFloat(e.target.value))} className="w-full h-3 rounded-lg bg-zinc-800 appearance-none accent-white cursor-pointer" />
             </div>

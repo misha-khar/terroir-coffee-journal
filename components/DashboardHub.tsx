@@ -2,23 +2,21 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { User } from '@supabase/supabase-js' // Import the specific type
 import LogEntryForm from './LogEntryForm'
 import { 
-  BarChart3, Settings, BookOpen, Sparkles, 
-  Terminal, ShieldCheck, Plus, ArrowRight 
+  BarChart3, ShieldCheck, Plus, ArrowRight, Sparkles 
 } from 'lucide-react'
 
 interface DashboardHubProps {
-  user: any // Added to check for admin status
-  roasterList: string[]
-  cafeList: string[]
+  user: User | null // Replaced 'any' with Supabase User type
   experienceLevel: string
 }
 
-export default function DashboardHub({ user, roasterList, cafeList, experienceLevel }: DashboardHubProps) {
+export default function DashboardHub({ user, experienceLevel }: DashboardHubProps) {
   const [isLogging, setIsLogging] = useState(false)
 
-  // Check if user has admin privileges in metadata
+  // Check if user has admin privileges in metadata safely
   const isAdmin = user?.user_metadata?.is_admin === true
 
   return (
@@ -82,7 +80,6 @@ export default function DashboardHub({ user, roasterList, cafeList, experienceLe
             <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">Admin Terminal</h2>
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 italic">System Management</p>
           </div>
-          {/* Subtle glow effect */}
           <div className="absolute -right-4 -bottom-4 h-32 w-32 bg-white/5 blur-3xl rounded-full" />
         </Link>
       )}
@@ -90,8 +87,6 @@ export default function DashboardHub({ user, roasterList, cafeList, experienceLe
       {isLogging && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-900/40 backdrop-blur-md p-4 animate-in fade-in duration-300">
           <LogEntryForm
-            roasterList={roasterList}
-            cafeList={cafeList}
             experienceLevel={experienceLevel}
             onClose={() => setIsLogging(false)}
           />

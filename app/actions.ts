@@ -322,6 +322,49 @@ export async function getUserCafeSuggestions(): Promise<string[]> {
   }
 }
 
+/**
+ * Fetches unique coffee names previously entered by the specific user.
+ */
+export async function getUserCoffeeNames(): Promise<string[]> {
+  try {
+    const supabase = await createClient();
+    const user = await getAuthUser();
+    const { data } = await supabase
+      .from('coffee_entries')
+      .select('coffee_name')
+      .eq('user_id', user.id)
+      .not('coffee_name', 'is', null);
+
+    return Array.from(new Set(data?.map(item => item.coffee_name))).filter(Boolean) as string[];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Fetches the most recent entry for a specific coffee name to pre-fill a re-log.
+ */
+export async function getLatestEntryByName(coffeeName: string) {
+  try {
+    const supabase = await createClient();
+    const user = await getAuthUser();
+    const { data, error } = await supabase
+      .from('coffee_entries')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('coffee_name', coffeeName)
+      .order('logged_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (err) {
+    console.error("Fetch latest entry error:", err);
+    return null;
+  }
+}
+
 // --- FEEDBACK ACTIONS ---
 
 export async function submitSupportRequest(formData: FormData): Promise<ActionResponse> {
