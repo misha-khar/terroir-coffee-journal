@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, X, Zap } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 
 export default function InstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
@@ -14,8 +14,11 @@ export default function InstallPrompt() {
       // Stash the event so it can be triggered later
       setDeferredPrompt(e)
       
-      // Only show the prompt if they aren't already running in standalone mode
-      if (!window.matchMedia('(display-mode: standalone)').matches) {
+      // Check if the user has already dismissed the prompt in this session
+      const isDismissed = sessionStorage.getItem('pwa-prompt-dismissed') === 'true'
+
+      // Show prompt if not dismissed, and not already in standalone mode
+      if (!isDismissed && !window.matchMedia('(display-mode: standalone)').matches) {
         setIsVisible(true)
       }
     }
@@ -28,17 +31,20 @@ export default function InstallPrompt() {
   const handleInstall = async () => {
     if (!deferredPrompt) return
 
-    // Show the native install prompt
     deferredPrompt.prompt()
     
-    // Wait for the user to respond to the prompt
     const { outcome } = await deferredPrompt.userChoice
     
     if (outcome === 'accepted') {
-      console.log('User accepted the install prompt')
       setIsVisible(false)
     }
     setDeferredPrompt(null)
+  }
+
+  // Handle manual dismissal
+  const handleDismiss = () => {
+    setIsVisible(false)
+    sessionStorage.setItem('pwa-prompt-dismissed', 'true')
   }
 
   if (!isVisible) return null
@@ -64,7 +70,7 @@ export default function InstallPrompt() {
             Install
           </button>
           <button 
-            onClick={() => setIsVisible(false)}
+            onClick={handleDismiss} // Use handleDismiss instead of inline state change
             className="h-10 w-10 flex items-center justify-center rounded-xl text-zinc-500 hover:text-white transition-colors"
           >
             <X size={20} />
