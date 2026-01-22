@@ -71,8 +71,10 @@
 }
 
 [data-theme="cortado"] {
-  --background: oklch(0.98 0.02 60); /* Warm Cream */
-  --foreground: oklch(0.25 0.04 45); /* Coffee Brown */
+  --background: oklch(0.98 0.02 60);
+  /* Warm Cream */
+  --foreground: oklch(0.25 0.04 45);
+  /* Coffee Brown */
   --primary: oklch(0.35 0.06 45);
   --primary-foreground: oklch(0.98 0.02 60);
   --accent: oklch(0.92 0.04 60);
@@ -83,9 +85,12 @@
 }
 
 [data-theme="nordic"] {
-  --background: oklch(0.94 0.01 240); /* Cool Gray */
-  --foreground: oklch(0.20 0.02 240); /* Deep Slate */
-  --primary: oklch(0.45 0.05 220);    /* Muted Blue */
+  --background: oklch(0.94 0.01 240);
+  /* Cool Gray */
+  --foreground: oklch(0.20 0.02 240);
+  /* Deep Slate */
+  --primary: oklch(0.45 0.05 220);
+  /* Muted Blue */
   --primary-foreground: oklch(0.94 0.01 240);
   --accent: oklch(0.88 0.02 240);
   --border: oklch(0.82 0.02 240);
@@ -95,21 +100,25 @@
 }
 
 [data-theme="forest"] {
-  --background: oklch(0.18 0.04 145); /* Deep Spruce */
-  --foreground: oklch(0.92 0.03 140); /* Pale Mint/Sage */
-  --primary: oklch(0.55 0.12 145);    /* Moss Green */
-  --primary-foreground: oklch(0.18 0.04 145);
-  --accent: oklch(0.25 0.06 145);    /* Shadow Green */
-  --border: oklch(1 0 0 / 12%);      /* Subdued transparency */
-  --card: oklch(0.22 0.05 145);      /* Slightly lighter spruce */
-  --card-foreground: oklch(0.92 0.03 140);
-  --muted: oklch(0.25 0.06 145);
+  --background: oklch(0.25 0.02 155);
+  --foreground: oklch(0.94 0.03 155);
+  --primary: oklch(0.78 0.06 155);
+  --primary-foreground: oklch(0.25 0.02 155);
+  --accent: oklch(0.35 0.04 155);
+  --border: oklch(0.94 0.03 155 / 10%);
+  --card: oklch(0.29 0.03 155);
+  --card-foreground: oklch(0.94 0.03 155);
+  --muted: oklch(0.32 0.02 155);
+  --muted-foreground: oklch(0.94 0.03 155 / 60%);
 }
 
 [data-theme="midnight"] {
-  --background: oklch(0.1 0 0);       /* Absolute Black */
-  --foreground: oklch(0.95 0 0);       /* Off White */
-  --primary: oklch(0.6 0.1 260);      /* Soft Purple */
+  --background: oklch(0.1 0 0);
+  /* Absolute Black */
+  --foreground: oklch(0.95 0 0);
+  /* Off White */
+  --primary: oklch(0.6 0.1 260);
+  /* Soft Purple */
   --primary-foreground: oklch(0.1 0 0);
   --accent: oklch(0.2 0 0);
   --border: oklch(1 0 0 / 15%);
@@ -122,6 +131,7 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground transition-colors duration-300;
   }
