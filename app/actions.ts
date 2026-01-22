@@ -128,26 +128,23 @@ export async function signOut(): Promise<never> {
 export async function updateProfile(_prevState: ActionResponse | null, formData: FormData): Promise<ActionResponse> {
   try {
     const supabase = await createClient();
-
     const screenName = formData.get('screen_name') as string;
     const experienceLevel = formData.get('experience_level') as string;
     const globalRoasterSearch = formData.get('global_roaster_search') === 'on';
-
-    if (badwords.check(screenName)) {
-      return { error: "Please choose a more appropriate screen name." };
-    }
+    const theme = formData.get('theme') as string; // Ensure this is captured
 
     const { error } = await supabase.auth.updateUser({
       data: {
         screen_name: screenName,
         experience_level: experienceLevel,
-        global_roaster_search: globalRoasterSearch
+        global_roaster_search: globalRoasterSearch,
+        theme: theme // Save to DB metadata
       }
     });
 
     if (error) throw error;
 
-    revalidatePath('/settings');
+    revalidatePath('/', 'layout'); // Forces Layout to re-read the theme
     return {
       success: "Archive profile synchronized.",
       newGlobalSearch: globalRoasterSearch
@@ -156,6 +153,7 @@ export async function updateProfile(_prevState: ActionResponse | null, formData:
     return { error: err instanceof Error ? err.message : "An unexpected error occurred" };
   }
 }
+
 
 export async function deleteUserAccount(): Promise<never> {
   const supabase = await createClient();

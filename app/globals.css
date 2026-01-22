@@ -48,6 +48,7 @@
 }
 
 :root {
+  /* Default: Vault (Clean, High Contrast) */
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
@@ -67,53 +68,54 @@
   --border: oklch(0.929 0.013 255.508);
   --input: oklch(0.929 0.013 255.508);
   --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
 }
 
-.dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+[data-theme="cortado"] {
+  --background: oklch(0.98 0.02 60); /* Warm Cream */
+  --foreground: oklch(0.25 0.04 45); /* Coffee Brown */
+  --primary: oklch(0.35 0.06 45);
+  --primary-foreground: oklch(0.98 0.02 60);
+  --accent: oklch(0.92 0.04 60);
+  --border: oklch(0.85 0.03 60);
+  --card: oklch(0.98 0.02 60);
+  --card-foreground: oklch(0.25 0.04 45);
+  --muted: oklch(0.92 0.04 60);
+}
+
+[data-theme="nordic"] {
+  --background: oklch(0.94 0.01 240); /* Cool Gray */
+  --foreground: oklch(0.20 0.02 240); /* Deep Slate */
+  --primary: oklch(0.45 0.05 220);    /* Muted Blue */
+  --primary-foreground: oklch(0.94 0.01 240);
+  --accent: oklch(0.88 0.02 240);
+  --border: oklch(0.82 0.02 240);
+  --card: oklch(0.94 0.01 240);
+  --card-foreground: oklch(0.20 0.02 240);
+  --muted: oklch(0.88 0.02 240);
+}
+
+[data-theme="forest"] {
+  --background: oklch(0.18 0.04 145); /* Deep Spruce */
+  --foreground: oklch(0.92 0.03 140); /* Pale Mint/Sage */
+  --primary: oklch(0.55 0.12 145);    /* Moss Green */
+  --primary-foreground: oklch(0.18 0.04 145);
+  --accent: oklch(0.25 0.06 145);    /* Shadow Green */
+  --border: oklch(1 0 0 / 12%);      /* Subdued transparency */
+  --card: oklch(0.22 0.05 145);      /* Slightly lighter spruce */
+  --card-foreground: oklch(0.92 0.03 140);
+  --muted: oklch(0.25 0.06 145);
+}
+
+[data-theme="midnight"] {
+  --background: oklch(0.1 0 0);       /* Absolute Black */
+  --foreground: oklch(0.95 0 0);       /* Off White */
+  --primary: oklch(0.6 0.1 260);      /* Soft Purple */
+  --primary-foreground: oklch(0.1 0 0);
+  --accent: oklch(0.2 0 0);
+  --border: oklch(1 0 0 / 15%);
+  --card: oklch(0.15 0 0);
+  --card-foreground: oklch(0.95 0 0);
+  --muted: oklch(0.2 0 0);
 }
 
 @layer base {
@@ -121,6 +123,6 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground transition-colors duration-300;
   }
 }

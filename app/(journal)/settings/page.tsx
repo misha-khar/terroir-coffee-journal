@@ -14,54 +14,57 @@ export default async function SettingsPage() {
   const currentScreenName = user?.user_metadata?.screen_name || ''
   const currentExp = user?.user_metadata?.experience_level || 'Beginner'
 
-  // NEW: Pre-load the global search preference
+  // Pre-load the global search preference
   const globalRoasterSearch = user?.user_metadata?.global_roaster_search !== false;
 
+  // NEW: Pre-load the current theme preference from user metadata
+  const currentTheme = user?.user_metadata?.theme || 'default';
+
   return (
-    <div className="min-h-screen bg-[#FDFDFC] pb-20 font-sans">
-      <nav className="sticky top-0 z-30 border-b border-zinc-100 bg-white/70 backdrop-blur-lg px-4 py-4">
+    <div className="min-h-screen bg-background pb-20 font-sans transition-colors duration-300">
+      <nav className="sticky top-0 z-30 border-b border-border bg-background/70 backdrop-blur-lg px-4 py-4">
         <div className="mx-auto flex max-w-xl items-center gap-4">
-          <Link href="/dashboard" className="text-zinc-400 hover:text-zinc-900 transition-colors">
+          <Link href="/dashboard" className="text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft size={20} />
           </Link>
-          <span className="font-bold tracking-tight text-zinc-900 italic uppercase">Account Settings</span>
+          <span className="font-bold tracking-tight text-foreground italic uppercase">Account Settings</span>
         </div>
       </nav>
 
       <main className="mx-auto max-w-xl px-4 py-12 space-y-12">
         <section className="space-y-6">
           <header className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-zinc-900 flex items-center justify-center text-white shadow-lg">
+            <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground shadow-lg">
               <ShieldAlert size={20} />
             </div>
-            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Identity & Expertise</h2>
+            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-foreground italic">Identity & Expertise</h2>
           </header>
 
-          {/* Pass the extracted DB info into the form component */}
+          {/* Pass the extracted DB info and the currentTheme into the form component */}
           <SettingsForm 
-    currentScreenName={user?.user_metadata?.screen_name || ''} 
-    currentExp={user?.user_metadata?.experience_level || 'Beginner'} 
-    globalRoasterSearch={globalRoasterSearch} 
-  />
+            currentScreenName={currentScreenName} 
+            currentExp={currentExp} 
+            globalRoasterSearch={globalRoasterSearch} 
+            currentTheme={currentTheme}
+          />
         </section>
 
-        {/* Danger Zone remains unchanged */}
-        <section className="pt-12 border-t border-zinc-100 space-y-6">
-          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-red-300 italic">Danger Zone</h2>
-          <div className="rounded-3xl border border-red-50 bg-red-50/20 p-8">
+        <section className="pt-12 border-t border-border space-y-6">
+          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-destructive italic">Danger Zone</h2>
+          <div className="rounded-3xl border border-destructive/20 bg-destructive/5 p-8">
             <Dialog>
               <DialogTrigger asChild>
                 <Button variant="destructive" className="w-full sm:w-auto font-black uppercase tracking-widest text-[10px] py-6 px-10 rounded-2xl">
                   Purge Account
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px] rounded-[2.5rem] border-none shadow-2xl">
+              <DialogContent className="sm:max-w-[425px] rounded-[2.5rem] border-none shadow-2xl bg-background">
                 <DialogHeader className="items-center text-center">
-                  <div className="p-4 bg-red-50 text-red-600 rounded-full mb-4">
+                  <div className="p-4 bg-destructive/10 text-destructive rounded-full mb-4">
                     <Trash2 size={32} />
                   </div>
-                  <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Destroy Record?</DialogTitle>
-                  <DialogDescription className="text-sm font-medium text-zinc-500 leading-relaxed px-4">
+                  <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter text-foreground">Destroy Record?</DialogTitle>
+                  <DialogDescription className="text-sm font-medium text-muted-foreground leading-relaxed px-4">
                     This will permanently delete your profile and all archived specialty discoveries.
                   </DialogDescription>
                 </DialogHeader>
