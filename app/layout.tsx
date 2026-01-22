@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import SupportModal from "@/components/SupportModal";
 import { createClient } from "@/lib/supabase/server";
+import InstallPrompt from "@/components/InstallPrompt"; // Add this
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -54,6 +55,7 @@ export default async function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased transition-colors duration-300 bg-background text-foreground`}>
         {children}
         {user && <SupportModal />}
+        <InstallPrompt /> 
       </body>
     </html>
   );
