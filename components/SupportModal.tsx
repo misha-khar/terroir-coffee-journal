@@ -11,7 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { MessageCircle, CheckCircle2, AlertCircle, Send } from "lucide-react"
+import { MessageCircle, CheckCircle2, AlertCircle } from "lucide-react"
 
 export default function SupportModal() {
   const [open, setOpen] = useState(false)
@@ -34,19 +34,28 @@ export default function SupportModal() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
+        {/* Updated trigger with requested text */}
         <button className="p-3 text-zinc-400 hover:text-zinc-900 transition-colors rounded-xl hover:bg-zinc-50 flex items-center gap-2">
           <MessageCircle size={20} />
-          <span className="hidden md:inline text-[10px] font-black uppercase tracking-widest">Feedback</span>
+          <span className="hidden md:inline text-[10px] font-black uppercase tracking-widest">
+            Submit Feedback / Report Bug
+          </span>
         </button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px] rounded-[2.5rem] p-8">
+
+      {/* Centered positioning via fixed + top/left-1/2 + translate 
+         The 'sm:rounded-[2.5rem]' and 'rounded-t-[2.5rem]' ensures mobile and desktop look consistent
+      */}
+      <DialogContent className="fixed left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%] w-[90vw] sm:max-w-[425px] rounded-[2.5rem] p-8 focus:outline-none">
         <DialogHeader className="items-center text-center">
           <div className="p-3 bg-zinc-900 text-white rounded-2xl mb-4 shadow-lg shadow-zinc-200">
             <MessageCircle size={24} />
           </div>
-          <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Transmission</DialogTitle>
+          <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">
+            Transmission
+          </DialogTitle>
           <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-            Report a bug or request a feature
+            Send feedback or report an archive bug
           </DialogDescription>
         </DialogHeader>
 
@@ -88,8 +97,9 @@ export default function SupportModal() {
             )}
 
             <Button 
+              type="submit"
               disabled={status === 'pending'} 
-              className="w-full py-6 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-zinc-100 active:scale-[0.98] transition-all"
+              className="w-full py-6 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-zinc-100 active:scale-[0.98] transition-all bg-zinc-900 text-white hover:bg-zinc-800"
             >
               {status === 'pending' ? 'Syncing...' : 'Send Transmission'}
             </Button>

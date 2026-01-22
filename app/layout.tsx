@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import SupportModal from "@/components/SupportModal"; //
-import { createClient } from "@/lib/supabase/server"; //
+import SupportModal from "@/components/SupportModal"; 
+import { createClient } from "@/lib/supabase/server"; 
+import InstallPrompt from "@/components/InstallPrompt";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -40,6 +41,7 @@ export default async function RootLayout({
         {children}
         {/* Only render the feedback modal if a user identity exists */}
         {user && <SupportModal />} 
+        <InstallPrompt />
       </body>
     </html>
   );
