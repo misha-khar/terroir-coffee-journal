@@ -2,65 +2,64 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { User } from '@supabase/supabase-js' // Import the specific type
+import { User } from '@supabase/supabase-js'
 import LogEntryForm from './LogEntryForm'
 import { 
   BarChart3, ShieldCheck, Plus, ArrowRight, Sparkles 
 } from 'lucide-react'
 
 interface DashboardHubProps {
-  user: User | null // Replaced 'any' with Supabase User type
+  user: User | null
   experienceLevel: string
 }
 
 export default function DashboardHub({ user, experienceLevel }: DashboardHubProps) {
   const [isLogging, setIsLogging] = useState(false)
 
-  // Check if user has admin privileges in metadata safely
   const isAdmin = user?.user_metadata?.is_admin === true
 
   return (
-    <div className="flex flex-col gap-6 w-full">
-      {/* Action 01: Log Coffee */}
+    <div className="flex flex-col gap-6 w-full transition-colors duration-300">
+      {/* Action 01: Log Coffee - Themed as Primary */}
       <button
         onClick={() => setIsLogging(true)}
-        className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-zinc-900 p-8 text-white shadow-2xl transition-all hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
+        className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-primary p-8 text-primary-foreground shadow-2xl transition-all hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
       >
-        <Plus className="absolute top-1/2 -translate-y-1/2 right-12 text-zinc-700 group-hover:text-white transition-colors" size={40} strokeWidth={3} />
+        <Plus className="absolute top-1/2 -translate-y-1/2 right-12 text-primary-foreground/20 group-hover:text-primary-foreground transition-colors" size={40} strokeWidth={3} />
         <div className="space-y-1">
           <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">Log a Coffee</h2>
         </div>
       </button>
 
-      {/* Action 02: View Archive */}
+      {/* Action 02: View Archive - Themed as Card */}
       <Link
         href="/archive"
-        className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-white border border-zinc-100 p-8 text-zinc-900 shadow-sm transition-all hover:shadow-xl hover:border-zinc-200 hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
+        className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-card border border-border p-8 text-foreground shadow-sm transition-all hover:shadow-xl hover:border-primary/20 hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
       >
-        <ArrowRight className="absolute top-1/2 -translate-y-1/2 right-12 text-zinc-200 group-hover:text-zinc-900 transition-all -translate-x-2 group-hover:translate-x-0" size={40} strokeWidth={3} />
+        <ArrowRight className="absolute top-1/2 -translate-y-1/2 right-12 text-muted-foreground/30 group-hover:text-foreground transition-all -translate-x-2 group-hover:translate-x-0" size={40} strokeWidth={3} />
         <div className="space-y-1">
           <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">View Past Entries</h2>
         </div>
       </Link>
 
-      {/* Action 03: My Stats */}
+      {/* Action 03: My Stats - Themed as Card */}
       <Link
         href="/stats"
-        className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-white border border-zinc-100 p-8 text-zinc-900 shadow-sm transition-all hover:shadow-xl hover:border-zinc-200 hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
+        className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-card border border-border p-8 text-foreground shadow-sm transition-all hover:shadow-xl hover:border-primary/20 hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
       >
-        <BarChart3 className="absolute top-1/2 -translate-y-1/2 right-12 text-zinc-100 group-hover:text-zinc-900 transition-colors" size={40} strokeWidth={3} />
+        <BarChart3 className="absolute top-1/2 -translate-y-1/2 right-12 text-muted-foreground/20 group-hover:text-foreground transition-colors" size={40} strokeWidth={3} />
         <div className="space-y-1">
           <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">My Stats</h2>
         </div>
       </Link>
 
-      {/* Action 04: AI Insights */}
+      {/* Action 04: AI Insights - Themed as Card */}
       <Link
         href="/recs"
-        className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-white border border-zinc-100 p-8 text-zinc-900 shadow-sm transition-all hover:shadow-xl hover:border-zinc-200 hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
+        className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-card border border-border p-8 text-foreground shadow-sm transition-all hover:shadow-xl hover:border-primary/20 hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
       >
         <div className="absolute top-1/2 -translate-y-1/2 right-12 flex flex-col items-end gap-2">
-          <Sparkles className="text-zinc-200 group-hover:text-zinc-900 transition-colors" size={32} strokeWidth={3} />
+          <Sparkles className="text-muted-foreground/30 group-hover:text-foreground transition-colors" size={32} strokeWidth={3} />
         </div>
         <div className="space-y-1">
           <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">AI Insights & Recs</h2>
@@ -71,21 +70,21 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
       {isAdmin && (
         <Link
           href="/admin"
-          className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-zinc-900 p-8 text-white shadow-2xl transition-all hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
+          className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-primary p-8 text-primary-foreground shadow-2xl transition-all hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
         >
           <div className="absolute top-1/2 -translate-y-1/2 right-12 flex items-center gap-4">
-            <ShieldCheck className="text-zinc-700 group-hover:text-white transition-colors" size={40} strokeWidth={3} />
+            <ShieldCheck className="text-primary-foreground/20 group-hover:text-primary-foreground transition-colors" size={40} strokeWidth={3} />
           </div>
           <div className="space-y-1">
             <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">Admin Terminal</h2>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 italic">System Management</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-foreground/50 italic">System Management</p>
           </div>
           <div className="absolute -right-4 -bottom-4 h-32 w-32 bg-white/5 blur-3xl rounded-full" />
         </Link>
       )}
 
       {isLogging && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-900/40 backdrop-blur-md p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/60 backdrop-blur-md p-4 animate-in fade-in duration-300">
           <LogEntryForm
             experienceLevel={experienceLevel}
             onClose={() => setIsLogging(false)}
