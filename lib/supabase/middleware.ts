@@ -37,6 +37,10 @@ export async function updateSession(request: NextRequest) {
         '/',
         '/privacy',
         '/terms',
+        '/manifest.json', // Add this
+        '/sw.js',        // Add this (for the PWA service worker)
+        '/icon.png',     // Add this (to ensure the icon is always reachable)
+        '/workbox-*.js',
     ]
 
     // Check if current path is public or an auth callback path

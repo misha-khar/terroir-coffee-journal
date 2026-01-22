@@ -15,8 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Terroir Coffee Journal",
+  title: "Terroir - The Coffee Journal",
   description: "Find your next favorite coffee",
+  manifest: "manifest.json",
 };
 
 export default async function RootLayout({
