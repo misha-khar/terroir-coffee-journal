@@ -6,8 +6,9 @@ import { createClient } from '@/lib/supabase/server';
 import BadWordsNext from 'bad-words-next';
 import en from 'bad-words-next/lib/en';
 import { google } from "@ai-sdk/google";
-import { generateText } from "ai";
+import { generateText, tool } from "ai";
 import { User } from '@supabase/supabase-js';
+import { PromptLayer } from "promptlayer";
 
 // --- CONFIG & CONSTANTS ---
 const badwords = new BadWordsNext({ data: en });
@@ -42,6 +43,11 @@ interface CoffeeLogPayload {
     caffeine: string;
   };
 }
+
+const promptLayerClient = new PromptLayer({
+  apiKey: process.env.PROMPT_LAYER_KEY
+});
+
 
 // --- INTERNAL HELPERS ---
 
@@ -234,47 +240,91 @@ export async function deleteCoffeeLog(id: string): Promise<void> {
 }
 
 // --- AI & ANALYSIS ACTIONS ---
-
-export async function analyzePalateMetrics(): Promise<ActionResponse> {
+/**
+ * A generalized function to execute AI curation requests using a Supabase prompt registry.
+ * Reverted to a non-web search version while maintaining dynamic prompt injection.
+ */
+export async function executeAIRequest(requestType: string): Promise<ActionResponse> {
   try {
     const supabase = await createClient();
-    const user = await getAuthUser();
+    const { data: { user } } = await supabase.auth.getUser();
 
+    if (!user) return { error: "Identity required." };
+
+    // Identity-based cohort check
     if (user.user_metadata?.is_tester !== true) {
       return { error: "Access Restricted: You are not currently in the testing cohort." };
     }
 
-    const experienceLevel = (user.user_metadata?.experience_level as ExperienceLevel) || 'Beginner';
-    const levelInstructions: Record<ExperienceLevel, string> = {
-      'Beginner': 'Focus on "Profile Buying." Recommend broad flavor categories and simple regions.',
-      'Home Pro': 'Focus on "Retail Nuance." Discuss processing methods and roaster styles.',
-      'Barista': 'Focus on "Advanced Curation." Discuss micro-lots and experimental fermentation.'
-    };
+    const experienceLevel = user.user_metadata?.experience_level || 'Beginner';
 
+    // 1. Fetch User Coffee Logs for context
     const { data: logs } = await supabase
       .from('coffee_entries')
       .select('origin_country, rating, flavor_notes, notes, metadata')
       .eq('user_id', user.id);
 
-    if (!logs || logs.length < 3) return { error: "Log at least 3 coffees to calibrate." };
+    if (!logs || logs.length < 3) {
+      return { error: "Calibration required: Document at least 3 coffees to begin curation." };
+    }
 
+    // 2. Fetch all required prompt components in a single database call
+    const slugs = [
+      `level-${experienceLevel.toLowerCase().replace(' ', '-')}`,
+      `query-${requestType}`,
+      `general-instructions`
+    ];
+
+    const { data: promptParts } = await supabase
+      .from('prompts')
+      .select('slug, content')
+      .in('slug', slugs);
+
+    if (!promptParts || promptParts.length < slugs.length) {
+      throw new Error("Registry error: Failed to retrieve curation directives.");
+    }
+
+    // Map content by slug for assembly
+    const promptMap = Object.fromEntries(promptParts.map(p => [p.slug, p.content]));
+
+    // 3. Assemble the combined prompt and inject the user's coffee logs
+    const finalPrompt = `
+      ${promptMap['general-instructions']}
+
+      VOICE/EXPERIENCE LEVEL:
+      ${promptMap[`level-${experienceLevel.toLowerCase().replace(' ', '-')}`]} 
+      
+      SPECIFIC TASK: 
+      ${promptMap[`query-${requestType}`]}
+    `.replace('{{coffee_logs}}', JSON.stringify(logs));
+
+    // 4. Generate Content with Gemini (Clean, non-web version)
     const { text } = await generateText({
       model: google("gemini-2.0-flash"),
-      prompt: `Act as a professional Coffee Curator for a ${experienceLevel}. Logs: ${JSON.stringify(logs)}. Directives: ${levelInstructions[experienceLevel]}`,
+      prompt: finalPrompt,
     });
 
+    // 5. Upsert the result into the database, overwriting the previous entry
     const generatedAt = new Date().toISOString();
-    await supabase.from('ai_insights').upsert({
-      user_id: user.id,
-      content: text,
-      generated_at: generatedAt,
-      experience_level: experienceLevel
-    }, { onConflict: 'user_id' });
 
+const { error: upsertError } = await supabase
+  .from('ai_insights')
+  .upsert({
+    user_id: user.id, // This is now the Primary Key
+    content: text,
+    generated_at: new Date().toISOString(),
+    experience_level: experienceLevel,
+    request_type: requestType 
+  });
+
+    if (upsertError) throw upsertError;
+
+    // Trigger cache revalidation for the UI
     revalidatePath('/recs');
-    revalidatePath('/stats');
+
     return { analysis: text, generatedAt };
   } catch (err) {
+    console.error("AI Curation Error:", err);
     return { error: err instanceof Error ? err.message : "An unexpected error occurred" };
   }
 }

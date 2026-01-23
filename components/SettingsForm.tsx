@@ -3,7 +3,8 @@
 import { useActionState, useState, useEffect } from 'react'
 import { updateProfile } from '@/app/actions'
 import { Button } from "@/components/ui/button"
-import { Award, CheckCircle2, AlertCircle, Globe, Palette } from 'lucide-react'
+import { Award, CheckCircle2, AlertCircle, Globe, Palette, ChevronRight } from 'lucide-react'
+import { ARCHIVE_THEMES } from '@/lib/themes'
 
 interface SettingsFormProps {
   currentScreenName: string
@@ -20,73 +21,57 @@ export default function SettingsForm({
 }: SettingsFormProps) {
   const [state, formAction, isPending] = useActionState(updateProfile, null)
   const [isGlobalEnabled, setIsGlobalEnabled] = useState(globalRoasterSearch)
-
-  // 1. previewTheme starts as null.
   const [previewTheme, setPreviewTheme] = useState<string | null>(null)
 
-  // The 'activeTheme' is what we show visually. 
-  // It prefers the preview, then falls back to the server prop.
   const activeTheme = previewTheme || currentTheme
 
-  // 2. LIVE PREVIEW: Update the data-theme attribute on the fly
+  // Live Preview: Update the HTML attribute as the user clicks
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', activeTheme)
   }, [activeTheme])
 
-  // 3. RESET PREVIEW: When the save is successful, clear the preview
-  // This allows the confirmed 'currentTheme' from the server to take back control.
+  // Clear preview and sync state on successful save
   useEffect(() => {
     if (state?.success) {
       setPreviewTheme(null)
+      if (state.newGlobalSearch !== undefined) setIsGlobalEnabled(state.newGlobalSearch)
     }
   }, [state])
-
-  // Sync discovery toggle
-  useEffect(() => {
-    if (state?.success && state.newGlobalSearch !== undefined) {
-      setIsGlobalEnabled(state.newGlobalSearch)
-    }
-  }, [state])
-
-  const themes = [
-    { id: 'default', name: 'Vault', color: 'bg-zinc-900' },
-    { id: 'cortado', name: 'Cortado', color: 'bg-[#5c4033]' },
-    { id: 'nordic', name: 'Nordic', color: 'bg-[#4a5568]' },
-    { id: 'forest', name: 'Forest', color: 'bg-[#1a2e1a]' },
-    { id: 'midnight', name: 'Midnight', color: 'bg-black' }
-  ]
 
   return (
-    <form action={formAction} className="rounded-3xl border border-border bg-card p-6 md:p-8 space-y-8 shadow-sm transition-colors duration-300">
+    <form action={formAction} className="rounded-[2.5rem] border border-border bg-card p-6 md:p-10 space-y-10 shadow-sm transition-all duration-500">
+      
+      {/* Feedback Alerts */}
       {state?.error && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive animate-in fade-in slide-in-from-top-2">
+        <div className="flex items-center gap-3 p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive animate-in fade-in slide-in-from-top-2">
           <AlertCircle size={16} />
           <p className="text-[10px] font-black uppercase tracking-widest">{state.error}</p>
         </div>
       )}
 
       {state?.success && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-green-500/10 border border-green-500/20 text-green-600 animate-in fade-in slide-in-from-top-2">
+        <div className="flex items-center gap-3 p-4 rounded-2xl bg-primary/10 border border-primary/20 text-primary animate-in fade-in slide-in-from-top-2">
           <CheckCircle2 size={16} />
           <p className="text-[10px] font-black uppercase tracking-widest">{state.success}</p>
         </div>
       )}
 
-      {/* Screen Name */}
-      <div className="space-y-2">
-        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Screen Name</label>
+      {/* Profile: Screen Name */}
+      <div className="space-y-3">
+        <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">Identity / Screen Name</label>
         <input
           name="screen_name"
           defaultValue={currentScreenName}
-          className="w-full text-xl font-bold outline-none bg-transparent border-b border-border focus:border-primary pb-2 transition-all text-foreground"
+          className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent border-b border-border focus:border-primary pb-3 transition-all text-foreground placeholder:text-muted-foreground/20"
           required
+          placeholder="Archive Alias..."
         />
       </div>
 
-      {/* Experience Level */}
+      {/* Profile: Experience Level */}
       <div className="space-y-4">
-        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-          <Award size={14} /> Experience Level
+        <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 flex items-center gap-2 italic">
+          <Award size={14} /> Proficiency Level
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {['Beginner', 'Home Pro', 'Barista'].map((level) => (
@@ -98,7 +83,7 @@ export default function SettingsForm({
                 defaultChecked={currentExp === level}
                 className="peer hidden"
               />
-              <div className="flex flex-col items-center justify-center p-4 h-24 rounded-2xl border border-border bg-muted/30 text-[10px] font-black uppercase tracking-widest transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground group-hover:border-primary/50">
+              <div className="flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 text-[10px] font-black uppercase tracking-[0.2em] transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground group-hover:border-primary/40 group-hover:bg-muted/40">
                 {level}
               </div>
             </label>
@@ -106,21 +91,19 @@ export default function SettingsForm({
         </div>
       </div>
 
-      {/* Theme Picker */}
-      <div className="space-y-4 pt-4 border-t border-border">
-        <div className="space-y-1"> {/* Wrapped in a small stack for better spacing */}
-          <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+      {/* Modular Theme Picker */}
+      <div className="space-y-6 pt-4 border-t border-border/50">
+        <div className="space-y-1">
+          <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 flex items-center gap-2 italic">
             <Palette size={14} /> Archive Aesthetic
           </label>
-
-          {/* The Fixed Message */}
           <p className="text-[9px] font-bold uppercase tracking-widest text-amber-600/80 italic leading-tight">
-            Under Construction: Not all pages supported yet. Themes are not final.
+            System Note: Themes are currently in active calibration.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {themes.map((t) => (
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+          {ARCHIVE_THEMES.map((t) => (
             <label key={t.id} className="cursor-pointer group">
               <input
                 type="radio"
@@ -130,8 +113,8 @@ export default function SettingsForm({
                 onChange={() => setPreviewTheme(t.id)}
                 className="peer hidden"
               />
-              <div className="flex flex-col items-center justify-center p-3 h-24 rounded-2xl border border-border bg-muted/30 transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground">
-                <div className={`h-6 w-6 rounded-full ${t.color} mb-2 border border-white/20 shadow-sm`} />
+              <div className="flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground hover:border-primary/30">
+                <div className={`h-8 w-8 rounded-full ${t.previewClass} mb-3 border-2 border-white/10 shadow-lg group-hover:scale-110 transition-transform`} />
                 <span className="text-[9px] font-black uppercase tracking-widest">{t.name}</span>
               </div>
             </label>
@@ -139,28 +122,28 @@ export default function SettingsForm({
         </div>
       </div>
       
-      {/* Discovery Toggle */}
-      <div className="space-y-4 pt-4 border-t border-border">
-        <div className="flex items-center justify-between p-6 bg-muted/30 border border-border rounded-3xl">
-          <div className="space-y-1 pr-4">
-            <label className="text-[10px] font-black uppercase tracking-widest text-foreground flex items-center gap-2">
-              <Globe size={14} /> Global Roaster Discovery
+      {/* Feature Flags: Discovery */}
+      <div className="space-y-4 pt-4 border-t border-border/50">
+        <div className="flex items-center justify-between p-8 bg-muted/20 border border-border rounded-[2rem] hover:bg-muted/30 transition-colors">
+          <div className="space-y-2 pr-6">
+            <label className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground flex items-center gap-2">
+              <Globe size={14} className="text-primary" /> Global Discovery
             </label>
-            <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest leading-relaxed">
-              Enable to search the community database. When disabled, autocomplete only shows your personal history.
+            <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest leading-relaxed max-w-sm">
+              Sync with the collective roaster database. When disabled, the archive only references your personal history.
             </p>
           </div>
 
-          <div key={globalRoasterSearch ? 'on' : 'off'} className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full">
+          <div className="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-all">
             <input
               type="checkbox"
               name="global_roaster_search"
-              defaultChecked={isGlobalEnabled}
+              checked={isGlobalEnabled}
               onChange={(e) => setIsGlobalEnabled(e.target.checked)}
               className="peer absolute h-full w-full opacity-0 cursor-pointer z-10"
             />
-            <div className="h-6 w-11 rounded-full bg-border peer-checked:bg-primary transition-colors" />
-            <span className="absolute left-0.5 pointer-events-none block h-5 w-5 rounded-full bg-white shadow-lg transition-transform peer-checked:translate-x-5" />
+            <div className="h-7 w-12 rounded-full bg-border peer-checked:bg-primary transition-colors" />
+            <span className="absolute left-1 pointer-events-none block h-5 w-5 rounded-full bg-white shadow-md transition-transform peer-checked:translate-x-5" />
           </div>
         </div>
       </div>
@@ -168,9 +151,13 @@ export default function SettingsForm({
       <Button
         disabled={isPending}
         type="submit"
-        className="w-full font-black uppercase tracking-widest text-[10px] py-6 rounded-2xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
+        className="w-full font-black uppercase tracking-[0.4em] text-[11px] py-8 rounded-[1.8rem] bg-primary text-primary-foreground hover:opacity-90 active:scale-[0.98] transition-all shadow-xl flex items-center gap-3"
       >
-        {isPending ? 'Syncing...' : 'Update Archive Profile'}
+        {isPending ? 'Syncing...' : (
+          <>
+            Save Changes <ChevronRight size={14} />
+          </>
+        )}
       </Button>
     </form>
   )

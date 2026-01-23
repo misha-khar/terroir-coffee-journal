@@ -100,16 +100,24 @@
 }
 
 [data-theme="forest"] {
-  --background: oklch(0.25 0.02 155);
-  --foreground: oklch(0.94 0.03 155);
-  --primary: oklch(0.78 0.06 155);
-  --primary-foreground: oklch(0.25 0.02 155);
-  --accent: oklch(0.35 0.04 155);
-  --border: oklch(0.94 0.03 155 / 10%);
-  --card: oklch(0.29 0.03 155);
-  --card-foreground: oklch(0.94 0.03 155);
-  --muted: oklch(0.32 0.02 155);
-  --muted-foreground: oklch(0.94 0.03 155 / 60%);
+  /* Misty Sage / Pale Linen Background */
+  --background: oklch(0.975 0.012 155); 
+  --foreground: oklch(0.25 0.035 155); 
+  
+  /* Deep Desaturated Olive Accent */
+  --primary: oklch(0.42 0.05 155); 
+  --primary-foreground: oklch(0.975 0.012 155);
+  
+  --accent: oklch(0.92 0.02 155);
+  --border: oklch(0.15 0.035 155 / 15%);
+  
+  /* Card Surface */
+  --card: oklch(0.955 0.015 155);
+  --card-foreground: oklch(0.25 0.035 155);
+  
+  /* Muted Elements */
+  --muted: oklch(0.92 0.02 155);
+  --muted-foreground: oklch(0.42 0.03 155);
 }
 
 [data-theme="midnight"] {
