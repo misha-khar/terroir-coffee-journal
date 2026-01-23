@@ -8,7 +8,6 @@ import en from 'bad-words-next/lib/en';
 import { google } from "@ai-sdk/google";
 import { generateText, tool } from "ai";
 import { User } from '@supabase/supabase-js';
-import { PromptLayer } from "promptlayer";
 
 // --- CONFIG & CONSTANTS ---
 const badwords = new BadWordsNext({ data: en });
@@ -43,10 +42,6 @@ interface CoffeeLogPayload {
     caffeine: string;
   };
 }
-
-const promptLayerClient = new PromptLayer({
-  apiKey: process.env.PROMPT_LAYER_KEY
-});
 
 
 // --- INTERNAL HELPERS ---
