@@ -11,9 +11,7 @@ const withPWA = require('next-pwa')({
 
 const nextConfig: NextConfig = {
   // Fixes the Turbopack build warning
-  turbopack: {},
-  serverExternalPackages: ['promptlayer'],
-  
+  turbopack: {},  
   /* Any other config options go here */
 };
 
