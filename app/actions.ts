@@ -230,12 +230,12 @@ export async function deleteAccount(prevState: any) {
 // app/actions.ts
 
 export async function upsertCoffeeLog(
-  id: string | null, 
-  prevState: any, 
+  id: string | null,
+  prevState: any,
   formData: FormData
 ) {
   const supabase = await createClient()
-  
+
   // 1. Identity Verification
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Authentication Required. Session may have expired." }
@@ -266,7 +266,7 @@ export async function upsertCoffeeLog(
         .select('share_code')
         .eq('share_code', candidate)
         .maybeSingle()
-      
+
       if (!collision) {
         finalShareCode = candidate
         uniqueFound = true
@@ -279,7 +279,7 @@ export async function upsertCoffeeLog(
       .select('share_code')
       .eq('id', id)
       .single()
-    
+
     finalShareCode = existing?.share_code || null
   }
 
@@ -333,10 +333,10 @@ export async function upsertCoffeeLog(
   revalidatePath('/archive')
   revalidatePath('/dashboard') // Critical for immediate UI feedback
   revalidatePath('/vault')
-  
-  return { 
+
+  return {
     success: true,
-    newShareCode: finalShareCode 
+    newShareCode: finalShareCode
   }
 }
 
