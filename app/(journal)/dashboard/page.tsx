@@ -4,7 +4,7 @@ import { signOut } from '@/app/actions'
 import DashboardHub from '@/components/DashboardHub'
 import { Settings, LogOut } from 'lucide-react'
 import Link from 'next/link'
-import SupportModal from '@/components/SupportModal'
+import UpdatesSplash from '@/components/UpdatesSplash' 
 
 export interface CoffeeLog {
   id: string
@@ -69,6 +69,7 @@ export default async function DashboardPage() {
 
       {/* Main Content Area */}
       <main className="flex-1 mx-auto max-w-2xl w-full px-6 py-12 md:py-24">
+        <UpdatesSplash />
         <header className="mb-16 space-y-4">
           <h1 className="text-6xl md:text-8xl font-black italic uppercase tracking-tighter leading-[0.85]">
             Vault<br />Access

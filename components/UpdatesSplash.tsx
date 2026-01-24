@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { X, Zap, Sparkles, Coffee, ShieldCheck } from 'lucide-react'
 
 // Increment this whenever you push a major UI update
-const LATEST_VERSION = '1.2.1' 
+const LATEST_VERSION = '1.2.2' 
 
 export default function UpdatesSplash() {
   const [isOpen, setIsOpen] = useState(false)

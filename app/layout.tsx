@@ -5,7 +5,6 @@ import "./globals.css";
 import SupportModal from "@/components/SupportModal";
 import { createClient } from "@/lib/supabase/server";
 import InstallPrompt from "@/components/InstallPrompt"; 
-import UpdatesSplash from "@/components/UpdatesSplash";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -54,7 +53,6 @@ export default async function RootLayout({
         <link rel="apple-touch-icon" href="/icon.png" />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased transition-colors duration-300 bg-background text-foreground`}>
-        <UpdatesSplash />
         {children}
         {user && <SupportModal />}
         <InstallPrompt /> 
