@@ -352,10 +352,15 @@ export async function deleteCoffeeLog(id: string): Promise<void> {
 export async function fetchCoffeeByCode(code: string) {
   const supabase = await createClient();
 
-  // Clean the input
-  const sanitizedCode = code.trim().toUpperCase();
+  // 1. Sanitization & Input Validation
+  const sanitizedCode = code?.trim().toUpperCase();
+  if (!sanitizedCode || sanitizedCode.length !== 5) {
+    return { error: "Invalid Vault Code format." };
+  }
 
-  // Join profiles to check the 'is_public_archive' flag of the owner
+  // 2. The Secure Query
+  // By moving the 'is_public_archive' check INTO the !inner join filter, 
+  // Postgres handles the "Sovereignty Gate" before any data leaves the DB.
   const { data, error } = await supabase
     .from('coffee_entries')
     .select(`
@@ -369,33 +374,35 @@ export async function fetchCoffeeByCode(code: string) {
       )
     `)
     .eq('share_code', sanitizedCode)
+    .eq('profiles.is_public_archive', true) // Secondary filter for redundancy
     .maybeSingle();
 
-  if (error) return { error: "System error during archive lookup." };
-  if (!data) return { error: "Vault code not found." };
-
-  // THE PRIVACY GATE: Check the flag on the original user's profile
-  const profile = Array.isArray(data.profiles) ? data.profiles[0] : data.profiles;
-
-  if (!profile?.is_public_archive) {
-    return {
-      error: "Sovereignty Conflict: This archive has been set to private by the owner."
-    };
+  // 3. Error Handling
+  if (error) {
+    console.error("Vault Lookup Error:", error.message);
+    return { error: "System error during archive lookup." };
   }
 
-  // Return only the objective "Bag Data"
+  // If data is null, it means the code doesn't exist OR the profile is private.
+  // We keep the error message generic to prevent "User Enumeration" (guessing valid codes).
+  if (!data) return { error: "Vault entry not found or is set to private." };
+
+  // 4. Safe Payload Extraction
+  // We explicitly map the data to ensure internal DB IDs or PII aren't leaked.
+  const bagData = {
+    coffee_name: data.coffee_name || 'Unknown Coffee',
+    roaster_name: data.roaster_name || 'Unknown Roaster',
+    origin_country: data.origin_country || 'Unknown Origin',
+    process: data.metadata?.process || 'N/A',
+    variety: data.metadata?.variety || 'N/A',
+    elevation: data.metadata?.elevation || 'N/A',
+    caffeine: data.metadata?.caffeine || '4',
+    flavor_notes: Array.isArray(data.flavor_notes) ? data.flavor_notes : [],
+  };
+
   return {
     success: true,
-    data: {
-      coffee_name: data.coffee_name,
-      roaster_name: data.roaster_name,
-      origin_country: data.origin_country,
-      process: data.metadata?.process,
-      variety: data.metadata?.variety,
-      elevation: data.metadata?.elevation,
-      caffeine: data.metadata?.caffeine,
-      flavor_notes: data.flavor_notes,
-    }
+    data: bagData
   };
 }
 
