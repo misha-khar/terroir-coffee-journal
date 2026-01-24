@@ -1,11 +1,13 @@
+// app/(journal)/admin/page.tsx
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Users, Zap, Search } from 'lucide-react'
+import { ArrowLeft, Users, Zap, Search, Activity } from 'lucide-react'
 import { 
   getAdminUserStats, 
   getRecentRoasters, 
-  getGlobalCatalog 
+  getGlobalCatalog,
+  getNormalizationFeed // New action to power the AI feed
 } from '@/app/actions'
 import RoasterManager from '@/components/RoasterManager'
 import AdminCatalogFilter from '@/components/AdminCatalogFilter'
@@ -32,6 +34,7 @@ export default async function AdminPage({
   const userStats = await getAdminUserStats()
   const recentRoasters = await getRecentRoasters()
   const catalog = await getGlobalCatalog(query, sort)
+  const aiFeed = await getNormalizationFeed() // Fetching latest Ghost Clerk logs
 
   return (
     <div className="min-h-screen bg-[#FDFDFC] pb-20 font-sans selection:bg-zinc-900 selection:text-white">
@@ -87,10 +90,46 @@ export default async function AdminPage({
           </div>
         </section>
 
-        {/* SECTION 02: ROASTER MANAGEMENT */}
+        {/* SECTION 02: NEURAL RECONCILIATION FEED */}
+        <section className="space-y-6">
+          <header className="flex items-center gap-3 px-2">
+            <div className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-100">
+              <Activity size={20} />
+            </div>
+            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Neural Reconciliation</h2>
+          </header>
+
+          <div className="rounded-[2.5rem] border border-zinc-100 bg-white overflow-hidden shadow-sm divide-y divide-zinc-50">
+            {aiFeed.length > 0 ? (
+              aiFeed.map((log) => (
+                <div key={log.id} className="px-8 py-4 hover:bg-zinc-50/50 transition-colors">
+                  <div className="flex justify-between items-center">
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                        {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold text-zinc-500 line-through decoration-zinc-300">{log.original_name}</span>
+                        <span className="text-zinc-300">→</span>
+                        <span className="text-[11px] font-black text-indigo-600 uppercase italic">{log.normalized_name}</span>
+                      </div>
+                    </div>
+                    {log.was_changed && (
+                      <span className="bg-indigo-50 text-indigo-600 text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter">Merged</span>
+                    )}
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="p-12 text-center text-[10px] font-black uppercase tracking-widest text-zinc-300 italic">AI Clerk idle.</div>
+            )}
+          </div>
+        </section>
+
+        {/* SECTION 03: ROASTER MANAGEMENT */}
         <RoasterManager initialRoasters={recentRoasters} />
 
-        {/* SECTION 03: GLOBAL TRENDS */}
+        {/* SECTION 04: GLOBAL TRENDS */}
         <section className="space-y-6">
           <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between px-2">
             <div className="flex items-center gap-3">
@@ -125,12 +164,12 @@ export default async function AdminPage({
           </div>
         </section>
 
-        {/* SECTION 04: SYSTEM FOOTER */}
+        {/* SECTION 05: SYSTEM FOOTER */}
         <section className="pt-8 border-t border-zinc-100">
             <div className="flex items-center gap-2 px-8">
                 <Zap size={12} className="text-zinc-300" />
                 <p className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-300">
-                    System Version: 1.4.9 // Forensic Integrity: Verified
+                    System Version: 1.5.5 // Vaulted Intelligence: Verified
                 </p>
             </div>
         </section>

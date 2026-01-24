@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
+import { revalidatePath } from 'next/cache';
 
 const slugify = (str: string) =>
   str.toLowerCase()
@@ -38,10 +39,17 @@ export async function ghostClerkNormalize(entryId: string, rawData: {
     });
 
     const cleanedName = canonicalName.trim();
+    const wasChanged = cleanedName !== rawData.roaster_name;
 
-    // 3. Forensic Re-Indexing: If the name changed, we MUST update the slug
-    if (cleanedName !== rawData.roaster_name) {
-      // Re-run your slugify logic on the new name
+    // 1. LOG THE EVENT: Record the AI's decision in the feed table
+    await supabase.from('normalization_logs').insert({
+      entry_id: entryId,
+      original_name: rawData.roaster_name,
+      normalized_name: cleanedName,
+      was_changed: wasChanged
+    });
+
+    if (wasChanged) {
       const newSlug = [
         `r:${slugify(cleanedName)}`,
         `c:${slugify(rawData.coffee_name)}`,
@@ -59,8 +67,11 @@ export async function ghostClerkNormalize(entryId: string, rawData: {
         .eq('id', entryId);
     }
 
-    // 4. Update the Master List so the AI remembers this for future logs
-    await supabase.from('roasters').upsert({ name: cleanedName }, { onConflict: 'name' });
+    // 2. UPSERT ROASTER: Now including an 'is_verified' flag for the UI
+    await supabase.from('roasters').upsert({ 
+      name: cleanedName,
+      is_verified: true // AI processed this roaster
+    }, { onConflict: 'name' });
 
   } catch (error) {
     console.error("Ghost Clerk background task failed:", error);

@@ -695,3 +695,21 @@ export async function getGlobalCatalog(search?: string, sortBy: 'total_logs' | '
   }
   return data;
 }
+
+export async function getNormalizationFeed() {
+  const supabase = await createClient();
+  const user = await getAuthUser();
+  await ensureAdmin(user);
+
+  const { data, error } = await supabase
+    .from('normalization_logs')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(10);
+
+  if (error) {
+    console.error("Feed Fetch Error:", error.message);
+    return [];
+  }
+  return data || [];
+}
