@@ -481,20 +481,38 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
 export async function getGlobalSuggestions(searchTerm: string, attribute: string): Promise<string[]> {
   try {
     const supabase = await createClient();
-    const user = await getAuthUser();
+    const user = await getAuthUser(); //
     if (searchTerm.length < 2) return [];
 
-    const isGlobalEnabled = user.user_metadata?.global_roaster_search !== false;
+    // 1. Fetch the preference from the profiles table, not metadata
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('global_roaster_search')
+      .eq('id', user.id)
+      .single();
+
+    // 2. Determine if global search is actually enabled
+    const isGlobalEnabled = profile?.global_roaster_search !== false; //
 
     if (isGlobalEnabled && attribute === 'roaster_name') {
-      const { data } = await supabase.from('roasters').select('name').ilike('name', `%${searchTerm}%`).limit(8);
+      // Return suggestions from the global roasters index
+      const { data } = await supabase
+        .from('roasters')
+        .select('name')
+        .ilike('name', `%${searchTerm}%`)
+        .limit(8);
       return data?.map(d => d.name) || [];
     } else {
-      const { data } = await supabase.from('coffee_entries').select(attribute).eq('user_id', user.id).ilike(attribute, `%${searchTerm}%`);
+      // FALLBACK: Return only roasters/attributes this specific user has logged
+      const { data } = await supabase
+        .from('coffee_entries')
+        .select(attribute)
+        .eq('user_id', user.id)
+        .ilike(attribute, `%${searchTerm}%`);
+      
       return Array.from(
         new Set(
           data?.map((d) => {
-            // Convert to unknown first to satisfy the compiler's safety check
             const item = d as unknown as Record<string, string | null>;
             return item[attribute];
           })
