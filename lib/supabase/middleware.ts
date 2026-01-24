@@ -44,7 +44,10 @@ export async function updateSession(request: NextRequest) {
     ]
 
     // Check if current path is public or an auth callback path
-    const isPublicRoute = publicRoutes.includes(path) || path.startsWith('/auth')
+    const isPublicRoute = 
+        publicRoutes.includes(path) || 
+        path.startsWith('/auth') || 
+        path.startsWith('/join') // <--- Add this line
 
     // RULE: If not logged in and trying to access a non-public route (like /dashboard), 
     // redirect to the homepage

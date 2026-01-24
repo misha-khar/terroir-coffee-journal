@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation' // Added for URL handling
 import { User } from '@supabase/supabase-js'
 import LogEntryForm from './LogEntryForm'
 import { 
@@ -14,15 +15,36 @@ interface DashboardHubProps {
 }
 
 export default function DashboardHub({ user, experienceLevel }: DashboardHubProps) {
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const [isLogging, setIsLogging] = useState(false)
+  const [importCode, setImportCode] = useState<string | null>(null)
 
   const isAdmin = user?.user_metadata?.is_admin === true
 
+  // --- DEEP LINK LISTENER ---
+  useEffect(() => {
+    const code = searchParams.get('import')
+    if (code) {
+      setImportCode(code.toUpperCase())
+      setIsLogging(true)
+      
+      // Clean the URL so refreshing doesn't keep re-opening the logger
+      const params = new URLSearchParams(searchParams.toString())
+      params.delete('import')
+      const newUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`
+      router.replace(newUrl)
+    }
+  }, [searchParams, router])
+
   return (
     <div className="flex flex-col gap-6 w-full transition-colors duration-300">
-      {/* Action 01: Log Coffee - Themed as Primary */}
+      {/* Action 01: Log Coffee */}
       <button
-        onClick={() => setIsLogging(true)}
+        onClick={() => {
+          setImportCode(null) // Ensure manual logging starts fresh
+          setIsLogging(true)
+        }}
         className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-primary p-8 text-primary-foreground shadow-2xl transition-all hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
       >
         <Plus className="absolute top-1/2 -translate-y-1/2 right-12 text-primary-foreground/20 group-hover:text-primary-foreground transition-colors" size={40} strokeWidth={3} />
@@ -31,7 +53,7 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
         </div>
       </button>
 
-      {/* Action 02: View Archive - Themed as Card */}
+      {/* Action 02: View Archive */}
       <Link
         href="/archive"
         className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-card border border-border p-8 text-foreground shadow-sm transition-all hover:shadow-xl hover:border-primary/20 hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
@@ -42,7 +64,7 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
         </div>
       </Link>
 
-      {/* Action 03: My Stats - Themed as Card */}
+      {/* Action 03: My Stats */}
       <Link
         href="/stats"
         className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-card border border-border p-8 text-foreground shadow-sm transition-all hover:shadow-xl hover:border-primary/20 hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
@@ -53,7 +75,7 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
         </div>
       </Link>
 
-      {/* Action 04: AI Insights - Themed as Card */}
+      {/* Action 04: AI Insights */}
       <Link
         href="/recs"
         className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-card border border-border p-8 text-foreground shadow-sm transition-all hover:shadow-xl hover:border-primary/20 hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
@@ -66,7 +88,7 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
         </div>
       </Link>
 
-      {/* Action 05: Admin Terminal (Conditional) */}
+      {/* Action 05: Admin Terminal */}
       {isAdmin && (
         <Link
           href="/admin"
@@ -87,7 +109,11 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/60 backdrop-blur-md p-4 animate-in fade-in duration-300">
           <LogEntryForm
             experienceLevel={experienceLevel}
-            onClose={() => setIsLogging(false)}
+            initialImportCode={importCode} // Pass the deep-link code
+            onClose={() => {
+              setIsLogging(false)
+              setImportCode(null)
+            }}
           />
         </div>
       )}

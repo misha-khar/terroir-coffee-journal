@@ -27,15 +27,20 @@ export default function CoffeeViewCard({
   const [copied, setCopied] = useState(false)
 
   const handleCopy = async () => {
-    if (!log.share_code) return
-    try {
-      await navigator.clipboard.writeText(log.share_code)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch (err) {
-      console.error('Vault Access Error: Clipboard command failed.')
-    }
+  if (!log.share_code) return
+  
+  // Construct the deep link
+  const baseUrl = window.location.origin
+  const shareUrl = `${baseUrl}/join/${log.share_code}`
+
+  try {
+    await navigator.clipboard.writeText(shareUrl) // Copies the full URL
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  } catch (err) {
+    console.error('Journal Link Error')
   }
+}
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/80 backdrop-blur-md p-4 animate-in fade-in duration-300">

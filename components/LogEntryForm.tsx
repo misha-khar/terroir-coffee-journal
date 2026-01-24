@@ -43,6 +43,7 @@ interface CoffeeLog {
 
 interface LogEntryFormProps {
   initialData?: CoffeeLog | null;
+  initialImportCode?: string | null;
   experienceLevel: string;
   onClose: () => void;
 }
@@ -59,7 +60,7 @@ const CAFFEINE_LEVELS = [
   { label: 'Full Caf', value: '4' }
 ]
 
-export default function LogEntryForm({ initialData, experienceLevel, onClose }: LogEntryFormProps) {
+export default function LogEntryForm({ initialData, experienceLevel, initialImportCode, onClose }: LogEntryFormProps) {
   const boundAction = upsertCoffeeLog.bind(null, initialData?.id || null)
   const [state, formAction, isPending] = useActionState(boundAction, null)
 
@@ -114,6 +115,16 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
     getUserCoffeeNames().then(setAllUserCoffees)
     getUserCafeSuggestions().then(setAllUserCafes)
   }, [])
+
+  useEffect(() => {
+    if (initialImportCode) {
+      // 1. Put the code in the input field
+      setShareCodeInput(initialImportCode.toUpperCase());
+
+      // 2. Open the dropdown so the user sees the "Bag Data Found" suggestion
+      setShowCodeInput(true);
+    }
+  }, [initialImportCode]);
 
   // --- THE FIX: Derived Suggestion Logic ---
   const coffeeSuggestions = useMemo(() => {
@@ -297,7 +308,13 @@ export default function LogEntryForm({ initialData, experienceLevel, onClose }: 
       </header>
 
       <form action={formAction} className="flex-1 overflow-y-auto no-scrollbar scroll-smooth flex flex-col">
-        {initialData?.share_code && <input type="hidden" name="share_code" value={initialData.share_code} />}
+        {(initialData?.share_code || initialImportCode) && (
+          <input
+            type="hidden"
+            name="share_code"
+            value={initialData?.share_code || initialImportCode || ''}
+          />
+        )}
 
         <div className="p-6 md:p-8 space-y-12 flex-1">
           <section className="space-y-8">

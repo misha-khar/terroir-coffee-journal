@@ -15,12 +15,16 @@ import { Coffee } from "lucide-react";
 
 interface AuthButtonsProps {
   variant?: "default" | "prominent";
-  searchParams?: { message?: string; error?: string };
+  // Updated searchParams to be more robust for deep linking
+  searchParams?: { message?: string; error?: string; next?: string };
 }
 
 export default async function AuthButtons({ variant = "default", searchParams }: AuthButtonsProps) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
+
+  // Capture the deep link destination or default to dashboard
+  const nextRoute = searchParams?.next || '/dashboard';
 
   if (user) {
     return (
@@ -49,12 +53,13 @@ export default async function AuthButtons({ variant = "default", searchParams }:
           <div className="p-3 bg-zinc-100 rounded-full mb-2">
             <Coffee className="w-6 h-6" />
           </div>
-          <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Vault Access</DialogTitle>
+          <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Journal Access</DialogTitle>
           <DialogDescription className="uppercase tracking-widest text-[10px] font-bold text-zinc-500">
             Sign in with your credentials to continue
           </DialogDescription>
         </DialogHeader>
 
+        {/* Existing AuthForm already handles the hidden 'next' field internally */}
         <AuthForm searchParams={searchParams} />
 
         <div className="relative">
@@ -62,7 +67,9 @@ export default async function AuthButtons({ variant = "default", searchParams }:
           <div className="relative flex justify-center text-[10px] uppercase font-black tracking-widest"><span className="bg-background px-4 text-zinc-300">Auth Sync</span></div>
         </div>
 
+        {/* UPDATED: Google Form with Hidden Next Input */}
         <form action={signInWithGoogle}>
+          <input type="hidden" name="next" value={nextRoute} />
           <Button variant="outline" type="submit" className="w-full font-bold uppercase tracking-widest gap-2 py-6">
             <img src="https://www.google.com/favicon.ico" alt="Google" className="h-4 w-4 opacity-70" />
             Continue with Google

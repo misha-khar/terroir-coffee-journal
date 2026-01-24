@@ -1,16 +1,17 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { X, Zap, Sparkles, Coffee, ShieldCheck } from 'lucide-react'
+import { X, Zap, Coffee, ShieldCheck, Link as LinkIcon, Fingerprint, Share2 } from 'lucide-react'
 
-// Increment this whenever you push a major UI update
-const LATEST_VERSION = '1.2.2' 
+// Current Journal Version
+const LATEST_VERSION = '1.4.0' 
 
 export default function UpdatesSplash() {
   const [isOpen, setIsOpen] = useState(false)
 
   useEffect(() => {
-    const savedVersion = localStorage.getItem('vault_version')
+    // Check journal_version for consistency with the new terminology
+    const savedVersion = localStorage.getItem('journal_version')
     
     if (savedVersion !== LATEST_VERSION) {
       setIsOpen(true)
@@ -18,7 +19,7 @@ export default function UpdatesSplash() {
   }, [])
 
   const handleClose = () => {
-    localStorage.setItem('vault_version', LATEST_VERSION)
+    localStorage.setItem('journal_version', LATEST_VERSION)
     setIsOpen(false)
   }
 
@@ -28,7 +29,7 @@ export default function UpdatesSplash() {
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/40 backdrop-blur-xl p-6 animate-in fade-in duration-500">
       <div className="relative w-full max-w-lg rounded-[3rem] border border-primary/20 bg-card shadow-[0_0_50px_-12px_rgba(var(--primary),0.3)] overflow-hidden">
         
-        {/* Aesthetic Header */}
+        {/* Header: Branded for the Journal */}
         <div className="bg-primary p-10 text-primary-foreground">
           <div className="flex justify-between items-start mb-6">
             <div className="h-12 w-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md">
@@ -46,23 +47,23 @@ export default function UpdatesSplash() {
           </p>
         </div>
 
-        {/* Change Log */}
+        {/* Change Log: Focused on Coffee Codes & Discovery */}
         <div className="p-10 space-y-8">
           <div className="space-y-6">
             <UpdateItem 
-              icon={<ShieldCheck size={18} className="text-primary" />}
-              title="Coffee Codes!"
-              desc="Each coffee log now has a unique 5-digit Archive Identity code for easy sharing and discovery. Find it in the log details."
+              icon={<Fingerprint size={18} className="text-primary" />}
+              title="Archive Identity Codes"
+              desc="Every coffee you log now generates a unique 5-digit 'Coffee Code'. Use this fingerprint to identify and recall specific roasts across your entire history."
+            />
+            <UpdateItem 
+              icon={<Share2 size={18} className="text-primary" />}
+              title="Seamless Sharing"
+              desc="Share your discoveries with a single link. When others click your link, the Journal automatically imports the roaster info, variety, and processing specs."
             />
             <UpdateItem 
               icon={<ShieldCheck size={18} className="text-primary" />}
-              title="Sovereignty Guard"
-              desc="Privacy toggles now active. Control if you can share your coffee logs publicly. On by default, opt-out anytime in Settings."
-            />
-            <UpdateItem 
-              icon={<Coffee size={18} className="text-primary" />}
-              title="Vault Discovery"
-              desc="Import bag data instantly using 5-digit Archive Identity codes."
+              title="Privacy Sovereignty"
+              desc="You control your data. Use the Privacy Toggles in Settings to decide which logs are discoverable by the community via their Identity codes."
             />
           </div>
 

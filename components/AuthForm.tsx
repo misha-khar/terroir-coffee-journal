@@ -1,4 +1,3 @@
-// components/AuthForm.tsx
 'use client'
 
 import { useState } from 'react'
@@ -10,8 +9,12 @@ export default function AuthForm({ searchParams }: { searchParams?: any }) {
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [isPending, setIsPending] = useState(false)
 
+  // This ensures we capture the redirect destination from the URL
+  const nextRoute = searchParams?.next || '/dashboard'
+
   return (
     <div className="grid gap-6 py-4">
+      {/* Error Notifications */}
       {searchParams?.error && (
         <div className="flex items-center gap-3 p-4 rounded-xl bg-red-50 border border-red-100 text-red-600 animate-in fade-in slide-in-from-top-2">
           <AlertCircle size={16} />
@@ -19,6 +22,7 @@ export default function AuthForm({ searchParams }: { searchParams?: any }) {
         </div>
       )}
 
+      {/* Success Notifications */}
       {searchParams?.message && (
         <div className="flex items-center gap-3 p-4 rounded-xl bg-green-50 border border-green-100 text-green-600 animate-in fade-in slide-in-from-top-2">
           <CheckCircle2 size={16} />
@@ -27,6 +31,9 @@ export default function AuthForm({ searchParams }: { searchParams?: any }) {
       )}
 
       <form className="grid gap-4" onSubmit={() => setIsPending(true)}>
+        {/* REDIRECT PERSISTENCE: This hidden input sends the destination to your server actions */}
+        <input type="hidden" name="next" value={nextRoute} />
+
         <div className="grid gap-2">
           <input 
             name="email" 
