@@ -66,6 +66,11 @@ async function ensureAdmin(user: User): Promise<void> {
   }
 }
 
+const slugify = (str: string) => 
+  str.toLowerCase()
+     .trim()
+     .replace(/[^a-z0-9]/g, '-'); // Replaces special characters with hyphens
+
 // --- AUTHENTICATION ACTIONS ---
 
 export async function login(formData: FormData): Promise<never> {
@@ -277,6 +282,13 @@ export async function upsertCoffeeLog(
 
   // Handle multiple flavor_notes hidden inputs or a single string
   const flavorNotes = formData.getAll('flavor_notes').map(n => String(n))
+  
+  const coffeeName = formData.get('coffee_name') as string || '';
+  const roasterName = formData.get('roaster_name') as string || '';
+  const origin = formData.get('origin_country') as string || '';
+
+  // 2. Generate the canonical fingerprint
+  const canonicalSlug = `${slugify(roasterName)}--${slugify(coffeeName)}--${slugify(origin)}`;
 
   // 4. Construct Payload
   const logPayload = {
@@ -296,6 +308,7 @@ export async function upsertCoffeeLog(
     share_code: finalShareCode, // Explicitly passed to prevent null-overwrite
     logged_at: formData.get('logged_at') || new Date().toISOString(),
     updated_at: new Date().toISOString(),
+    canonical_slug: canonicalSlug,
   }
 
   // 5. Database Transaction
