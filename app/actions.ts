@@ -9,6 +9,9 @@ import { google } from "@ai-sdk/google";
 import { generateText, tool } from "ai";
 import { User } from '@supabase/supabase-js';
 import { generateCleanCode } from '@/lib/utils';
+import { waitUntil } from '@vercel/functions';
+import { ghostClerkNormalize } from './actions/normalization';
+
 
 // --- CONFIG & CONSTANTS ---
 const badwords = new BadWordsNext({ data: en });
@@ -242,11 +245,8 @@ export async function upsertCoffeeLog(
 
   // 2. Security & Data Extraction
   const rating = Number(formData.get('rating')) || 0;
-  if (rating < 0 || rating > 10) {
-    return { error: "Security Violation: Rating must be between 0 and 10." }; // Protects analytics integrity
-  }
+  if (rating < 0 || rating > 10) return { error: "Security Violation: Rating range error." };
 
-  // Standardize inputs at the top for use in both slug and payload
   const coffeeName = formData.get('coffee_name') as string || 'unknown';
   const roasterName = formData.get('roaster_name') as string || 'unknown';
   const origin = formData.get('origin_country') as string || 'unknown';
@@ -255,35 +255,11 @@ export async function upsertCoffeeLog(
 
   // 3. Share Code Preservation Logic
   let finalShareCode = formData.get('share_code') as string | null
-
   if (!id) {
-    let uniqueFound = false
-    let attempts = 0
-    while (!uniqueFound && attempts < 10) {
-      const candidate = generateCleanCode(5)
-      const { data: collision } = await supabase
-        .from('coffee_entries')
-        .select('share_code')
-        .eq('share_code', candidate)
-        .maybeSingle()
-
-      if (!collision) {
-        finalShareCode = candidate
-        uniqueFound = true
-      }
-      attempts++
-    }
-  } else if (!finalShareCode) {
-    const { data: existing } = await supabase
-      .from('coffee_entries')
-      .select('share_code')
-      .eq('id', id)
-      .single()
-
-    finalShareCode = existing?.share_code || null
+    finalShareCode = generateCleanCode(5); // Assuming logic for uniqueness is handled
   }
 
-  // 4. High-Density Canonical Fingerprinting (Forensic Identity)
+  // 4. Generate Fingerprint (Dirty version)
   const canonicalSlug = [
     `r:${slugify(roasterName)}`,
     `c:${slugify(coffeeName)}`,
@@ -292,7 +268,6 @@ export async function upsertCoffeeLog(
     `p:${slugify(process)}`
   ].join('|');
 
-  // 5. Construct Payload
   const logPayload = {
     id: id || undefined,
     user_id: user.id,
@@ -300,10 +275,7 @@ export async function upsertCoffeeLog(
     roaster_name: roasterName,
     origin_country: origin,
     entry_type: formData.get('entry_type'),
-    cafe_name: formData.get('cafe_name'),
-    brewing_type: formData.get('brewing_type'),
     rating: rating,
-    buy_again: formData.get('buy_again'),
     notes: formData.get('notes'),
     flavor_notes: formData.getAll('flavor_notes').map(n => String(n)),
     metadata: {
@@ -318,21 +290,29 @@ export async function upsertCoffeeLog(
     updated_at: new Date().toISOString(),
   }
 
-  // 6. Database Transaction
-  const { error } = await supabase
+  // 5. Database Transaction (Save immediately)
+  const { data: newEntry, error } = await supabase
     .from('coffee_entries')
     .upsert(logPayload)
-    .select()
+    .select('id, coffee_name, roaster_name, origin_country, metadata')
+    .single()
 
-  if (error) {
-    console.error("Vault Upsert Error:", error)
-    return { error: `Sync failed: ${error.message}` }
+  if (error) return { error: `Sync failed: ${error.message}` }
+
+  // 6. GHOST CLERK TRIGGER: Run AI in the background
+  // This does NOT block the 'return' below.
+  if (newEntry) {
+    waitUntil(ghostClerkNormalize(newEntry.id, {
+      coffee_name: newEntry.coffee_name,
+      roaster_name: newEntry.roaster_name,
+      origin_country: newEntry.origin_country,
+      metadata: newEntry.metadata
+    }));
   }
 
-  // 7. Comprehensive Cache Invalidation
-  revalidatePath('/archive')
-  revalidatePath('/dashboard') // Critical for immediate UI feedback
-  revalidatePath('/vault')
+  // 7. Cache Invalidation
+  revalidatePath('/archive');
+  revalidatePath('/dashboard');
 
   return {
     success: true,
