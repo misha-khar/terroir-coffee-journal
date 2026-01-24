@@ -66,10 +66,11 @@ async function ensureAdmin(user: User): Promise<void> {
   }
 }
 
-const slugify = (str: string) => 
+const slugify = (str: string) =>
   str.toLowerCase()
-     .trim()
-     .replace(/[^a-z0-9]/g, '-'); // Replaces special characters with hyphens
+    .trim()
+    .replace(/[^a-z0-9]/g, '-')
+    .replace(/-+/g, '-'); // Prevent double hyphens
 
 // --- AUTHENTICATION ACTIONS ---
 
@@ -77,7 +78,7 @@ export async function login(formData: FormData): Promise<never> {
   const supabase = await createClient();
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
-  
+
   // 1. CAPTURE THE DESTINATION: Extract 'next' from the hidden input in AuthForm
   const next = formData.get('next') as string || '/dashboard';
 
@@ -86,7 +87,7 @@ export async function login(formData: FormData): Promise<never> {
   if (error) redirect('/?error=Invalid credentials');
 
   revalidatePath('/', 'layout');
-  
+
   // 2. REDIRECT: Decode and send the user to the deep link
   // This will take them to /dashboard?import=ROX8N instead of just /dashboard
   redirect(decodeURIComponent(next));
@@ -97,7 +98,7 @@ export async function signup(formData: FormData): Promise<never> {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
   const confirmPassword = formData.get('confirm_password') as string;
-  
+
   // 1. Capture the 'next' destination
   const next = formData.get('next') as string || '/dashboard';
 
@@ -105,8 +106,8 @@ export async function signup(formData: FormData): Promise<never> {
     redirect(`/?error=${encodeURIComponent("Passwords do not match.")}`);
   }
 
-  const { error } = await supabase.auth.signUp({ 
-    email, 
+  const { error } = await supabase.auth.signUp({
+    email,
     password,
     options: {
       // Ensure Supabase includes the 'next' param in the email verification link
@@ -128,7 +129,7 @@ export async function signup(formData: FormData): Promise<never> {
 export async function signInWithGoogle(formData?: FormData): Promise<void> {
   const supabase = await createClient();
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
-  
+
   // FIX: Explicitly extract the string value. 
   // If formData is passed (from a button click), get 'next'. 
   // Otherwise, default to dashboard.
@@ -138,7 +139,7 @@ export async function signInWithGoogle(formData?: FormData): Promise<void> {
 
   const { data } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { 
+    options: {
       redirectTo,
       queryParams: {
         access_type: 'offline',
@@ -152,14 +153,14 @@ export async function signInWithGoogle(formData?: FormData): Promise<void> {
 
 export async function signOut(): Promise<never> {
   const supabase = await createClient(); //
-  
+
   // 1. Terminate the Supabase session
   await supabase.auth.signOut(); //
-  
+
   // 2. PURGE CACHE: This ensures the Dashboard and Archive 
   // don't show old data if a different user logs in immediately.
   revalidatePath('/', 'layout'); //
-  
+
   // 3. EXIT: Send the user back to the landing page
   redirect('/'); //
 }
@@ -198,11 +199,11 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
   // 3. Force UI Refresh
   revalidatePath('/settings')
-  
-  return { 
-    success: "Vault Synchronized.", 
-    newIsPublic: isPublic, 
-    newGlobalSearch: isGlobal 
+
+  return {
+    success: "Vault Synchronized.",
+    newIsPublic: isPublic,
+    newGlobalSearch: isGlobal
   }
 }
 
@@ -226,6 +227,8 @@ export async function deleteAccount(prevState: any) {
 }
 
 // --- JOURNAL (COFFEE LOG) ACTIONS ---
+// app/actions.ts
+
 export async function upsertCoffeeLog(
   id: string | null, 
   prevState: any, 
@@ -237,17 +240,26 @@ export async function upsertCoffeeLog(
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Authentication Required. Session may have expired." }
 
-  // 2. Share Code Preservation Logic
-  // We check the formData first, then the database, to ensure the code never turns null.
+  // 2. Security & Data Extraction
+  const rating = Number(formData.get('rating')) || 0;
+  if (rating < 0 || rating > 10) {
+    return { error: "Security Violation: Rating must be between 0 and 10." }; // Protects analytics integrity
+  }
+
+  // Standardize inputs at the top for use in both slug and payload
+  const coffeeName = formData.get('coffee_name') as string || 'unknown';
+  const roasterName = formData.get('roaster_name') as string || 'unknown';
+  const origin = formData.get('origin_country') as string || 'unknown';
+  const variety = formData.get('variety') as string || 'na';
+  const process = formData.get('process') as string || 'na';
+
+  // 3. Share Code Preservation Logic
   let finalShareCode = formData.get('share_code') as string | null
 
   if (!id) {
-    // NEW ENTRY: Generate a fresh 5-digit code with collision protection
     let uniqueFound = false
     let attempts = 0
-    const maxAttempts = 10
-
-    while (!uniqueFound && attempts < maxAttempts) {
+    while (!uniqueFound && attempts < 10) {
       const candidate = generateCleanCode(5)
       const { data: collision } = await supabase
         .from('coffee_entries')
@@ -262,7 +274,6 @@ export async function upsertCoffeeLog(
       attempts++
     }
   } else if (!finalShareCode) {
-    // UPDATE: If the form didn't send a code, fetch the existing one from the DB
     const { data: existing } = await supabase
       .from('coffee_entries')
       .select('share_code')
@@ -272,46 +283,42 @@ export async function upsertCoffeeLog(
     finalShareCode = existing?.share_code || null
   }
 
-  // 3. Metadata & Array Sanitization
-  const metadata = {
-    process: formData.get('process'),
-    variety: formData.get('variety'),
-    elevation: formData.get('elevation'),
-    caffeine: formData.get('caffeine') || '4',
-  }
+  // 4. High-Density Canonical Fingerprinting (Forensic Identity)
+  const canonicalSlug = [
+    `r:${slugify(roasterName)}`,
+    `c:${slugify(coffeeName)}`,
+    `o:${slugify(origin)}`,
+    `v:${slugify(variety)}`,
+    `p:${slugify(process)}`
+  ].join('|');
 
-  // Handle multiple flavor_notes hidden inputs or a single string
-  const flavorNotes = formData.getAll('flavor_notes').map(n => String(n))
-  
-  const coffeeName = formData.get('coffee_name') as string || '';
-  const roasterName = formData.get('roaster_name') as string || '';
-  const origin = formData.get('origin_country') as string || '';
-
-  // 2. Generate the canonical fingerprint
-  const canonicalSlug = `${slugify(roasterName)}--${slugify(coffeeName)}--${slugify(origin)}`;
-
-  // 4. Construct Payload
+  // 5. Construct Payload
   const logPayload = {
-    id: id || undefined, // UUID handled by DB if undefined
+    id: id || undefined,
     user_id: user.id,
-    coffee_name: formData.get('coffee_name'),
-    roaster_name: formData.get('roaster_name'),
-    origin_country: formData.get('origin_country'),
+    coffee_name: coffeeName,
+    roaster_name: roasterName,
+    origin_country: origin,
     entry_type: formData.get('entry_type'),
     cafe_name: formData.get('cafe_name'),
     brewing_type: formData.get('brewing_type'),
-    rating: Number(formData.get('rating')) || 0,
+    rating: rating,
     buy_again: formData.get('buy_again'),
     notes: formData.get('notes'),
-    flavor_notes: flavorNotes,
-    metadata: metadata,
-    share_code: finalShareCode, // Explicitly passed to prevent null-overwrite
+    flavor_notes: formData.getAll('flavor_notes').map(n => String(n)),
+    metadata: {
+      process: process !== 'na' ? process : null,
+      variety: variety !== 'na' ? variety : null,
+      elevation: formData.get('elevation'),
+      caffeine: formData.get('caffeine') || '4',
+    },
+    share_code: finalShareCode,
+    canonical_slug: canonicalSlug,
     logged_at: formData.get('logged_at') || new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    canonical_slug: canonicalSlug,
   }
 
-  // 5. Database Transaction
+  // 6. Database Transaction
   const { error } = await supabase
     .from('coffee_entries')
     .upsert(logPayload)
@@ -322,8 +329,9 @@ export async function upsertCoffeeLog(
     return { error: `Sync failed: ${error.message}` }
   }
 
-  // 6. Cache Invalidation
+  // 7. Comprehensive Cache Invalidation
   revalidatePath('/archive')
+  revalidatePath('/dashboard') // Critical for immediate UI feedback
   revalidatePath('/vault')
   
   return { 
