@@ -665,3 +665,28 @@ export async function deleteRoaster(roasterId: string): Promise<ActionResponse> 
     return { error: err instanceof Error ? err.message : "An unexpected error occurred" };
   }
 }
+
+export async function getGlobalCatalog(search?: string, sortBy: 'total_logs' | 'avg_rating' = 'total_logs') {
+  const supabase = await createClient(); //
+  const user = await getAuthUser(); //
+  await ensureAdmin(user); //
+
+  let query = supabase
+    .from('global_coffee_catalog')
+    .select('*');
+
+  // Basic search filtering across roaster and coffee name
+  if (search) {
+    query = query.or(`roaster.ilike.%${search}%,coffee_name.ilike.%${search}%`);
+  }
+
+  const { data, error } = await query
+    .order(sortBy, { ascending: false })
+    .limit(50);
+
+  if (error) {
+    console.error("Catalog Fetch Error:", error); //
+    return [];
+  }
+  return data;
+}
