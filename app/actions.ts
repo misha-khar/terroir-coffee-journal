@@ -8,6 +8,7 @@ import en from 'bad-words-next/lib/en';
 import { google } from "@ai-sdk/google";
 import { generateText, tool } from "ai";
 import { User } from '@supabase/supabase-js';
+import { generateCleanCode } from '@/lib/utils';
 
 // --- CONFIG & CONSTANTS ---
 const badwords = new BadWordsNext({ data: en });
@@ -126,105 +127,164 @@ export async function signOut(): Promise<never> {
 
 // --- ACCOUNT & PROFILE ACTIONS ---
 
-export async function updateProfile(_prevState: ActionResponse | null, formData: FormData): Promise<ActionResponse> {
-  try {
-    const supabase = await createClient();
-    const screenName = formData.get('screen_name') as string;
-    const experienceLevel = formData.get('experience_level') as string;
-    const globalRoasterSearch = formData.get('global_roaster_search') === 'on';
-    const theme = formData.get('theme') as string; // Ensure this is captured
+export async function updateProfile(prevState: any, formData: FormData) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: "Identity Verification Failed." }
 
-    const { error } = await supabase.auth.updateUser({
-      data: {
-        screen_name: screenName,
-        experience_level: experienceLevel,
-        global_roaster_search: globalRoasterSearch,
-        theme: theme // Save to DB metadata
-      }
-    });
+  // 1. Extract values exactly as named in the form
+  const isPublic = formData.get('is_public_archive') === 'true'
+  const isGlobal = formData.get('global_roaster_search') === 'true'
+  const screenName = formData.get('screen_name') as string
+  const expLevel = formData.get('experience_level') as string
+  const theme = formData.get('theme') as string
 
-    if (error) throw error;
+  // 2. Perform the Update
+  const { error } = await supabase
+    .from('profiles')
+    .update({
+      screen_name: screenName,
+      experience_level: expLevel,
+      theme: theme,
+      global_roaster_search: isGlobal,
+      is_public_archive: isPublic,
+      updated_at: new Date().toISOString()
+    })
+    .eq('id', user.id)
 
-    revalidatePath('/', 'layout'); // Forces Layout to re-read the theme
-    return {
-      success: "Archive profile synchronized.",
-      newGlobalSearch: globalRoasterSearch
-    };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "An unexpected error occurred" };
+  if (error) {
+    console.error("Supabase Error:", error)
+    return { error: `Vault Sync Error: ${error.message}` }
+  }
+
+  // 3. Force UI Refresh
+  revalidatePath('/settings')
+  
+  return { 
+    success: "Vault Synchronized.", 
+    newIsPublic: isPublic, 
+    newGlobalSearch: isGlobal 
   }
 }
 
 
-export async function deleteUserAccount(): Promise<never> {
+export async function deleteAccount(prevState: any) {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) return { error: "Identity Verification Failed." };
+
+  // Call the RPC we created earlier
   const { error } = await supabase.rpc('delete_user_account');
 
   if (error) {
-    console.error("Error deleting account:", error.message);
-    redirect("/settings?error=Failed to delete account");
+    console.error("Purge Error:", error);
+    return { error: "The Vault could not be purged: " + error.message };
   }
 
-  await supabase.auth.signOut();
-  revalidatePath("/", "layout");
-  redirect("/");
+  // Redirecting on success
+  redirect('/login');
 }
 
 // --- JOURNAL (COFFEE LOG) ACTIONS ---
+export async function upsertCoffeeLog(
+  id: string | null, 
+  prevState: any, 
+  formData: FormData
+) {
+  const supabase = await createClient()
+  
+  // 1. Identity Verification
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: "Authentication Required. Session may have expired." }
 
-export async function upsertCoffeeLog(id: string | null, _prevState: ActionResponse | null, formData: FormData): Promise<ActionResponse> {
-  try {
-    const supabase = await createClient();
-    const user = await getAuthUser();
-    const roasterName = formData.get('roaster_name') as string;
+  // 2. Share Code Preservation Logic
+  // We check the formData first, then the database, to ensure the code never turns null.
+  let finalShareCode = formData.get('share_code') as string | null
 
-    if (roasterName) {
-      const { data: isCloseMatch } = await supabase.rpc('check_roaster_similarity', {
-        input_name: roasterName,
-        threshold: 0.6
-      });
+  if (!id) {
+    // NEW ENTRY: Generate a fresh 5-digit code with collision protection
+    let uniqueFound = false
+    let attempts = 0
+    const maxAttempts = 10
 
-      if (!isCloseMatch) {
-        await supabase.from('roasters').insert({ name: roasterName });
+    while (!uniqueFound && attempts < maxAttempts) {
+      const candidate = generateCleanCode(5)
+      const { data: collision } = await supabase
+        .from('coffee_entries')
+        .select('share_code')
+        .eq('share_code', candidate)
+        .maybeSingle()
+      
+      if (!collision) {
+        finalShareCode = candidate
+        uniqueFound = true
       }
+      attempts++
     }
+  } else if (!finalShareCode) {
+    // UPDATE: If the form didn't send a code, fetch the existing one from the DB
+    const { data: existing } = await supabase
+      .from('coffee_entries')
+      .select('share_code')
+      .eq('id', id)
+      .single()
+    
+    finalShareCode = existing?.share_code || null
+  }
 
-    const payload: CoffeeLogPayload = {
-      user_id: user.id,
-      coffee_name: (formData.get('coffee_name') as string) || null,
-      roaster_name: roasterName,
-      origin_country: formData.get('origin_country') as string,
-      entry_type: formData.get('entry_type') as string,
-      cafe_name: (formData.get('cafe_name') as string) || null,
-      brewing_type: (formData.get('brewing_type') as string) || null,
-      logged_at: (formData.get('logged_at') as string) || new Date().toISOString().split('T')[0],
-      buy_again: (formData.get('buy_again') as string) || null,
-      rating: parseFloat(formData.get('rating') as string),
-      flavor_notes: formData.getAll('flavor_notes') as string[],
-      notes: (formData.get('notes') as string) || '',
-      metadata: {
-        variety: (formData.get('variety') as string) || null,
-        elevation: (formData.get('elevation') as string) || null,
-        process: (formData.get('process') as string) || null,
-        caffeine: (formData.get('caffeine') as string) || '4',
-      }
-    };
+  // 3. Metadata & Array Sanitization
+  const metadata = {
+    process: formData.get('process'),
+    variety: formData.get('variety'),
+    elevation: formData.get('elevation'),
+    caffeine: formData.get('caffeine') || '4',
+  }
 
-    const query = id
-      ? supabase.from('coffee_entries').update(payload).eq('id', id).eq('user_id', user.id)
-      : supabase.from('coffee_entries').insert(payload);
+  // Handle multiple flavor_notes hidden inputs or a single string
+  const flavorNotes = formData.getAll('flavor_notes').map(n => String(n))
 
-    const { error } = await query;
-    if (error) throw error;
+  // 4. Construct Payload
+  const logPayload = {
+    id: id || undefined, // UUID handled by DB if undefined
+    user_id: user.id,
+    coffee_name: formData.get('coffee_name'),
+    roaster_name: formData.get('roaster_name'),
+    origin_country: formData.get('origin_country'),
+    entry_type: formData.get('entry_type'),
+    cafe_name: formData.get('cafe_name'),
+    brewing_type: formData.get('brewing_type'),
+    rating: Number(formData.get('rating')) || 0,
+    buy_again: formData.get('buy_again'),
+    notes: formData.get('notes'),
+    flavor_notes: flavorNotes,
+    metadata: metadata,
+    share_code: finalShareCode, // Explicitly passed to prevent null-overwrite
+    logged_at: formData.get('logged_at') || new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  }
 
-    revalidatePath('/dashboard');
-    if (!id) redirect('/dashboard');
-    return { success: true };
-  } catch (err) {
-    if (err instanceof Error && err.message === 'NEXT_REDIRECT') throw err;
-    return { error: err instanceof Error ? err.message : "An unexpected error occurred" };
+  // 5. Database Transaction
+  const { error } = await supabase
+    .from('coffee_entries')
+    .upsert(logPayload)
+    .select()
+
+  if (error) {
+    console.error("Vault Upsert Error:", error)
+    return { error: `Sync failed: ${error.message}` }
+  }
+
+  // 6. Cache Invalidation
+  revalidatePath('/archive')
+  revalidatePath('/vault')
+  
+  return { 
+    success: true,
+    newShareCode: finalShareCode 
   }
 }
+
 
 export async function deleteCoffeeLog(id: string): Promise<void> {
   const supabase = await createClient();
@@ -232,6 +292,56 @@ export async function deleteCoffeeLog(id: string): Promise<void> {
   const { error } = await supabase.from('coffee_entries').delete().eq('id', id).eq('user_id', user.id);
   if (error) throw new Error(error.message);
   revalidatePath('/dashboard');
+}
+
+export async function fetchCoffeeByCode(code: string) {
+  const supabase = await createClient();
+
+  // Clean the input
+  const sanitizedCode = code.trim().toUpperCase();
+
+  // Join profiles to check the 'is_public_archive' flag of the owner
+  const { data, error } = await supabase
+    .from('coffee_entries')
+    .select(`
+      coffee_name, 
+      roaster_name, 
+      origin_country, 
+      flavor_notes,
+      metadata,
+      profiles!inner (
+        is_public_archive
+      )
+    `)
+    .eq('share_code', sanitizedCode)
+    .maybeSingle();
+
+  if (error) return { error: "System error during archive lookup." };
+  if (!data) return { error: "Vault code not found." };
+
+  // THE PRIVACY GATE: Check the flag on the original user's profile
+  const profile = Array.isArray(data.profiles) ? data.profiles[0] : data.profiles;
+
+  if (!profile?.is_public_archive) {
+    return {
+      error: "Sovereignty Conflict: This archive has been set to private by the owner."
+    };
+  }
+
+  // Return only the objective "Bag Data"
+  return {
+    success: true,
+    data: {
+      coffee_name: data.coffee_name,
+      roaster_name: data.roaster_name,
+      origin_country: data.origin_country,
+      process: data.metadata?.process,
+      variety: data.metadata?.variety,
+      elevation: data.metadata?.elevation,
+      caffeine: data.metadata?.caffeine,
+      flavor_notes: data.flavor_notes,
+    }
+  };
 }
 
 // --- AI & ANALYSIS ACTIONS ---
@@ -302,15 +412,15 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
     // 5. Upsert the result into the database, overwriting the previous entry
     const generatedAt = new Date().toISOString();
 
-const { error: upsertError } = await supabase
-  .from('ai_insights')
-  .upsert({
-    user_id: user.id, // This is now the Primary Key
-    content: text,
-    generated_at: new Date().toISOString(),
-    experience_level: experienceLevel,
-    request_type: requestType 
-  });
+    const { error: upsertError } = await supabase
+      .from('ai_insights')
+      .upsert({
+        user_id: user.id, // This is now the Primary Key
+        content: text,
+        generated_at: new Date().toISOString(),
+        experience_level: experienceLevel,
+        request_type: requestType
+      });
 
     if (upsertError) throw upsertError;
 

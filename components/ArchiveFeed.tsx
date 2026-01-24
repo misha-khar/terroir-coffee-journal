@@ -24,6 +24,7 @@ export interface CoffeeLog {
   rating: number;
   flavor_notes: string[];
   notes: string;
+  share_code?: string; 
   metadata: {
     variety: string | null;
     elevation: string | null;
@@ -34,11 +35,23 @@ export interface CoffeeLog {
 
 type DetailLevel = 'low' | 'medium' | 'high'
 
-export default function ArchiveFeed({ initialLogs: rawLogs = [], experienceLevel }: { initialLogs: any[], experienceLevel: string }) {
+// Updated Interface to include isPublic
+interface ArchiveFeedProps {
+  initialLogs: any[]
+  experienceLevel: string
+  isPublic: boolean // <--- The Sovereignty Flag
+}
+
+export default function ArchiveFeed({ 
+  initialLogs: rawLogs = [], 
+  experienceLevel,
+  isPublic // Receive the prop here
+}: ArchiveFeedProps) {
   const [viewingLog, setViewingLog] = useState<CoffeeLog | null>(null)
   const [editingLog, setEditingLog] = useState<CoffeeLog | null>(null)
   const [filters, setFilters] = useState<FilterCriteria | null>(null)
 
+  // 1. Data Sanitization and Memoization
   const initialLogs = useMemo<CoffeeLog[]>(() => {
     return rawLogs.map(log => ({
       ...log,
@@ -53,6 +66,7 @@ export default function ArchiveFeed({ initialLogs: rawLogs = [], experienceLevel
     }))
   }, [rawLogs])
 
+  // 2. Default Density based on Proficiency
   const getDefaultDetail = (): DetailLevel => {
     if (experienceLevel === 'Barista') return 'high'
     if (experienceLevel === 'Home Pro') return 'medium'
@@ -61,22 +75,21 @@ export default function ArchiveFeed({ initialLogs: rawLogs = [], experienceLevel
 
   const [detailLevel, setDetailLevel] = useState<DetailLevel>(getDefaultDetail())
 
+  // 3. Filter Option Generation
   const filterOptions = useMemo(() => ({
     roasters: Array.from(new Set(initialLogs.map(l => l.roaster_name))).sort(),
     processes: Array.from(new Set(initialLogs.map(l => l.metadata?.process).filter(Boolean) as string[])).sort(),
     countries: Array.from(new Set(initialLogs.map(l => l.origin_country))).sort(),
   }), [initialLogs])
 
+  // 4. Filtering Logic
   const filteredLogs = useMemo(() => {
     if (!filters) return initialLogs
 
     return initialLogs.filter(log => {
       const matchesSearch = !filters.searchTerm || 
-        fuzzyMatch(filters.searchTerm, log.coffee_name || '') || 
-        fuzzyMatch(filters.searchTerm, log.roaster_name) ||
-        fuzzyMatch(filters.searchTerm, log.origin_country) ||
-        fuzzyMatch(filters.searchTerm, log.cafe_name || '') ||
-        fuzzyMatch(filters.searchTerm, log.notes)
+        [log.coffee_name, log.roaster_name, log.origin_country, log.cafe_name, log.notes]
+          .some(field => fuzzyMatch(filters.searchTerm, field || ''))
 
       const flavorTerms = filters.flavorSearch.split(',').map(t => t.trim()).filter(Boolean)
       const matchesFlavors = flavorTerms.length === 0 || 
@@ -98,14 +111,14 @@ export default function ArchiveFeed({ initialLogs: rawLogs = [], experienceLevel
     <div className="space-y-10 transition-colors duration-300">
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
         <div className="space-y-2">
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60">Archive Vault</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60 italic">Archive Vault</p>
           <h1 className="text-5xl md:text-7xl font-black italic uppercase tracking-tighter leading-none text-foreground">
             The<br />Shelf
           </h1>
         </div>
 
         <div className="flex flex-col gap-3">
-          <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 ml-1">View Density</p>
+          <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 ml-1 italic">View Density</p>
           <div className="flex items-center gap-1 p-1 bg-muted rounded-2xl w-fit border border-border">
             {(['low', 'medium', 'high'] as DetailLevel[]).map((level) => (
               <button
@@ -129,76 +142,95 @@ export default function ArchiveFeed({ initialLogs: rawLogs = [], experienceLevel
         activeMatchCount={filteredLogs.length}
       />
 
-      <div className={`grid gap-4 ${detailLevel === 'high' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
-        {filteredLogs.map((log) => (
-          <div
-            key={log.id}
-            onClick={() => setViewingLog(log)}
-            className={`group flex flex-col bg-card border border-border rounded-[2.5rem] hover:shadow-xl hover:border-primary/20 active:scale-[0.99] transition-all duration-500 cursor-pointer overflow-hidden ${detailLevel === 'low' ? 'p-6 py-4' : 'p-8 md:p-10'}`}
-          >
-            <div className="flex items-start justify-between w-full">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3 mb-1">
-                  <h3 className={`${detailLevel === 'low' ? 'text-lg' : 'text-2xl md:text-3xl'} font-black italic uppercase tracking-tighter text-foreground leading-[0.9] break-words`}>
-                    {log.coffee_name || log.roaster_name}
-                  </h3>
-                  {log.buy_again === 'Yes' && <Heart size={detailLevel === 'low' ? 12 : 14} className="fill-red-500 text-red-500 shrink-0 animate-pulse" />}
-                </div>
-                
-                {detailLevel !== 'low' && (
-                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-3 italic">
-                     By {log.roaster_name}
-                   </p>
-                )}
+      {/* Zero State Guard */}
+      {filteredLogs.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 border border-dashed border-border rounded-[2.5rem] bg-muted/5 animate-in fade-in duration-500">
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/40 italic">
+            Zero logs found in the Vault
+          </p>
+        </div>
+      ) : (
+        <div className={`grid gap-4 ${detailLevel === 'high' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
+          {filteredLogs.map((log) => (
+            <div
+              key={log.id}
+              onClick={() => setViewingLog(log)}
+              className={`group flex flex-col bg-card border border-border rounded-[2.5rem] hover:shadow-xl hover:border-primary/20 active:scale-[0.99] transition-all duration-500 cursor-pointer overflow-hidden ${detailLevel === 'low' ? 'p-6 py-4' : 'p-8 md:p-10'}`}
+            >
+              <div className="flex items-start justify-between w-full">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-3 mb-1">
+                    <h3 className={`${detailLevel === 'low' ? 'text-lg' : 'text-2xl md:text-3xl'} font-black italic uppercase tracking-tighter text-foreground leading-[0.9] break-words`}>
+                      {log.coffee_name || log.roaster_name}
+                    </h3>
+                    {log.buy_again === 'Yes' && <Heart size={detailLevel === 'low' ? 12 : 14} className="fill-red-500 text-red-500 shrink-0 animate-pulse" />}
+                  </div>
+                  
+                  {detailLevel !== 'low' && (
+                     <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-3 italic">
+                       By {log.roaster_name}
+                     </p>
+                  )}
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest italic">
-                  <span className="flex items-center gap-1"><Globe size={10} /> {log.origin_country}</span>
-                  {log.cafe_name && <span className="flex items-center gap-1 text-orange-500/80"><MapPin size={10} /> {log.cafe_name}</span>}
-                  {detailLevel === 'high' && log.metadata?.process && (
-                     <span className="flex items-center gap-1"><FilterIcon size={10} /> {log.metadata.process}</span>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest italic">
+                    <span className="flex items-center gap-1"><Globe size={10} /> {log.origin_country}</span>
+                    {log.cafe_name && <span className="flex items-center gap-1 text-orange-500/80"><MapPin size={10} /> {log.cafe_name}</span>}
+                    {detailLevel === 'high' && log.metadata?.process && (
+                       <span className="flex items-center gap-1"><FilterIcon size={10} /> {log.metadata.process}</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-6 shrink-0 ml-4">
+                  <div className="flex items-baseline gap-1">
+                    <span className={`${detailLevel === 'low' ? 'text-2xl' : 'text-4xl'} font-black italic tracking-tighter text-foreground`}>
+                      {Math.floor(log.rating)}
+                    </span>
+                    <span className={`${detailLevel === 'low' ? 'text-sm' : 'text-lg'} font-bold text-muted-foreground/30`}>
+                      {log.rating % 1 === 0 ? '.0' : '.5'}
+                    </span>
+                  </div>
+                  {detailLevel !== 'low' && (
+                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground/50 group-hover:bg-primary group-hover:text-primary-foreground transition-all shadow-sm">
+                      <ChevronRight size={18} />
+                    </div>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center gap-6 shrink-0 ml-4">
-                <div className="flex items-baseline gap-1">
-                  <span className={`${detailLevel === 'low' ? 'text-2xl' : 'text-4xl'} font-black italic tracking-tighter text-foreground`}>
-                    {Math.floor(log.rating)}
-                  </span>
-                  <span className={`${detailLevel === 'low' ? 'text-sm' : 'text-lg'} font-bold text-muted-foreground/30`}>
-                    {log.rating % 1 === 0 ? '.0' : '.5'}
-                  </span>
-                </div>
-                {detailLevel !== 'low' && (
-                  <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground/50 group-hover:bg-primary group-hover:text-primary-foreground transition-all shadow-sm">
-                    <ChevronRight size={18} />
+              {detailLevel === 'high' && log.flavor_notes.length > 0 && (
+                <div className="mt-6 pt-6 border-t border-border">
+                  <div className="flex flex-wrap gap-2">
+                    {log.flavor_notes.slice(0, 4).map((note, i) => (
+                      <span key={i} className="px-2 py-1 bg-muted rounded-lg text-[8px] font-black uppercase tracking-widest text-muted-foreground">
+                        {note}
+                      </span>
+                    ))}
+                    {log.flavor_notes.length > 4 && <span className="text-[8px] font-bold text-muted-foreground/30 self-center">+{log.flavor_notes.length - 4} MORE</span>}
                   </div>
-                )}
-              </div>
-            </div>
-
-            {detailLevel === 'high' && log.flavor_notes.length > 0 && (
-              <div className="mt-6 pt-6 border-t border-border">
-                <div className="flex flex-wrap gap-2">
-                  {log.flavor_notes.slice(0, 4).map((note, i) => (
-                    <span key={i} className="px-2 py-1 bg-muted rounded-lg text-[8px] font-black uppercase tracking-widest text-muted-foreground">
-                      {note}
-                    </span>
-                  ))}
-                  {log.flavor_notes.length > 4 && <span className="text-[8px] font-bold text-muted-foreground/30 self-center">+{log.flavor_notes.length - 4} MORE</span>}
                 </div>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
-      {viewingLog && <CoffeeViewCard log={viewingLog} experienceLevel={experienceLevel} onClose={() => setViewingLog(null)} onEdit={() => { setEditingLog(viewingLog); setViewingLog(null); }} />}
+      {/* --- Modals --- */}
+      {viewingLog && (
+        <CoffeeViewCard 
+          key={`view-${viewingLog.id}`}
+          log={viewingLog} 
+          experienceLevel={experienceLevel} 
+          isPublic={isPublic} // <--- Passing the actual sovereignty flag
+          onClose={() => setViewingLog(null)} 
+          onEdit={() => { setViewingLog(null); setEditingLog(viewingLog); }} 
+        />
+      )}
       
       {editingLog && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/40 backdrop-blur-md p-4 animate-in fade-in duration-300">
           <LogEntryForm 
-             key={editingLog.id}
+             key={`edit-${editingLog.id}`}
              initialData={editingLog} 
              experienceLevel={experienceLevel} 
              onClose={() => setEditingLog(null)} 

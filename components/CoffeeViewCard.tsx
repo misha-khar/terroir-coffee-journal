@@ -1,55 +1,120 @@
 'use client'
 
-import { CoffeeLog } from '@/app/(journal)/dashboard/page'
-import { X, PencilLine, Globe, MapPin, Heart, Calendar, Tag, MessageSquare, Beaker, Mountain, Zap, ChevronRight } from 'lucide-react'
+import { useState } from 'react'
+import { 
+  X, PencilLine, Globe, MapPin, Heart, Calendar, 
+  Tag, MessageSquare, Beaker, Mountain, Zap, Copy, Check 
+} from 'lucide-react'
 
 const CAFFEINE_LABELS = ['Decaf', '25% Caf', 'Half Caf', '75% Caf', 'Full Caf']
 
-export default function CoffeeViewCard({ log, experienceLevel, onClose, onEdit }: any) {
+interface CoffeeViewCardProps {
+  log: any;
+  experienceLevel: string;
+  isPublic: boolean;
+  onClose: () => void;
+  onEdit: () => void;
+}
+
+export default function CoffeeViewCard({ 
+  log, 
+  experienceLevel, 
+  isPublic, 
+  onClose, 
+  onEdit 
+}: CoffeeViewCardProps) {
   const isExpert = ['Home Pro', 'Barista', 'Advanced'].includes(experienceLevel)
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = async () => {
+    if (!log.share_code) return
+    try {
+      await navigator.clipboard.writeText(log.share_code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch (err) {
+      console.error('Vault Access Error: Clipboard command failed.')
+    }
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/80 backdrop-blur-md p-4 animate-in fade-in duration-300">
       <div className="relative w-full max-w-xl rounded-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[85dvh] flex flex-col font-sans overflow-hidden">
         
+        {/* High-Visibility Header */}
         <header className="flex justify-between items-center p-8 border-b border-border/50 bg-card shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center text-primary-foreground italic font-black text-xs">TR</div>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/40 italic">Discovery Record</span>
+          <div className="flex items-center gap-5">
+            <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center text-primary-foreground italic font-black text-xs shadow-lg">
+              TR
+            </div>
+            
+            {/* ENHANCED SHARE CODE UI */}
+            {isPublic && log.share_code && (
+              <div className="relative">
+                <button 
+                  onClick={handleCopy}
+                  className={`flex flex-col items-start px-6 py-2.5 rounded-2xl border transition-all duration-300 ${
+                    copied 
+                    ? 'bg-primary border-primary text-primary-foreground scale-105 shadow-xl' 
+                    : 'bg-muted/50 border-border text-foreground hover:border-primary/50 hover:bg-muted/80'
+                  }`}
+                >
+                  <span className={`text-[7px] font-black uppercase tracking-[0.4em] mb-1 italic ${copied ? 'opacity-70' : 'text-muted-foreground/40'}`}>
+                    {copied ? 'Copied to Clipboard' : 'Vault Identity Code'}
+                  </span>
+                  <div className="flex items-center gap-4">
+                    <span className="text-xl font-mono font-black tracking-[0.25em]">
+                      {log.share_code}
+                    </span>
+                    {copied ? (
+                      <Check size={14} strokeWidth={4} />
+                    ) : (
+                      <Copy size={14} className="opacity-20 group-hover:opacity-100 transition-opacity" />
+                    )}
+                  </div>
+                </button>
+              </div>
+            )}
           </div>
+
           <button 
             onClick={onClose} 
-            className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 hover:text-foreground transition-colors"
+            className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 hover:text-foreground hover:bg-muted/80 transition-all"
           >
             <X size={24} />
           </button>
         </header>
 
+        {/* Content Scroll Area */}
         <div className="flex-1 overflow-y-auto no-scrollbar p-8 space-y-12">
+          {/* Main Identity */}
           <section className="space-y-4">
             <div className="flex justify-between items-start gap-4">
               <h2 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter leading-none text-foreground break-words">
                 {log.coffee_name || log.roaster_name}
               </h2>
-              {log.buy_again === 'Yes' && <Heart size={24} className="fill-primary text-primary shrink-0 mt-2" />}
+              {log.buy_again === 'Yes' && (
+                <div className="h-12 w-12 bg-primary/10 rounded-2xl flex items-center justify-center shrink-0 mt-1 animate-pulse">
+                  <Heart size={24} className="fill-primary text-primary" />
+                </div>
+              )}
             </div>
-            {log.coffee_name && (
-              <p className="text-sm font-black uppercase tracking-[0.2em] text-muted-foreground/60 italic">
-                By {log.roaster_name}
-              </p>
-            )}
+            <p className="text-sm font-black uppercase tracking-[0.2em] text-muted-foreground/60 italic">
+              Processed by {log.roaster_name}
+            </p>
           </section>
 
+          {/* Core Specs */}
           <section className="grid grid-cols-2 gap-8">
             <div className="space-y-1">
-              <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 flex items-center gap-2">
-                <Globe size={10} /> Origin
+              <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 flex items-center gap-2 italic">
+                <Globe size={10} /> Origin Country
               </span>
               <p className="text-sm font-bold text-foreground uppercase italic">{log.origin_country}</p>
             </div>
             <div className="space-y-1">
-              <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 flex items-center gap-2">
-                <Calendar size={10} /> Date
+              <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 flex items-center gap-2 italic">
+                <Calendar size={10} /> Log Date
               </span>
               <p className="text-sm font-bold text-foreground uppercase italic">
                 {new Date(log.logged_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
@@ -57,22 +122,23 @@ export default function CoffeeViewCard({ log, experienceLevel, onClose, onEdit }
             </div>
             {log.cafe_name && (
               <div className="space-y-1">
-                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 flex items-center gap-2">
-                  <MapPin size={10} /> Cafe
+                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 flex items-center gap-2 italic">
+                  <MapPin size={10} /> Cafe Location
                 </span>
                 <p className="text-sm font-bold text-foreground uppercase italic">{log.cafe_name}</p>
               </div>
             )}
           </section>
 
+          {/* Flavor Notes */}
           {log.flavor_notes.length > 0 && (
             <section className="space-y-4">
               <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 flex items-center gap-2 italic">
-                <Tag size={12} /> Sensory Palette
+                <Tag size={12} /> Sensory Profile
               </span>
               <div className="flex flex-wrap gap-2">
                 {log.flavor_notes.map((note: string) => (
-                  <span key={note} className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-[10px] font-black uppercase tracking-widest">
+                  <span key={note} className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-[10px] font-black uppercase tracking-widest shadow-md">
                     {note}
                   </span>
                 ))}
@@ -80,33 +146,34 @@ export default function CoffeeViewCard({ log, experienceLevel, onClose, onEdit }
             </section>
           )}
 
+          {/* Expert Technical Details */}
           {isExpert && (log.metadata?.process || log.metadata?.variety || log.metadata?.elevation || log.metadata?.caffeine) && (
             <section className="p-8 bg-muted/30 rounded-[2.5rem] border border-border space-y-6">
                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 flex items-center gap-2 italic">
                 <Beaker size={12} /> Technical Context
                </span>
-               <div className="grid grid-cols-2 gap-6">
-                 {log.metadata.process && (
+               <div className="grid grid-cols-2 gap-x-6 gap-y-8">
+                 {log.metadata?.process && (
                    <div className="space-y-1">
-                     <span className="text-[8px] font-black text-muted-foreground/60 uppercase tracking-widest">Process</span>
+                     <span className="text-[8px] font-black text-muted-foreground/60 uppercase tracking-widest">Method</span>
                      <p className="text-[10px] font-bold text-foreground uppercase">{log.metadata.process}</p>
                    </div>
                  )}
-                 {log.metadata.variety && (
+                 {log.metadata?.variety && (
                    <div className="space-y-1">
                      <span className="text-[8px] font-black text-muted-foreground/60 uppercase tracking-widest">Variety</span>
                      <p className="text-[10px] font-bold text-foreground uppercase">{log.metadata.variety}</p>
                    </div>
                  )}
-                 {log.metadata.elevation && (
+                 {log.metadata?.elevation && (
                    <div className="space-y-1">
-                     <span className="text-[8px] font-black text-muted-foreground/60 uppercase tracking-widest">Elevation</span>
+                     <span className="text-[8px] font-black text-muted-foreground/60 uppercase tracking-widest">Altitude</span>
                      <p className="text-[10px] font-bold text-foreground uppercase">{log.metadata.elevation} MASL</p>
                    </div>
                  )}
-                 {log.metadata.caffeine && (
+                 {log.metadata?.caffeine && (
                    <div className="space-y-1">
-                     <span className="text-[8px] font-black text-muted-foreground/60 uppercase tracking-widest">Caffeine</span>
+                     <span className="text-[8px] font-black text-muted-foreground/60 uppercase tracking-widest">Potency</span>
                      <p className="text-[10px] font-bold text-foreground uppercase">{CAFFEINE_LABELS[parseInt(log.metadata.caffeine)]}</p>
                    </div>
                  )}
@@ -114,40 +181,42 @@ export default function CoffeeViewCard({ log, experienceLevel, onClose, onEdit }
             </section>
           )}
 
+          {/* Notes Section */}
           {log.notes && (
             <section className="space-y-4">
               <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 flex items-center gap-2 italic">
-                <MessageSquare size={12} /> Journal Entry
+                <MessageSquare size={12} /> Sensory Journal
               </span>
-              <p className="text-base font-medium text-muted-foreground leading-relaxed italic border-l-2 border-border pl-4">
-                {log.notes}
+              <p className="text-base font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-6 py-1">
+                &ldquo;{log.notes}&rdquo;
               </p>
             </section>
           )}
         </div>
 
-        {/* Footer: Adapts to dynamic primary theme color */}
+        {/* Persistent Score Footer */}
         <section className="bg-primary p-8 md:p-12 text-primary-foreground shrink-0 flex items-center justify-between">
           <div className="flex flex-col">
-            <span className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 italic">Palate Score</span>
+            <span className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 italic">Palate Consensus</span>
             <div className="flex items-baseline gap-1">
-              <span className="text-6xl font-black italic tracking-tighter text-primary-foreground">
+              <span className="text-7xl font-black italic tracking-tighter text-primary-foreground leading-none">
                 {log.rating}
               </span>
-              <span className="text-xl font-bold opacity-30">
+              <span className="text-2xl font-bold opacity-30">
                 {log.rating % 1 === 0 ? '.0' : ''}
               </span>
             </div>
           </div>
           <button 
             onClick={onEdit} 
-            className="h-20 w-20 rounded-[2rem] bg-primary-foreground text-primary flex flex-col items-center justify-center gap-1 shadow-xl active:scale-95 transition-all hover:opacity-90"
+            className="h-24 w-24 rounded-[2.5rem] bg-primary-foreground text-primary flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95 transition-all hover:bg-white group"
           >
-            <PencilLine size={24} />
-            <span className="text-[8px] font-black uppercase tracking-widest">Edit</span>
+            <PencilLine size={28} className="group-hover:rotate-12 transition-transform" />
+            <span className="text-[9px] font-black uppercase tracking-widest">Modify</span>
           </button>
         </section>
-        <div className="h-6 bg-primary shrink-0" />
+        
+        <div className="h-8 bg-primary shrink-0" />
       </div>
     </div>
   )

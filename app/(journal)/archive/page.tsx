@@ -1,44 +1,57 @@
 import { createClient } from '@/lib/supabase/server'
 import ArchiveFeed from '@/components/ArchiveFeed'
-import { ArrowLeft, Library } from 'lucide-react'
+import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { ChevronLeft } from 'lucide-react'
+
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
 
 export default async function ArchivePage() {
   const supabase = await createClient()
+
+  // 1. Get the authenticated user
   const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
 
-  if (!user) return null
+  // 2. Parallel fetch, but FILTER the logs by the current user's ID
+  const [profileResponse, logsResponse] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('experience_level, is_public_archive')
+      .eq('id', user.id) // Only get MY profile
+      .single(),
+    supabase
+      .from('coffee_entries')
+      .select('*')
+      .eq('user_id', user.id) // <--- CRITICAL: Filter by logged-in user
+      .order('logged_at', { ascending: false })
+  ])
 
-  // Scoped fetch to ensure data isolation
-  const { data: logs } = await supabase
-    .from('coffee_entries')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('logged_at', { ascending: false })
-
-  const experienceLevel = user?.user_metadata?.experience_level || 'Beginner'
+  const profile = profileResponse.data
+  const logs = logsResponse.data
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans pb-20 selection:bg-zinc-900 selection:text-white">
-      <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-zinc-100 px-6 py-5">
-        <div className="mx-auto max-w-4xl flex items-center justify-between">
-          <Link 
-            href="/dashboard" 
-            className="group flex items-center gap-3 bg-white border border-zinc-200 px-5 py-2.5 rounded-2xl hover:bg-zinc-900 hover:border-zinc-900 transition-all shadow-sm active:scale-95"
-          >
-            <ArrowLeft size={18} strokeWidth={3} className="text-zinc-400 group-hover:text-white transition-colors" />
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-900 group-hover:text-white transition-colors">Return to Hub</span>
-          </Link>
-          <div className="flex items-center gap-2 text-zinc-300">
-            <Library size={14} />
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] italic">Archive Feed</span>
+    <main className="max-w-7xl mx-auto px-6 py-12 md:py-20">
+
+      {/* Back to Hub Navigation */}
+      <nav className="mb-8">
+        <Link 
+          href="/dashboard" 
+          className="group inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/40 hover:text-primary transition-colors italic"
+        >
+          <div className="flex h-6 w-6 items-center justify-center rounded-full border border-border group-hover:border-primary/30 group-hover:bg-primary/10 transition-all">
+            <ChevronLeft size={12} />
           </div>
-        </div>
+          Back to Home
+        </Link>
       </nav>
 
-      <main className="mx-auto max-w-4xl px-6 py-12 md:py-20">
-        <ArchiveFeed initialLogs={logs || []} experienceLevel={experienceLevel} />
-      </main>
-    </div>
+      <ArchiveFeed
+        initialLogs={logs || []}
+        experienceLevel={String(profile?.experience_level || 'Beginner')}
+        isPublic={!!profile?.is_public_archive}
+      />
+    </main>
   )
 }

@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { Filter } from "bad-words";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -10,7 +11,7 @@ export function fuzzyMatch(term: string, target: string): boolean {
   const s1 = term.toLowerCase().trim();
   const s2 = (target || '').toLowerCase().trim();
   if (s2.includes(s1)) return true;
-  
+
   const distance = (a: string, b: string): number => {
     const matrix = Array.from({ length: a.length + 1 }, (_, i) => [i]);
     for (let j = 1; j <= b.length; j++) matrix[0][j] = j;
@@ -23,4 +24,23 @@ export function fuzzyMatch(term: string, target: string): boolean {
     return matrix[a.length][b.length];
   };
   return distance(s1, s2) <= (s1.length > 5 ? 2 : 1);
+}
+
+const filter = new Filter();
+// Custom alphabet: Alphanumeric minus ambiguous characters (0, O, 1, I, L)
+const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+
+export function generateCleanCode(length = 5): string {
+  let code = '';
+  // 1. Generate random string
+  for (let i = 0; i < length; i++) {
+    code += ALPHABET.charAt(Math.floor(Math.random() * ALPHABET.length));
+  }
+
+  // 2. Check for profanity
+  if (filter.isProfane(code)) {
+    return generateCleanCode(length); // Recursive retry if "bad"
+  }
+
+  return code;
 }
