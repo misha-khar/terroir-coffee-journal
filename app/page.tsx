@@ -1,7 +1,7 @@
 // app/page.tsx
 import Link from "next/link";
 import AuthButtons from "@/components/AuthButtons";
-import { Coffee, Search, Zap, BarChart3 } from "lucide-react";
+import { Coffee, Share2, BarChart3, Sparkles, Info } from "lucide-react";
 
 export default async function Home(props: { 
   searchParams: Promise<{ message?: string; error?: string }> 
@@ -11,99 +11,95 @@ export default async function Home(props: {
   return (
     <div className="flex flex-col min-h-[100dvh] bg-background selection:bg-zinc-900 selection:text-white">
       <main className="flex-1">
-        {/* Hero Section */}
-        <section className="w-full py-16 md:py-24 lg:py-32 border-b">
+        <section className="w-full py-20 md:py-32 lg:py-48 border-b">
           <div className="container px-4 md:px-6 mx-auto">
-            <div className="flex flex-col items-center space-y-6 text-center">
-              <div className="space-y-3">
-                <h1 className="text-4xl font-black italic tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl uppercase">
-                  Terroir
-                </h1>
-                <p className="mx-auto max-w-[600px] text-muted-foreground text-lg md:text-xl px-2">
-                  Stop worrying about grind size and water temp. Start remembering 
-                  the coffee that actually matters.
+            <div className="flex flex-col items-center space-y-12 text-center">
+              
+              <div className="space-y-4">
+                <div className="flex flex-col items-center">
+                  <div className="group relative cursor-help">
+                    <h1 className="text-6xl sm:text-8xl md:text-9xl lg:text-[10rem] font-black italic tracking-tighter uppercase leading-none border-b-4 border-transparent hover:border-zinc-100 transition-all">
+                      Terroir
+                    </h1>
+                    <div className="absolute left-1/2 -translate-x-1/2 -top-14 opacity-0 group-hover:opacity-100 transition-all duration-300 bg-zinc-900 text-white text-[10px] md:text-xs py-2.5 px-4 rounded-xl whitespace-nowrap pointer-events-none shadow-2xl z-50">
+                      <span className="italic">/ter-wahr/</span> — the unique character given to a coffee by its environment.
+                      <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-zinc-900 rotate-45" />
+                    </div>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black uppercase tracking-[0.3em] text-zinc-900 leading-none pt-4">
+                    The Coffee Journal
+                  </h2>
+                </div>
+                
+                <p className="mx-auto max-w-[500px] md:max-w-[800px] text-muted-foreground text-base md:text-2xl px-4 pt-6 leading-relaxed font-medium">
+                  Document your journey through the world of specialty coffee. From origin notes to flavor profiles, keep a permanent record of the beans that define your palate.
                 </p>
               </div>
               
-              <div className="w-full max-w-sm px-4 pt-4">
+              <div className="w-full max-w-[340px] md:max-w-[420px] px-4 pt-4">
                 <AuthButtons variant="prominent" searchParams={searchParams} />
               </div>
-              
-              <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">
-                A discovery journal for the modern palate
-              </p>
             </div>
           </div>
         </section>
 
-        {/* Feature Highlights */}
-        <section className="w-full py-16 md:py-24 bg-zinc-50/50">
-          <div className="container px-4 md:px-6 mx-auto">
-            <div className="grid gap-12 md:grid-cols-3">
+        {/* Feature Grid: Refocused on Journaling */}
+        <section className="w-full py-16 md:py-32 bg-zinc-50/50">
+          <div className="container px-4 md:px-6 mx-auto max-w-4xl lg:max-w-6xl">
+            <div className="grid gap-12 md:gap-24 grid-cols-2">
               
-              {/* Feature 1: Logging */}
-              <div className="flex flex-col items-center text-center space-y-4">
-                <div className="p-3 bg-white rounded-2xl shadow-sm border">
-                  <Coffee className="w-6 h-6 text-zinc-800" />
+              <div className="flex flex-col items-center text-center space-y-6">
+                <div className="p-4 bg-white rounded-2xl shadow-sm border md:scale-125">
+                  <Coffee className="w-6 h-6 md:w-8 md:h-8 text-zinc-800" />
                 </div>
-                <h2 className="text-xl font-black uppercase tracking-tight">Log the Origin</h2>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Focus on the roaster, the variety, and the terroir. 
-                  Quickly capture flavor notes and ratings without the distraction 
-                  of technical brewing variables.
-                </p>
+                <div className="space-y-2">
+                  <h3 className="text-sm md:text-2xl font-black uppercase tracking-tight">Log Every Bag</h3>
+                  <p className="text-[11px] md:text-base text-muted-foreground leading-relaxed px-1">
+                    Keep a detailed history of roasters, varieties, and processes in one central archive.
+                  </p>
+                </div>
               </div>
 
-              {/* Feature 2: Patterns (COMING SOON) */}
-              <div className="flex flex-col items-center text-center space-y-4 relative">
-                <div className="absolute -top-4 px-3 py-1 bg-zinc-900 text-white text-[8px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg">
-                  Coming Soon
+              <div className="flex flex-col items-center text-center space-y-6">
+                <div className="p-4 bg-white rounded-2xl shadow-sm border md:scale-125">
+                  <Share2 className="w-6 h-6 md:w-8 md:h-8 text-blue-600" />
                 </div>
-                <div className="p-3 bg-white rounded-2xl shadow-sm border opacity-60">
-                  <BarChart3 className="w-6 h-6 text-zinc-800" />
+                <div className="space-y-2">
+                  <h3 className="text-sm md:text-2xl font-black uppercase tracking-tight">Trade Notes</h3>
+                  <p className="text-[11px] md:text-base text-muted-foreground leading-relaxed px-1">
+                    Swap your favorite finds with other enthusiasts using private 5-digit entry codes.
+                  </p>
                 </div>
-                <h2 className="text-xl font-black uppercase tracking-tight opacity-60">Find Your Pattern</h2>
-                <p className="text-sm text-muted-foreground leading-relaxed opacity-60">
-                  Terroir analyzes your history to uncover what you truly love. 
-                  Whether it's Ethiopian naturals or high-elevation pacamaras, 
-                  we find the common thread in your favorites.
-                </p>
               </div>
 
-              {/* Feature 3: Suggestions (COMING SOON) */}
-              <div className="flex flex-col items-center text-center space-y-4 relative">
-                <div className="absolute -top-4 px-3 py-1 bg-zinc-900 text-white text-[8px] font-black uppercase tracking-[0.2em] rounded-full shadow-lg">
-                  Coming Soon
+              <div className="flex flex-col items-center text-center space-y-6">
+                <div className="p-4 bg-white rounded-2xl shadow-sm border md:scale-125">
+                  <BarChart3 className="w-6 h-6 md:w-8 md:h-8 text-green-600" />
                 </div>
-                <div className="p-3 bg-white rounded-2xl shadow-sm border opacity-60">
-                  <Zap className="w-6 h-6 text-zinc-800" />
+                <div className="space-y-2">
+                  <h3 className="text-sm md:text-2xl font-black uppercase tracking-tight">Palate Patterns</h3>
+                  <p className="text-[11px] md:text-base text-muted-foreground leading-relaxed px-1">
+                    See how your tastes evolve over time through visual statistics and flavor trends.
+                  </p>
                 </div>
-                <h2 className="text-xl font-black uppercase tracking-tight opacity-60">Smart Suggestions</h2>
-                <p className="text-sm text-muted-foreground leading-relaxed opacity-60">
-                  Get personalized recommendations for what to buy or try next. 
-                  Based on your unique palate, we suggest coffees that match 
-                  your established flavor profile.
-                </p>
+              </div>
+
+              <div className="flex flex-col items-center text-center space-y-6">
+                <div className="p-4 bg-white rounded-2xl shadow-sm border md:scale-125">
+                  <Sparkles className="w-6 h-6 md:w-8 md:h-8 text-amber-500" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-sm md:text-2xl font-black uppercase tracking-tight">Taste Wisdom</h3>
+                  <p className="text-[11px] md:text-base text-muted-foreground leading-relaxed px-1">
+                    Discover new bags you&apos;ll love with opt-in AI suggestions curated to your history.
+                  </p>
+                </div>
               </div>
 
             </div>
           </div>
         </section>
       </main>
-      
-      <footer className="flex flex-col gap-4 py-10 w-full shrink-0 items-center px-4 md:px-6 border-t bg-white">
-        <nav className="flex gap-6">
-          <Link className="text-xs font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-800" href="/terms">
-            Terms
-          </Link>
-          <Link className="text-xs font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-800" href="/privacy">
-            Privacy
-          </Link>
-        </nav>
-        <p className="text-[10px] text-zinc-400 uppercase tracking-[0.2em] font-medium">
-          © 2026 Terroir Coffee Journal
-        </p>
-      </footer>
     </div>
   );
 }

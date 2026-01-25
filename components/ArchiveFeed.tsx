@@ -111,7 +111,7 @@ export default function ArchiveFeed({
     <div className="space-y-10 transition-colors duration-300">
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
         <div className="space-y-2">
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60 italic">Archive Vault</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60 italic">Journal Entries</p>
           <h1 className="text-5xl md:text-7xl font-black italic uppercase tracking-tighter leading-none text-foreground">
             The<br />Shelf
           </h1>
@@ -146,7 +146,7 @@ export default function ArchiveFeed({
       {filteredLogs.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 border border-dashed border-border rounded-[2.5rem] bg-muted/5 animate-in fade-in duration-500">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/40 italic">
-            Zero logs found in the Vault
+            Zero logs found in the Journal
           </p>
         </div>
       ) : (
