@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation' // Added for URL handling
 import { User } from '@supabase/supabase-js'
 import LogEntryForm from './LogEntryForm'
-import { 
-  BarChart3, ShieldCheck, Plus, ArrowRight, Sparkles 
+import {
+  BarChart3, ShieldCheck, Plus, ArrowRight, Sparkles, Scale
 } from 'lucide-react'
 
 interface DashboardHubProps {
@@ -28,7 +28,7 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
     if (code) {
       setImportCode(code.toUpperCase())
       setIsLogging(true)
-      
+
       // Clean the URL so refreshing doesn't keep re-opening the logger
       const params = new URLSearchParams(searchParams.toString())
       params.delete('import')
@@ -52,6 +52,39 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
           <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">Log a Coffee</h2>
         </div>
       </button>
+
+      {/* Action: Track Comparison (Admin Only) */}
+      {isAdmin && (
+        <Link
+          href="/dashboard/comparison"
+          className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-primary p-8 text-primary-foreground shadow-2xl transition-all hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
+        >
+          <div className="absolute top-1/2 -translate-y-1/2 right-12 flex items-center gap-4">
+            <Scale
+              className="text-primary-foreground/20 group-hover:text-primary-foreground transition-colors"
+              size={40}
+              strokeWidth={3}
+            />
+          </div>
+
+          <div className="relative z-10 space-y-1">
+            <div className="flex items-center gap-3">
+              <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">
+                Track Comparison
+              </h2>
+              <span className="bg-white/10 backdrop-blur-md text-primary-foreground text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border border-white/10">
+                Admin
+              </span>
+            </div>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-foreground/50 italic">
+              A/B Sensory Lab & Analysis
+            </p>
+          </div>
+
+          {/* The "Admin Glow" - Matches your Admin Terminal */}
+          <div className="absolute -right-4 -bottom-4 h-32 w-32 bg-white/10 blur-3xl rounded-full" />
+        </Link>
+      )}
 
       {/* Action 02: View Archive */}
       <Link
