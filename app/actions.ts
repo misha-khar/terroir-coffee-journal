@@ -713,3 +713,77 @@ export async function getNormalizationFeed() {
   }
   return data || [];
 }
+
+export async function searchCoffees(query: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  if (!user || !query.trim()) return [];
+
+  const searchQuery = `%${query.trim()}%`;
+
+  const { data, error } = await supabase
+    .from('coffee_entries')
+    .select('id, coffee_name, roaster_name')
+    .eq('user_id', user.id)
+    // We use .or to check both columns for the full string
+    .or(`coffee_name.ilike.${searchQuery},roaster_name.ilike.${searchQuery}`)
+    .limit(5);
+
+  if (error) {
+    console.error("Supabase Search Error:", error.message);
+    return [];
+  }
+  
+  return data || [];
+}
+
+export async function saveComparisonAction(formData: FormData) {
+  console.log("--- STARTING SAVE ACTION ---");
+  
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    console.error("Auth Error:", authError);
+    return redirect('/?error=Unauthorized');
+  }
+
+  // DEBUG: Let's see exactly what the form sent
+  const coffee_a_id = formData.get('coffee_a_id');
+  const coffee_b_id = formData.get('coffee_b_id');
+  const brew_a = formData.get('brew_notes_a');
+  const brew_b = formData.get('brew_notes_b');
+
+  console.log("Payload Check:", { coffee_a_id, coffee_b_id, brew_a, brew_b });
+
+  if (!coffee_a_id || !coffee_b_id) {
+    console.error("Missing IDs - Check hidden input names in CoffeeSearch.tsx");
+    return redirect('/dashboard/comparison?error=Missing+IDs');
+  }
+
+  const comparison_data = {
+    brew: { a: brew_a, b: brew_b },
+    taste: { a: formData.get('taste_notes_a'), b: formData.get('taste_notes_b') }
+  };
+
+  const { data, error } = await supabase
+    .from('brewing_comparisons')
+    .insert([{
+      user_id: user.id,
+      coffee_a_id,
+      coffee_b_id,
+      comparison_data
+    }])
+    .select(); // Added .select() to confirm what was saved
+
+  if (error) {
+    console.error("DATABASE INSERT ERROR:", error.message);
+    return redirect(`/dashboard/comparison?error=${encodeURIComponent(error.message)}`);
+  }
+
+  console.log("SAVE SUCCESSFUL:", data);
+  
+  revalidatePath('/dashboard');
+  return redirect('/dashboard?message=Comparison+Archived');
+}
