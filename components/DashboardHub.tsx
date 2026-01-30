@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation' // Added for URL handling
+import { useRouter, useSearchParams } from 'next/navigation'
 import { User } from '@supabase/supabase-js'
 import LogEntryForm from './LogEntryForm'
 import {
@@ -12,15 +12,14 @@ import {
 interface DashboardHubProps {
   user: User | null
   experienceLevel: string
+  isAdmin: boolean // Verified admin status passed from server
 }
 
-export default function DashboardHub({ user, experienceLevel }: DashboardHubProps) {
+export default function DashboardHub({ user, experienceLevel, isAdmin }: DashboardHubProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [isLogging, setIsLogging] = useState(false)
   const [importCode, setImportCode] = useState<string | null>(null)
-
-  const isAdmin = user?.user_metadata?.is_admin === true
 
   // --- DEEP LINK LISTENER ---
   useEffect(() => {
@@ -29,7 +28,6 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
       setImportCode(code.toUpperCase())
       setIsLogging(true)
 
-      // Clean the URL so refreshing doesn't keep re-opening the logger
       const params = new URLSearchParams(searchParams.toString())
       params.delete('import')
       const newUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`
@@ -42,7 +40,7 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
       {/* Action 01: Log Coffee */}
       <button
         onClick={() => {
-          setImportCode(null) // Ensure manual logging starts fresh
+          setImportCode(null)
           setIsLogging(true)
         }}
         className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-primary p-8 text-primary-foreground shadow-2xl transition-all hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
@@ -53,7 +51,7 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
         </div>
       </button>
 
-      {/* Action: Track Comparison (Admin Only) */}
+      {/* Action: Track Comparison (Verified Admin Only) */}
       {isAdmin && (
         <Link
           href="/dashboard/comparison"
@@ -80,8 +78,6 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
               A/B Sensory Lab & Analysis
             </p>
           </div>
-
-          {/* The "Admin Glow" - Matches your Admin Terminal */}
           <div className="absolute -right-4 -bottom-4 h-32 w-32 bg-white/10 blur-3xl rounded-full" />
         </Link>
       )}
@@ -121,7 +117,7 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
         </div>
       </Link>
 
-      {/* Action 05: Admin Terminal */}
+      {/* Action 05: Admin Terminal (Verified Admin Only) */}
       {isAdmin && (
         <Link
           href="/admin"
@@ -142,7 +138,7 @@ export default function DashboardHub({ user, experienceLevel }: DashboardHubProp
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/60 backdrop-blur-md p-4 animate-in fade-in duration-300">
           <LogEntryForm
             experienceLevel={experienceLevel}
-            initialImportCode={importCode} // Pass the deep-link code
+            initialImportCode={importCode}
             onClose={() => {
               setIsLogging(false)
               setImportCode(null)
