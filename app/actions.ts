@@ -61,10 +61,17 @@ async function getAuthUser(): Promise<User> {
 }
 
 /**
- * Ensures the user has admin privileges.
+ * SECURE: Ensures the user has admin privileges by checking the database profile.
  */
 async function ensureAdmin(user: User): Promise<void> {
-  if (user.user_metadata?.is_admin !== true) {
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('is_admin')
+    .eq('id', user.id)
+    .single();
+
+  if (!profile || profile.is_admin !== true) {
     throw new Error("Unauthorized: Admin privileges required.");
   }
 }
@@ -398,12 +405,18 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
 
     if (!user) return { error: "Identity required." };
 
-    // Identity-based cohort check
-    if (user.user_metadata?.is_tester !== true) {
+    // SECURE CHECK: Fetch cohort status and level from profiles table
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('is_tester, experience_level')
+      .eq('id', user.id)
+      .single();
+
+    if (profile?.is_tester !== true) {
       return { error: "Access Restricted: You are not currently in the testing cohort." };
     }
 
-    const experienceLevel = user.user_metadata?.experience_level || 'Beginner';
+    const experienceLevel = profile?.experience_level || 'Beginner';
 
     // 1. Fetch User Coffee Logs for context
     const { data: logs } = await supabase
@@ -742,11 +755,19 @@ export async function saveComparisonAction(formData: FormData) {
   console.log("--- STARTING SAVE ACTION ---");
   
   const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (authError || !user) {
-    console.error("Auth Error:", authError);
-    return redirect('/?error=Unauthorized');
+  if (!user) return redirect('/?error=Unauthorized');
+
+  // SECURE CHECK: Fetch admin status from profiles table
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('is_admin')
+    .eq('id', user.id)
+    .single();
+
+  if (profile?.is_admin !== true) {
+    return redirect('/dashboard?error=Admin+Access+Only');
   }
 
   // DEBUG: Let's see exactly what the form sent
