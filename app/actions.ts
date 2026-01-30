@@ -61,7 +61,7 @@ async function getAuthUser(): Promise<User> {
 }
 
 /**
- * Ensures the user has admin privileges by checking the database profile.
+ * SECURE: Ensures the user has admin privileges by checking the database profile.
  */
 async function ensureAdmin(user: User): Promise<void> {
   const supabase = await createClient();
@@ -71,7 +71,7 @@ async function ensureAdmin(user: User): Promise<void> {
     .eq('id', user.id)
     .single();
 
-  if (profile?.is_admin !== true) {
+  if (!profile || profile.is_admin !== true) {
     throw new Error("Unauthorized: Admin privileges required.");
   }
 }
