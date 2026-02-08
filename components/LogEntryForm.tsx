@@ -14,11 +14,10 @@ import { BREW_METHODS, VARIETIES, PROCESSES, LEXICON_NOTES, SPECIALTY_REGIONS } 
 import { fuzzyMatch } from '@/lib/utils'
 import countries from 'world-countries'
 import {
-  X, Plus, Tag, PencilLine, Trash2, Zap, Heart, ChevronRight,
-  MessageSquare, Calendar, Bookmark, Layers, Mountain, Beaker, Loader2, MapPin, History, Hash
+  X, Plus, Tag, PencilLine, Trash2, Zap, Heart,
+  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, History, Hash
 } from 'lucide-react'
 
-// --- Interfaces ---
 interface CoffeeLog {
   id: string;
   coffee_name: string | null;
@@ -35,7 +34,6 @@ interface CoffeeLog {
   share_code?: string;
   metadata: {
     variety: string | null;
-    elevation: string | null;
     process: string | null;
     caffeine: string;
   };
@@ -64,384 +62,240 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
   const boundAction = upsertCoffeeLog.bind(null, initialData?.id || null)
   const [state, formAction, isPending] = useActionState(boundAction, null)
 
-  // --- Controlled Form State ---
+  // --- Multi-Select States ---
+  const [originCountries, setOriginCountries] = useState<string[]>(initialData?.origin_country ? initialData.origin_country.split(', ') : [])
+  const [varieties, setVarieties] = useState<string[]>(initialData?.metadata?.variety ? initialData.metadata.variety.split(', ') : [])
+  const [processes, setProcesses] = useState<string[]>(initialData?.metadata?.process ? initialData.metadata.process.split(', ') : [])
+  const [flavorNotes, setFlavorNotes] = useState<string[]>(initialData?.flavor_notes || [])
+
+  // --- Input Buffer States ---
+  const [currentOriginInput, setCurrentOriginInput] = useState('')
+  const [currentVarietyInput, setCurrentVarietyInput] = useState('')
+  const [currentProcessInput, setCurrentProcessInput] = useState('')
+  const [currentNote, setCurrentNote] = useState('')
+
+  // --- Standard Form State ---
   const [entryType, setEntryType] = useState(initialData?.entry_type || 'Cafe')
   const [coffeeName, setCoffeeName] = useState(initialData?.coffee_name || '')
   const [roasterName, setRoasterName] = useState(initialData?.roaster_name || '')
-  const [originCountry, setOriginCountry] = useState(initialData?.origin_country || '')
   const [cafeName, setCafeName] = useState(initialData?.cafe_name || '')
-  const [process, setProcess] = useState(initialData?.metadata?.process || '')
   const [brewMethod, setBrewMethod] = useState(initialData?.brewing_type || '')
-  const [variety, setVariety] = useState(initialData?.metadata?.variety || '')
-  const [elevation, setElevation] = useState(initialData?.metadata?.elevation || '')
   const [rating, setRating] = useState(initialData?.rating || 5)
-  const [flavorNotes, setFlavorNotes] = useState<string[]>(initialData?.flavor_notes || [])
   const [notes, setNotes] = useState(initialData?.notes || '')
   const [caffeine, setCaffeine] = useState(initialData?.metadata?.caffeine || '4')
   const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || new Date().toISOString().split('T')[0])
   const [buyAgain, setBuyAgain] = useState(initialData?.buy_again || 'Maybe')
 
-  // --- Vault Discovery State ---
-  const [showCodeInput, setShowCodeInput] = useState(false)
-  const [shareCodeInput, setShareCodeInput] = useState('')
-  const [isSearchingCode, setIsSearchingCode] = useState(false)
-  const [codeSearchResult, setCodeSearchResult] = useState<any>(null)
-  const [codeError, setCodeError] = useState<string | null>(null)
+  // --- UI Visibility Logic ---
+  const isAdvancedUser = ['Home Pro', 'Barista'].includes(experienceLevel)
+  const hasAdvancedData = varieties.length > 0 || processes.length > 0
+  const [showAdvanced, setShowAdvanced] = useState(isAdvancedUser || hasAdvancedData)
 
-  // --- Visibility & Refs ---
   const [showCoffeeMenu, setShowCoffeeMenu] = useState(false)
   const [showRoasterMenu, setShowRoasterMenu] = useState(false)
   const [showCafeMenu, setShowCafeMenu] = useState(false)
-  const roasterRef = useRef<HTMLDivElement>(null)
+  
   const cafeRef = useRef<HTMLDivElement>(null)
+  const roasterRef = useRef<HTMLDivElement>(null)
   const coffeeRef = useRef<HTMLDivElement>(null)
-  const codeRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // --- Data States ---
+  // --- Autocomplete Data ---
   const [allUserCoffees, setAllUserCoffees] = useState<{ name: string; method: string | null }[]>([])
   const [allUserCafes, setAllUserCafes] = useState<string[]>([])
   const [roasterSuggestions, setRoasterSuggestions] = useState<string[]>([])
-  const [isSearchingRoaster, setIsSearchingRoaster] = useState(false)
 
-  const isPowerUser = ['Home Pro', 'Barista'].includes(experienceLevel)
-  const [showAdvanced, setShowAdvanced] = useState(isPowerUser || !!initialData?.metadata?.variety)
-  const [currentNote, setCurrentNote] = useState('')
-
-  const [shouldShake, setShouldShake] = useState(false);
-
-  // Initial Data Fetch
   useEffect(() => {
     getUserCoffeeNames().then(setAllUserCoffees)
     getUserCafeSuggestions().then(setAllUserCafes)
   }, [])
 
   useEffect(() => {
-    if (initialImportCode) {
-      // 1. Put the code in the input field
-      setShareCodeInput(initialImportCode.toUpperCase());
-
-      // 2. Open the dropdown so the user sees the "Bag Data Found" suggestion
-      setShowCodeInput(true);
-    }
-  }, [initialImportCode]);
-
-  // --- THE FIX: Derived Suggestion Logic ---
-  const coffeeSuggestions = useMemo(() => {
-    if (coffeeName.length < 2) return []
-    return allUserCoffees.filter(item => fuzzyMatch(coffeeName, item.name)).slice(0, 5)
-  }, [coffeeName, allUserCoffees])
-
-  // Added the missing cafeSuggestionsFiltered logic here
-  const cafeSuggestionsFiltered = useMemo(() => {
-    if (cafeName.length < 2) return []
-    return allUserCafes.filter(cafe => fuzzyMatch(cafeName, cafe)).slice(0, 5)
-  }, [cafeName, allUserCafes])
-
-  const reLogHint = useMemo(() => {
-    if (coffeeSuggestions.length > 0 && coffeeSuggestions[0].name !== coffeeName) {
-      return coffeeSuggestions[0]
-    }
-    return null
-  }, [coffeeName, coffeeSuggestions])
-
-  // --- VAULT IMPORT ENGINE ---
-  useEffect(() => {
-    const lookupCode = async () => {
-      if (shareCodeInput.length !== 5) {
-        setCodeSearchResult(null);
-        setCodeError(null);
-        return;
-      }
-
-      setIsSearchingCode(true);
-      const response = await fetchCoffeeByCode(shareCodeInput);
-
-      if (response.success && response.data) {
-        setCodeSearchResult(response.data);
-        setCodeError(null);
-        setShouldShake(false); // No shake on success
-      } else {
-        setCodeError(response.error || "Vault connection failed");
-        setCodeSearchResult(null);
-
-        // TRIGGER THE SHAKE
-        setShouldShake(true);
-        setTimeout(() => setShouldShake(false), 400); // Reset after animation
-      }
-      setIsSearchingCode(false);
-    }
-
-    const timer = setTimeout(lookupCode, 300);
-    return () => clearTimeout(timer);
-  }, [shareCodeInput]);
-
-  const applyDiscoveryData = (data: any) => {
-    setCoffeeName(data.coffee_name || '')
-    setRoasterName(data.roaster_name || '')
-    setOriginCountry(data.origin_country || '')
-    setProcess(data.process || '')
-    setVariety(data.variety || '')
-    setElevation(data.elevation || '')
-    setFlavorNotes(data.flavor_notes || [])
-    setCaffeine(data.caffeine || '4')
-    setShowCodeInput(false)
-    setShareCodeInput('')
-    setCodeSearchResult(null)
-    if (data.variety || data.elevation) setShowAdvanced(true)
-  }
-
-  const handleReLog = useCallback(async (name: string) => {
-    const latest = await getLatestEntryByName(name)
-    if (latest) applyDiscoveryData({
-      ...latest,
-      process: latest.metadata?.process,
-      variety: latest.metadata?.variety,
-      elevation: latest.metadata?.elevation,
-      caffeine: latest.metadata?.caffeine
-    })
-    setShowCoffeeMenu(false)
-  }, [])
-
-  const handleAddNote = () => {
-    const trimmed = currentNote.trim()
-    if (trimmed && !flavorNotes.includes(trimmed)) {
-      setFlavorNotes([...flavorNotes, trimmed]); setCurrentNote('')
-    }
-  }
-
-  useEffect(() => {
     const fetchRoasters = async () => {
-      if (roasterName.length < 2) {
-        setRoasterSuggestions([])
-        return
-      }
-      setIsSearchingRoaster(true)
+      if (roasterName.length < 2) { setRoasterSuggestions([]); return; }
       const results = await getGlobalSuggestions(roasterName, 'roaster_name')
       setRoasterSuggestions(results)
-      setIsSearchingRoaster(false)
     }
     const timer = setTimeout(fetchRoasters, 300)
     return () => clearTimeout(timer)
   }, [roasterName])
 
-  useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      const target = e.target as Node
-      if (roasterRef.current && !roasterRef.current.contains(target)) setShowRoasterMenu(false)
-      if (cafeRef.current && !cafeRef.current.contains(target)) setShowCafeMenu(false)
-      if (coffeeRef.current && !coffeeRef.current.contains(target)) setShowCoffeeMenu(false)
-      if (codeRef.current && !codeRef.current.contains(target)) setShowCodeInput(false)
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [])
+  const coffeeSuggestions = useMemo(() => {
+    if (coffeeName.length < 2) return []
+    return allUserCoffees.filter(item => fuzzyMatch(coffeeName, item.name)).slice(0, 5)
+  }, [coffeeName, allUserCoffees])
+
+  const cafeSuggestionsFiltered = useMemo(() => {
+    if (cafeName.length < 2) return []
+    return allUserCafes.filter(cafe => fuzzyMatch(cafeName, cafe)).slice(0, 5)
+  }, [cafeName, allUserCafes])
+
+  // --- Handlers ---
+  const handleAddOrigin = (val: string) => { if (val.trim() && !originCountries.includes(val.trim())) { setOriginCountries([...originCountries, val.trim()]); setCurrentOriginInput(''); } }
+  const handleAddVariety = (val: string) => { if (val.trim() && !varieties.includes(val.trim())) { setVarieties([...varieties, val.trim()]); setCurrentVarietyInput(''); } }
+  const handleAddProcess = (val: string) => { if (val.trim() && !processes.includes(val.trim())) { setProcesses([...processes, val.trim()]); setCurrentProcessInput(''); } }
+  const handleAddNote = () => { if (currentNote.trim() && !flavorNotes.includes(currentNote.trim())) { setFlavorNotes([...flavorNotes, currentNote.trim()]); setCurrentNote(''); } }
 
   useEffect(() => { if (state?.success) onClose() }, [state, onClose])
 
   return (
     <div className="relative w-full max-w-xl rounded-t-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[95dvh] flex flex-col font-sans overflow-hidden animate-in slide-in-from-bottom duration-500">
-
       <header className="flex justify-between items-center p-6 md:p-8 border-b border-border bg-card shrink-0 z-30">
         <h2 className="text-xl md:text-2xl font-black text-foreground italic tracking-tighter uppercase flex items-center gap-3">
           {initialData ? <PencilLine size={24} /> : <Zap size={24} />}
           {initialData ? 'Update Record' : 'Log Coffee'}
         </h2>
-
-        <div className="flex items-center gap-2">
-          {!initialData && (
-            <div className="relative" ref={codeRef}>
-              <button
-                type="button"
-                onClick={() => setShowCodeInput(!showCodeInput)}
-                className={`h-12 px-5 rounded-full flex items-center gap-2 text-[10px] font-black uppercase tracking-widest transition-all ${showCodeInput ? 'bg-primary text-primary-foreground shadow-lg' : 'bg-muted text-muted-foreground/40 hover:text-foreground'}`}
-              >
-                <Hash size={16} /> {showCodeInput ? 'Close' : 'Import'}
-              </button>
-
-              {showCodeInput && (
-                <div className="absolute top-14 right-0 w-80 bg-card border border-border rounded-[2rem] shadow-2xl p-5 space-y-4 animate-in fade-in zoom-in-95 duration-200 z-50">
-                  <div className="space-y-2">
-                    <label className="text-[8px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic ml-1">Archive Identity Code</label>
-                    <div className="relative">
-                      <input
-                        autoFocus
-                        value={shareCodeInput}
-                        onChange={(e) => setShareCodeInput(e.target.value.toUpperCase())}
-                        maxLength={5}
-                        placeholder="•••••"
-                        className="w-full bg-muted/50 rounded-2xl px-5 py-4 text-xl font-mono font-black tracking-[0.4em] uppercase outline-none border border-border focus:border-primary/40 transition-all placeholder:text-muted-foreground/20"
-                      />
-                      {isSearchingCode && <Loader2 size={18} className="absolute right-5 top-1/2 -translate-y-1/2 animate-spin text-primary" />}
-                    </div>
-                  </div>
-
-                  {codeError && (
-                    <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-xl">
-                      <p className="text-[9px] font-black text-destructive uppercase tracking-widest text-center italic leading-tight">
-                        {codeError}
-                      </p>
-                    </div>
-                  )}
-
-                  {codeSearchResult && (
-                    <button
-                      type="button"
-                      onClick={() => applyDiscoveryData(codeSearchResult)}
-                      className="w-full bg-primary/5 border border-primary/20 rounded-2xl p-4 text-left group hover:bg-primary transition-all active:scale-[0.97]"
-                    >
-                      <p className="text-[8px] font-black text-primary group-hover:text-primary-foreground/60 uppercase tracking-widest mb-1 italic">Bag Data Found</p>
-                      <p className="text-sm font-black text-foreground group-hover:text-primary-foreground italic uppercase truncate">
-                        {codeSearchResult.coffee_name || "Unknown Coffee"}
-                      </p>
-                      <p className="text-[9px] font-bold text-muted-foreground group-hover:text-primary-foreground/80 uppercase tracking-tight">
-                        By {codeSearchResult.roaster_name}
-                      </p>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-          <button type="button" onClick={onClose} className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 active:text-foreground transition-colors"><X size={24} /></button>
-        </div>
+        <button type="button" onClick={onClose} className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 active:text-foreground transition-colors"><X size={24} /></button>
       </header>
 
       <form action={formAction} className="flex-1 overflow-y-auto no-scrollbar scroll-smooth flex flex-col">
-        {(initialData?.share_code || initialImportCode) && (
-          <input
-            type="hidden"
-            name="share_code"
-            value={initialData?.share_code || initialImportCode || ''}
-          />
-        )}
+        <div className="p-6 md:p-8 space-y-10 flex-1">
+          {/* TYPE TOGGLE */}
+          <div className="flex gap-2 p-1 bg-muted rounded-2xl w-fit">
+            {['Cafe', 'At Home'].map((type) => (
+              <label key={type} className="cursor-pointer">
+                <input type="radio" name="entry_type" value={type} onChange={() => setEntryType(type)} checked={entryType === type} className="peer hidden" />
+                <div className="px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all peer-checked:bg-card peer-checked:text-foreground text-muted-foreground/60">{type}</div>
+              </label>
+            ))}
+          </div>
 
-        <div className="p-6 md:p-8 space-y-12 flex-1">
+          {/* PRIMARY SECTION */}
           <section className="space-y-8">
-            <div className="flex gap-2 p-1 bg-muted rounded-2xl w-fit">
-              {['Cafe', 'At Home'].map((type) => (
-                <label key={type} className="cursor-pointer">
-                  <input type="radio" name="entry_type" value={type} onChange={() => setEntryType(type)} checked={entryType === type} className="peer hidden" />
-                  <div className="px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all peer-checked:bg-card peer-checked:text-foreground text-muted-foreground/60">{type}</div>
-                </label>
-              ))}
-            </div>
-
+            {/* Coffee Name with Autocomplete */}
             <div className="relative space-y-1.5 border-b border-border pb-4" ref={coffeeRef}>
               <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><Bookmark size={10} />Coffee Name</label>
-              <input
-                name="coffee_name"
-                value={coffeeName}
-                onFocus={() => setShowCoffeeMenu(true)}
-                onChange={(e) => { setCoffeeName(e.target.value); setShowCoffeeMenu(true); }}
-                placeholder="e.g. Ethiopia Guji..."
-                autoComplete="off"
-                className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent placeholder:text-muted-foreground/20 text-foreground"
-              />
-
-              {showCoffeeMenu && coffeeSuggestions.length > 0 && coffeeName !== coffeeSuggestions[0].name && (
-                <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+              <input name="coffee_name" value={coffeeName} onFocus={() => setShowCoffeeMenu(true)} onChange={(e) => { setCoffeeName(e.target.value); setShowCoffeeMenu(true); }} placeholder="e.g. Ethiopia Guji..." autoComplete="off" className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent text-foreground placeholder:text-muted-foreground/20" />
+              {showCoffeeMenu && coffeeSuggestions.length > 0 && (
+                <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden">
                   {coffeeSuggestions.map((item) => (
-                    <button
-                      key={item.name}
-                      type="button"
-                      onClick={() => handleReLog(item.name)}
-                      className="w-full text-left px-5 py-4 hover:bg-primary hover:text-primary-foreground transition-colors border-b border-border last:border-0 group/item"
-                    >
-                      <div className="flex justify-between items-center w-full gap-4">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <History size={12} className="text-muted-foreground/30 group-hover/item:text-primary-foreground/50 transition-colors shrink-0" />
-                          <span className="text-[10px] font-black uppercase tracking-widest truncate">
-                            <span className="opacity-50 italic font-medium mr-1.5 lowercase">re-log</span>
-                            {item.name}
-                          </span>
-                        </div>
-                        {item.method && <span className="text-[8px] font-bold uppercase tracking-tight opacity-30 group-hover/item:opacity-60 italic shrink-0">Last noted as {item.method}</span>}
-                      </div>
-                    </button>
+                    <button key={item.name} type="button" onClick={() => { setCoffeeName(item.name); setShowCoffeeMenu(false); }} className="w-full text-left px-5 py-4 hover:bg-primary hover:text-primary-foreground text-[10px] font-black uppercase tracking-widest border-b border-border last:border-0">{item.name}</button>
                   ))}
                 </div>
               )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-8">
+              {/* Cafe Location with Autocomplete */}
               {entryType === 'Cafe' && (
                 <div className="md:col-span-2 relative space-y-1.5" ref={cafeRef}>
                   <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><MapPin size={10} /> Cafe Location</label>
-                  <input
-                    name="cafe_name"
-                    value={cafeName}
-                    onFocus={() => setShowCafeMenu(true)}
-                    onChange={(e) => { setCafeName(e.target.value); setShowCafeMenu(true); }}
-                    autoComplete="off"
-                    placeholder="e.g. Orbis Caffe..."
-                    className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent transition-all focus:border-primary text-foreground"
-                  />
+                  <input name="cafe_name" value={cafeName} onFocus={() => setShowCafeMenu(true)} onChange={(e) => { setCafeName(e.target.value); setShowCafeMenu(true); }} autoComplete="off" placeholder="e.g. Orbis Caffe..." className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground" />
                   {showCafeMenu && cafeSuggestionsFiltered.length > 0 && (
                     <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden">
                       {cafeSuggestionsFiltered.map((name) => (
-                        <button key={name} type="button" onClick={() => { setCafeName(name); setShowCafeMenu(false); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-primary-foreground transition-colors border-b border-border last:border-0">{name}</button>
+                        <button key={name} type="button" onClick={() => { setCafeName(name); setShowCafeMenu(false); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-primary-foreground border-b border-border last:border-0">{name}</button>
                       ))}
                     </div>
                   )}
                 </div>
               )}
 
-              <div className="relative space-y-1.5" ref={roasterRef}>
+              {/* Roaster Name with Autocomplete */}
+              <div className="relative md:col-span-2 space-y-1.5" ref={roasterRef}>
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">Roaster Name</label>
-                <input
-                  name="roaster_name"
-                  value={roasterName}
-                  onFocus={() => setShowRoasterMenu(true)}
-                  onChange={(e) => { setRoasterName(e.target.value); setShowRoasterMenu(true); }}
-                  required
-                  autoComplete="off"
-                  className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent transition-all focus:border-primary text-foreground"
-                  placeholder="e.g. The Boredom Set"
-                />
+                <input name="roaster_name" value={roasterName} onFocus={() => setShowRoasterMenu(true)} onChange={(e) => { setRoasterName(e.target.value); setShowRoasterMenu(true); }} required autoComplete="off" className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground" placeholder="e.g. Sey Coffee" />
                 {showRoasterMenu && roasterSuggestions.length > 0 && (
-                  <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
+                  <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden max-h-48 overflow-y-auto">
                     {roasterSuggestions.map((name) => (
-                      <button key={name} type="button" onClick={() => { setRoasterName(name); setShowRoasterMenu(false); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-primary-foreground transition-colors border-b border-border last:border-0">{name}</button>
+                      <button key={name} type="button" onClick={() => { setRoasterName(name); setShowRoasterMenu(false); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-primary-foreground border-b border-border last:border-0">{name}</button>
                     ))}
                   </div>
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">Origin</label>
-                <input name="origin_country" value={originCountry} onChange={(e) => setOriginCountry(e.target.value)} list="origin-list" placeholder="Panama, Kenya..." className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground" required />
-                <datalist id="origin-list">{COMBINED_ORIGINS.map(origin => <option key={origin} value={origin} />)}</datalist>
+              {/* Multi-Select Origin(s) */}
+              <div className="space-y-4 md:col-span-2">
+                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><MapPin size={10} /> Origin(s)</label>
+                <div className="flex flex-wrap gap-2">
+                  {originCountries.map(c => (
+                    <div key={c} className="flex items-center gap-2 rounded-xl bg-muted px-4 py-2 text-[10px] font-black uppercase border border-border group">
+                      <span>{c}</span>
+                      <button type="button" onClick={() => setOriginCountries(n => n.filter(x => x !== c))} className="opacity-40 hover:opacity-100"><X size={12}/></button>
+                      <input type="hidden" name="origin_country" value={c} />
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2 bg-muted/50 rounded-2xl p-2 border border-border">
+                  <input type="text" list="origin-list" value={currentOriginInput} onChange={e => setCurrentOriginInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleAddOrigin(currentOriginInput))} placeholder="Add Country..." className="flex-1 bg-transparent px-4 py-2 text-sm font-bold outline-none text-foreground" />
+                  <datalist id="origin-list">{COMBINED_ORIGINS.map(o => <option key={o} value={o} />)}</datalist>
+                  <button type="button" onClick={() => handleAddOrigin(currentOriginInput)} className="h-10 w-10 flex items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus size={20}/></button>
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><Beaker size={10} /> Processing</label>
-                <input name="process" value={process} onChange={(e) => setProcess(e.target.value)} list="process-list" placeholder="Washed, Natural..." className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground" />
-                <datalist id="process-list">{PROCESSES.map(p => <option key={p} value={p} />)}</datalist>
-              </div>
-
-              <div className="space-y-1.5">
+              {/* Brew Method */}
+              <div className="space-y-1.5 md:col-span-2">
                 <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">Brew Method</label>
                 <input name="brewing_type" value={brewMethod} onChange={(e) => setBrewMethod(e.target.value)} list="brewing-list" placeholder="V60, Aeropress..." className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground" />
                 <datalist id="brewing-list">{BREW_METHODS.map(p => <option key={p} value={p} />)}</datalist>
               </div>
+
+              {/* Given Notes (formerly flavor notes) */}
+              <div className="space-y-4 md:col-span-2">
+                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 italic flex items-center gap-2"><Tag size={10} /> Given Notes</label>
+                <div className="flex flex-wrap gap-2">
+                  {flavorNotes.map((note) => (
+                    <div key={note} className="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-[10px] font-black uppercase tracking-widest">
+                      <span>{note}</span>
+                      <button type="button" onClick={() => setFlavorNotes(n => n.filter(x => x !== note))} className="opacity-60 hover:opacity-100"><X size={12} /></button>
+                      <input type="hidden" name="flavor_notes" value={note} />
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2 bg-muted rounded-2xl p-2 border border-border">
+                  <input type="text" list="lexicon-suggestions" value={currentNote} onChange={(e) => setCurrentNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddNote())} placeholder="Add sensory note..." className="flex-1 bg-transparent px-4 py-2 text-sm font-bold outline-none text-foreground" />
+                  <datalist id="lexicon-suggestions">{LEXICON_NOTES.map(note => <option key={note} value={note} />)}</datalist>
+                  <button type="button" onClick={handleAddNote} className="h-10 w-10 flex items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus size={20}/></button>
+                </div>
+              </div>
             </div>
           </section>
 
+          {/* EXPANDABLE TECHNICAL SECTION */}
           <section className="space-y-6">
-            <button type="button" onClick={() => setShowAdvanced(!showAdvanced)} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 hover:text-foreground transition-colors"><Layers size={14} /> {showAdvanced ? 'Hide Additional Info' : 'Show Additional Info'}</button>
+            <button type="button" onClick={() => setShowAdvanced(!showAdvanced)} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 hover:text-foreground transition-colors"><Layers size={14} /> {showAdvanced ? 'Hide Technical Details' : 'Show Processing & Varietals'}</button>
             {showAdvanced && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-8 p-6 bg-muted rounded-3xl animate-in fade-in zoom-in-95">
-                <div className="space-y-1.5">
-                  <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><Tag size={10} /> Variety</label>
-                  <input name="variety" value={variety} onChange={(e) => setVariety(e.target.value)} placeholder="SL28, Gesha..." list="variety-list" className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground" />
-                  <datalist id="variety-list">{VARIETIES.map(v => <option key={v} value={v} />)}</datalist>
+              <div className="p-6 bg-muted rounded-3xl space-y-8 animate-in fade-in zoom-in-95">
+                {/* Multi-Select Processing */}
+                <div className="space-y-4">
+                  <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><Beaker size={10} /> Processing Method(s)</label>
+                  <div className="flex flex-wrap gap-2">
+                    {processes.map(p => (
+                      <div key={p} className="flex items-center gap-2 rounded-xl bg-card px-3 py-1.5 text-[9px] font-black uppercase tracking-widest border border-border shadow-sm">
+                        <span>{p}</span>
+                        <button type="button" onClick={() => setProcesses(n => n.filter(x => x !== p))} className="opacity-40"><X size={10}/></button>
+                        <input type="hidden" name="process" value={p} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex gap-2 bg-card/50 rounded-xl p-1.5 border border-border shadow-inner">
+                    <input type="text" list="process-list" value={currentProcessInput} onChange={e => setCurrentProcessInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleAddProcess(currentProcessInput))} placeholder="Add method..." className="flex-1 bg-transparent px-3 py-1.5 text-xs font-bold outline-none text-foreground" />
+                    <datalist id="process-list">{PROCESSES.map(p => <option key={p} value={p} />)}</datalist>
+                    <button type="button" onClick={() => handleAddProcess(currentProcessInput)} className="h-8 w-8 flex items-center justify-center rounded-lg bg-primary text-primary-foreground active:scale-95"><Plus size={16}/></button>
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><Mountain size={10} /> Altitude (MASL)</label>
-                  <input name="elevation" value={elevation} onChange={(e) => setElevation(e.target.value)} placeholder='1500' type="text" className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground" />
+
+                {/* Multi-Select Varietal(s) */}
+                <div className="space-y-4">
+                  <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><Tag size={10} /> Varietal(s)</label>
+                  <div className="flex flex-wrap gap-2">
+                    {varieties.map(v => (
+                      <div key={v} className="flex items-center gap-2 rounded-xl bg-card px-3 py-1.5 text-[9px] font-black uppercase tracking-widest border border-border shadow-sm">
+                        <span>{v}</span>
+                        <button type="button" onClick={() => setVarieties(n => n.filter(x => x !== v))} className="opacity-40"><X size={10}/></button>
+                        <input type="hidden" name="variety" value={v} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex gap-2 bg-card/50 rounded-xl p-1.5 border border-border shadow-inner">
+                    <input type="text" list="variety-list" value={currentVarietyInput} onChange={e => setCurrentVarietyInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleAddVariety(currentVarietyInput))} placeholder="Add varietal..." className="flex-1 bg-transparent px-3 py-1.5 text-xs font-bold outline-none text-foreground" />
+                    <datalist id="variety-list">{VARIETIES.map(v => <option key={v} value={v} />)}</datalist>
+                    <button type="button" onClick={() => handleAddVariety(currentVarietyInput)} className="h-8 w-8 flex items-center justify-center rounded-lg bg-primary text-primary-foreground active:scale-95"><Plus size={16}/></button>
+                  </div>
                 </div>
-                <div className="md:col-span-2 space-y-4 pt-4 border-t border-border/50">
+
+                {/* Caffeine Content */}
+                <div className="space-y-4 pt-4 border-t border-border/50">
                   <div className="flex justify-between items-center">
                     <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><Zap size={10} /> Caffeine Content</label>
                     <span className="text-[10px] font-black uppercase tracking-widest text-foreground bg-card px-3 py-1 rounded-lg border border-border shadow-sm">{CAFFEINE_LEVELS[parseInt(caffeine)].label}</span>
@@ -452,49 +306,23 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
             )}
           </section>
 
-          <section className="space-y-6">
-            <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/40 flex items-center gap-2 italic"><Tag size={14} /> Sensory Palette</label>
-            <div className="flex flex-wrap gap-2">
-              {flavorNotes.map((note) => (
-                <div key={note} className="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-[10px] font-black uppercase tracking-widest">
-                  <span>{note}</span>
-                  <button type="button" onClick={() => setFlavorNotes(n => n.filter(x => x !== note))} className="opacity-60 hover:opacity-100 transition-opacity"><X size={12} strokeWidth={3} /></button>
-                  <input type="hidden" name="flavor_notes" value={note} />
-                </div>
-              ))}
+          {/* SECONDARY SECTION (Bottom) */}
+          <section className="space-y-8 pt-4 border-t border-border">
+            {/* Discovery Notes (additional notes) */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 text-muted-foreground/30"><MessageSquare size={14} /><label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Discovery Notes</label></div>
+              <textarea name="notes" value={notes} onChange={(e) => { setNotes(e.target.value); if (textareaRef.current) { textareaRef.current.style.height = 'auto'; textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`; } }} ref={textareaRef} rows={1} placeholder="Sensory info..." className="w-full text-base font-bold text-foreground outline-none bg-transparent placeholder:text-muted-foreground/20 resize-none overflow-hidden min-h-[40px] leading-relaxed" />
             </div>
-            <div className="flex gap-2 bg-muted rounded-2xl p-2 border border-border focus-within:ring-2 focus-within:ring-primary/20 transition-all shadow-inner">
-              <input type="text" list="lexicon-suggestions" value={currentNote} onChange={(e) => setCurrentNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddNote())} placeholder="Add Flavor Note..." className="flex-1 bg-transparent px-4 py-2 text-sm font-bold outline-none placeholder:text-muted-foreground/30 text-foreground" />
-              <datalist id="lexicon-suggestions">{LEXICON_NOTES.map(note => <option key={note} value={note} />)}</datalist>
-              <button type="button" onClick={handleAddNote} className="h-10 w-10 flex items-center justify-center rounded-xl bg-primary text-primary-foreground active:scale-95 transition-all"><Plus size={20} /></button>
+
+            {/* Drink Date (formerly service date) */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-muted-foreground/30"><Calendar size={14} /><label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Drink Date</label></div>
+              <input type="date" name="logged_at" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} className="text-[10px] font-black uppercase tracking-widest text-foreground bg-muted px-4 py-2 rounded-xl border border-border outline-none cursor-pointer" />
             </div>
-          </section>
-
-          <section className="space-y-4 pt-4">
-            <div className="flex items-center gap-3 text-muted-foreground/30"><MessageSquare size={14} /><label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Discovery Notes</label></div>
-            <textarea
-              name="notes"
-              value={notes}
-              onChange={(e) => {
-                setNotes(e.target.value);
-                if (textareaRef.current) {
-                  textareaRef.current.style.height = 'auto';
-                  textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-                }
-              }}
-              ref={textareaRef}
-              rows={1}
-              placeholder="Sensory info..."
-              className="w-full text-base font-bold text-foreground outline-none bg-transparent placeholder:text-muted-foreground/20 resize-none overflow-hidden min-h-[40px] leading-relaxed"
-            />
-          </section>
-
-          <section className="flex items-center justify-between border-t border-border pt-8">
-            <div className="flex items-center gap-2 text-muted-foreground/30"><Calendar size={14} /><label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Service Date</label></div>
-            <input type="date" name="logged_at" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} className="text-[10px] font-black uppercase tracking-widest text-foreground bg-muted px-4 py-2 rounded-xl border border-border outline-none cursor-pointer" />
           </section>
         </div>
 
+        {/* FOOTER: Rating and Buy Again */}
         <section className="bg-primary p-8 md:p-12 space-y-12 text-primary-foreground shrink-0">
           <div className="space-y-10">
             <div className="flex justify-between items-center">
@@ -508,7 +336,6 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
                 ))}
               </div>
             </div>
-
             <div className="space-y-6">
               <div className="flex justify-between items-end">
                 <label className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 italic text-left">Personal Score</label>

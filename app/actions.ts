@@ -239,16 +239,20 @@ export async function deleteAccount(prevState: any) {
 // --- JOURNAL (COFFEE LOG) ACTIONS ---
 // app/actions.ts
 
+/**
+ * Updates or inserts a coffee log entry.
+ * Refactored for multi-select Origin, Variety, and Process, and removal of Elevation.
+ */
 export async function upsertCoffeeLog(
   id: string | null,
   prevState: any,
   formData: FormData
 ) {
-  const supabase = await createClient()
+  const supabase = await createClient();
 
   // 1. Identity Verification
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: "Authentication Required. Session may have expired." }
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Authentication Required. Session may have expired." };
 
   // 2. Security & Data Extraction
   const rating = Number(formData.get('rating')) || 0;
@@ -256,23 +260,30 @@ export async function upsertCoffeeLog(
 
   const coffeeName = formData.get('coffee_name') as string || 'unknown';
   const roasterName = formData.get('roaster_name') as string || 'unknown';
-  const origin = formData.get('origin_country') as string || 'unknown';
-  const variety = formData.get('variety') as string || 'na';
-  const process = formData.get('process') as string || 'na';
+  
+  // HANDLE MULTI-SELECT: Aggregating arrays into comma-separated strings
+  const originArray = formData.getAll('origin_country').map(o => String(o));
+  const originString = originArray.length > 0 ? originArray.join(', ') : 'unknown';
+
+  const varietyArray = formData.getAll('variety').map(v => String(v));
+  const varietyString = varietyArray.length > 0 ? varietyArray.join(', ') : 'na';
+
+  const processArray = formData.getAll('process').map(p => String(p));
+  const processString = processArray.length > 0 ? processArray.join(', ') : 'na';
 
   // 3. Share Code Preservation Logic
-  let finalShareCode = formData.get('share_code') as string | null
-  if (!id) {
-    finalShareCode = generateCleanCode(5); // Assuming logic for uniqueness is handled
+  let finalShareCode = formData.get('share_code') as string | null;
+  if (!id && !finalShareCode) {
+    finalShareCode = generateCleanCode(5);
   }
 
-  // 4. Generate Fingerprint (Dirty version)
+  // 4. Generate Fingerprint (Updated with multi-select aggregated strings)
   const canonicalSlug = [
     `r:${slugify(roasterName)}`,
     `c:${slugify(coffeeName)}`,
-    `o:${slugify(origin)}`,
-    `v:${slugify(variety)}`,
-    `p:${slugify(process)}`
+    `o:${slugify(originString)}`,
+    `v:${slugify(varietyString)}`,
+    `p:${slugify(processString)}`
   ].join('|');
 
   const logPayload = {
@@ -280,34 +291,33 @@ export async function upsertCoffeeLog(
     user_id: user.id,
     coffee_name: coffeeName,
     roaster_name: roasterName,
-    origin_country: origin,
+    origin_country: originString,
     entry_type: formData.get('entry_type'),
     rating: rating,
     notes: formData.get('notes'),
     flavor_notes: formData.getAll('flavor_notes').map(n => String(n)),
     metadata: {
-      process: process !== 'na' ? process : null,
-      variety: variety !== 'na' ? variety : null,
-      elevation: formData.get('elevation'),
+      process: processString !== 'na' ? processString : null,
+      variety: varietyString !== 'na' ? varietyString : null,
       caffeine: formData.get('caffeine') || '4',
+      // Elevation removed per requirements
     },
     share_code: finalShareCode,
     canonical_slug: canonicalSlug,
     logged_at: formData.get('logged_at') || new Date().toISOString(),
     updated_at: new Date().toISOString(),
-  }
+  };
 
   // 5. Database Transaction (Save immediately)
   const { data: newEntry, error } = await supabase
     .from('coffee_entries')
     .upsert(logPayload)
     .select('id, coffee_name, roaster_name, origin_country, metadata')
-    .single()
+    .single();
 
-  if (error) return { error: `Sync failed: ${error.message}` }
+  if (error) return { error: `Sync failed: ${error.message}` };
 
   // 6. GHOST CLERK TRIGGER: Run AI in the background
-  // This does NOT block the 'return' below.
   if (newEntry) {
     waitUntil(ghostClerkNormalize(newEntry.id, {
       coffee_name: newEntry.coffee_name,
@@ -324,7 +334,7 @@ export async function upsertCoffeeLog(
   return {
     success: true,
     newShareCode: finalShareCode
-  }
+  };
 }
 
 
