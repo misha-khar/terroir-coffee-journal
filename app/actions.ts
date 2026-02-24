@@ -737,6 +737,108 @@ export async function getNormalizationFeed() {
   return data || [];
 }
 
+/**
+ * REVERT NORMALIZATION: Restores a coffee entry to its original user-inputted roaster name.
+ * Added: DB result verification, detailed logging, and Roaster Master List recovery.
+ */
+export async function undoNormalization(logId: string) {
+  console.log(`[UNDO] --- STARTING REVERSION FOR LOG: ${logId} ---`);
+  const supabase = await createClient();
+  const user = await getAuthUser();
+  await ensureAdmin(user);
+
+  try {
+    // 1. Fetch the original name from the normalization logs
+    const { data: log, error: logError } = await supabase
+      .from('normalization_logs')
+      .select('entry_id, original_name, was_changed')
+      .eq('id', logId)
+      .single();
+
+    if (logError || !log) {
+      console.error("[UNDO] Log record not found:", logError?.message);
+      return { error: "Normalization record not found." };
+    }
+
+    if (!log.was_changed) {
+      console.log("[UNDO] Entry already reverted or no change recorded.");
+      return { error: "This entry is already in its original state." };
+    }
+
+    // 2. Fetch the current coffee entry to get coffee_name, variety, etc.
+    const { data: entry, error: fetchError } = await supabase
+      .from('coffee_entries')
+      .select('*')
+      .eq('id', log.entry_id)
+      .single();
+
+    if (fetchError || !entry) {
+      console.error("[UNDO] Target entry missing from coffee_entries:", fetchError?.message);
+      return { error: "The coffee entry no longer exists." };
+    }
+
+    // 3. Re-calculate the canonical slug with the ORIGINAL name
+    // Using the slugify helper available in app/actions.ts
+    const revertedSlug = [
+      `r:${slugify(log.original_name)}`,
+      `c:${slugify(entry.coffee_name || 'unknown')}`,
+      `o:${slugify(entry.origin_country || 'unknown')}`,
+      `v:${slugify(entry.metadata?.variety || 'na')}`,
+      `p:${slugify(entry.metadata?.process || 'na')}`
+    ].join('|');
+
+    console.log(`[UNDO] Attempting Update on Entry: ${log.entry_id}`);
+    console.log(`[UNDO] New Target Name: "${log.original_name}" | Slug: ${revertedSlug}`);
+
+    // 4. PERFORM UPDATE & VERIFY (The .select() will fail if RLS blocks the update)
+    const { data: updatedEntry, error: updateError } = await supabase
+      .from('coffee_entries')
+      .update({
+        roaster_name: log.original_name,
+        canonical_slug: revertedSlug
+      })
+      .eq('id', log.entry_id)
+      .select()
+      .maybeSingle(); // Avoid coercion error if RLS returns empty
+
+    if (updateError) {
+      console.error("[UNDO] Database Update Error:", updateError.message);
+      return { error: updateError.message };
+    }
+
+    if (!updatedEntry) {
+      console.error("[UNDO] UPDATE FAILED: Row found but not modified. Check RLS 'UPDATE' permissions.");
+      return { error: "RLS Permission Denied: Admin cannot update this entry." };
+    }
+
+    console.log("[UNDO] DB SUCCESS: Entry updated to", updatedEntry.roaster_name);
+
+    // 5. ROASTER RECOVERY: Ensure the original name is in the roasters table
+    const { error: roasterError } = await supabase
+      .from('roasters')
+      .upsert({ 
+        name: log.original_name, 
+        is_verified: true 
+      }, { onConflict: 'name' });
+    
+    if (roasterError) console.error("[UNDO] Master Roaster update failed:", roasterError.message);
+    else console.log(`[UNDO] Roaster Master List updated with "${log.original_name}"`);
+
+    // 6. Finalize: Mark log as no longer needing reversion
+    await supabase.from('normalization_logs').update({ was_changed: false }).eq('id', logId);
+
+    console.log("[UNDO] --- REVERSION COMPLETE ---");
+    
+    revalidatePath('/admin');
+    revalidatePath('/archive');
+    return { success: `Restored to "${log.original_name}"` };
+
+  } catch (err) {
+    console.error("[UNDO] Critical System Failure:", err);
+    return { error: "An unexpected error occurred during reversion." };
+  }
+}
+
 export async function searchCoffees(query: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

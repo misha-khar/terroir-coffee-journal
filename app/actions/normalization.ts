@@ -11,9 +11,6 @@ const slugify = (str: string) =>
     .replace(/[^a-z0-9]/g, '-')
     .replace(/-+/g, '-'); // Prevent double hyphens
 
-/**
- * Ghost Clerk: Background Neural Normalization & Re-Indexing
- */
 export async function ghostClerkNormalize(entryId: string, rawData: {
   coffee_name: string;
   roaster_name: string;
@@ -27,15 +24,20 @@ export async function ghostClerkNormalize(entryId: string, rawData: {
     const { data: roasters } = await supabase.from('roasters').select('name');
     const masterList = roasters?.map(r => r.name) || [];
 
-    // 2. Intelligence: Gemini 1.5 Flash
+    // 2. Intelligence: Refined Prompt for stricter matching
     const { text: canonicalName } = await generateText({
       model: google("gemini-2.0-flash-lite"),
-      system: `You are a data normalizer for a specialty coffee database. Your job is to deduplicate roaster names.`,
+      system: `You are a precision data normalizer for a specialty coffee database. 
+               Your job is to deduplicate entries ONLY when they are clear typos or casing errors.`,
       prompt: `Input: "${rawData.roaster_name}"
                Master List: [${masterList.join(', ')}]
-               Task: If the input matches an item in the list (considering 'The' prefixes, typos, or casing), return the EXACT name from the list.
-               Otherwise, return the input exactly. 
-               Respond with the name ONLY.`,
+               
+               Task: 
+               1. If the input matches an item in the list (ignoring 'The', typos, or casing), return the EXACT name from the list.
+               2. CRITICAL: If the input is a DISTINCT BRAND that just looks or sounds similar (e.g., "Vigilante" vs "Vignette"), 
+                  return the input exactly as provided. Do NOT merge distinct specialty coffee brands.
+               
+               Return the name ONLY.`,
     });
 
     const cleanedName = canonicalName.trim();

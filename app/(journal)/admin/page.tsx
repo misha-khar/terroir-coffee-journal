@@ -2,12 +2,13 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Users, Zap, Search, Activity } from 'lucide-react'
+import { ArrowLeft, Users, Zap, Search, Activity, ArrowRight } from 'lucide-react'
 import { 
   getAdminUserStats, 
   getRecentRoasters, 
   getGlobalCatalog,
-  getNormalizationFeed // New action to power the AI feed
+  getNormalizationFeed,
+  undoNormalization // Imported new action
 } from '@/app/actions'
 import RoasterManager from '@/components/RoasterManager'
 import AdminCatalogFilter from '@/components/AdminCatalogFilter'
@@ -20,25 +21,31 @@ export default async function AdminPage({
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  // 1. Strict Server-Side Security
-  if (user?.user_metadata?.is_admin !== true) {
+  // 1. Strict Security Gate
+  if (!user) redirect('/')
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('is_admin')
+    .eq('id', user.id)
+    .single()
+
+  if (profile?.is_admin !== true) {
     redirect('/dashboard')
   }
 
-  // 2. Resolve Parameters
+  // 2. Parameters
   const params = await searchParams;
   const query = params.q || '';
   const sort = (params.sort as 'total_logs' | 'avg_rating') || 'total_logs';
 
-  // 3. Data Telemetry
+  // 3. Telemetry
   const userStats = await getAdminUserStats()
   const recentRoasters = await getRecentRoasters()
   const catalog = await getGlobalCatalog(query, sort)
-  const aiFeed = await getNormalizationFeed() // Fetching latest Ghost Clerk logs
+  const aiFeed = await getNormalizationFeed() 
 
   return (
     <div className="min-h-screen bg-[#FDFDFC] pb-20 font-sans selection:bg-zinc-900 selection:text-white">
-      {/* Navigation */}
       <nav className="sticky top-0 z-30 border-b border-zinc-100 bg-white/70 backdrop-blur-lg px-4 py-4">
         <div className="mx-auto max-w-xl flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -64,7 +71,6 @@ export default async function AdminPage({
             </div>
             <span className="text-[10px] font-black text-zinc-300 uppercase tracking-widest">{userStats.length} Total</span>
           </header>
-          
           <div className="rounded-[2.5rem] border border-zinc-100 bg-white overflow-hidden shadow-sm">
             {userStats.length > 0 ? (
               userStats.map((u) => (
@@ -72,9 +78,7 @@ export default async function AdminPage({
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-black uppercase italic tracking-tight text-zinc-900">{u.name}</span>
-                      {u.isTester && (
-                        <span className="bg-zinc-900 text-white text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em]">Tester</span>
-                      )}
+                      {u.isTester && <span className="bg-zinc-900 text-white text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em]">Tester</span>}
                     </div>
                     <p className="text-[10px] font-bold text-zinc-400 font-mono">{u.email}</p>
                   </div>
@@ -90,7 +94,7 @@ export default async function AdminPage({
           </div>
         </section>
 
-        {/* SECTION 02: NEURAL RECONCILIATION FEED */}
+        {/* SECTION 02: NEURAL RECONCILIATION (AI FEED) */}
         <section className="space-y-6">
           <header className="flex items-center gap-3 px-2">
             <div className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-100">
@@ -102,20 +106,32 @@ export default async function AdminPage({
           <div className="rounded-[2.5rem] border border-zinc-100 bg-white overflow-hidden shadow-sm divide-y divide-zinc-50">
             {aiFeed.length > 0 ? (
               aiFeed.map((log) => (
-                <div key={log.id} className="px-8 py-4 hover:bg-zinc-50/50 transition-colors">
-                  <div className="flex justify-between items-center">
-                    <div className="space-y-0.5">
+                <div key={log.id} className="px-8 py-6 hover:bg-zinc-50/50 transition-colors">
+                  <div className="flex justify-between items-center gap-4">
+                    <div className="space-y-1 min-w-0">
                       <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
                         {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </p>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-bold text-zinc-500 line-through decoration-zinc-300">{log.original_name}</span>
-                        <span className="text-zinc-300">→</span>
-                        <span className="text-[11px] font-black text-indigo-600 uppercase italic">{log.normalized_name}</span>
+                      <div className="flex items-center gap-2 truncate">
+                        <span className="text-[11px] font-bold text-zinc-400 line-through decoration-zinc-200">{log.original_name}</span>
+                        <ArrowRight size={10} className="text-zinc-300 shrink-0" />
+                        <span className="text-[11px] font-black text-indigo-600 uppercase italic truncate">{log.normalized_name}</span>
                       </div>
                     </div>
+                    
                     {log.was_changed && (
-                      <span className="bg-indigo-50 text-indigo-600 text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter">Merged</span>
+                      <div className="flex items-center gap-2">
+                        <span className="hidden md:block bg-indigo-50 text-indigo-600 text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter">Merged</span>
+                        {/* THE REVERT BUTTON */}
+                        <form action={async () => {
+                          'use server'
+                          await undoNormalization(log.id)
+                        }}>
+                          <button className="h-9 px-4 rounded-xl bg-zinc-900 text-white text-[9px] font-black uppercase tracking-widest hover:bg-zinc-800 active:scale-95 transition-all shadow-md">
+                            Revert
+                          </button>
+                        </form>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -138,10 +154,8 @@ export default async function AdminPage({
               </div>
               <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Global Trends</h2>
             </div>
-
             <AdminCatalogFilter initialQuery={query} initialSort={sort} />
           </header>
-
           <div className="rounded-[2.5rem] border border-zinc-100 bg-white overflow-hidden shadow-sm">
             {catalog.length > 0 ? (
               catalog.map((coffee) => (
