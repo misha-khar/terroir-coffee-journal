@@ -42,8 +42,11 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const theme = user?.user_metadata?.theme || 'default';
+  const [{ data: { user } }, { data: profile }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from('profiles').select('theme').single(),
+  ]);
+  const theme = profile?.theme || 'default';
 
   return (
     <html lang="en" data-theme={theme}>
