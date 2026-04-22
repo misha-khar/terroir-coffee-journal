@@ -66,8 +66,8 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
   const [editingLog, setEditingLog] = useState<CoffeeLog | null>(null)
 
   // Experience Visibility Tiers
-  const isIntermediate = ['Intermediate', 'Advanced', 'Barista'].includes(experienceLevel)
-  const isExpert = ['Advanced', 'Barista'].includes(experienceLevel)
+  const isIntermediate = ['Home Pro', 'Barista'].includes(experienceLevel)
+  const isExpert = ['Barista'].includes(experienceLevel)
 
   // --- Transformation Logic ---
   // Safely map RawCoffeeLog[] -> CoffeeLog[]

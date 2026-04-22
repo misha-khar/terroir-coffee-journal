@@ -233,7 +233,7 @@ export async function deleteAccount(prevState: any) {
   }
 
   // Redirecting on success
-  redirect('/login');
+  redirect('/');
 }
 
 // --- JOURNAL (COFFEE LOG) ACTIONS ---
