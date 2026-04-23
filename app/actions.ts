@@ -484,13 +484,16 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
 
     const { error: upsertError } = await supabase
       .from('ai_insights')
-      .upsert({
-        user_id: user.id, // This is now the Primary Key
-        content: text,
-        generated_at: new Date().toISOString(),
-        experience_level: experienceLevel,
-        request_type: requestType
-      });
+      .upsert(
+        {
+          user_id: user.id,
+          content: text,
+          generated_at: new Date().toISOString(),
+          experience_level: experienceLevel,
+          request_type: requestType
+        },
+        { onConflict: 'user_id,request_type' }
+      );
 
     if (upsertError) throw upsertError;
 
