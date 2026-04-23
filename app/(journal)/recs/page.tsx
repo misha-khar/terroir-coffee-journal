@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Sparkles, Wand2 } from 'lucide-react'
 import RecommendationEngine from '@/components/RecommendationEngine'
@@ -8,7 +9,7 @@ export default async function RecsPage() {
   const { data: { user } } = await supabase.auth.getUser()
   
   // Ensure user is authenticated
-  if (!user) return null;
+  if (!user) redirect('/');
   
   // FIX: Scoped the fetch to 'user_id' to prevent seeing others' insights
   const { data: insightData } = await supabase
