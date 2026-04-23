@@ -26,6 +26,13 @@ export function fuzzyMatch(term: string, target: string): boolean {
   return distance(s1, s2) <= (s1.length > 5 ? 2 : 1);
 }
 
+export function safeRedirectPath(next: string | null | undefined, fallback = '/dashboard'): string {
+  if (!next) return fallback;
+  const decoded = decodeURIComponent(next);
+  // Reject anything that isn't a plain relative path (no protocol, no double-slash)
+  return /^\/[^/]/.test(decoded) ? decoded : fallback;
+}
+
 const filter = new Filter();
 // Custom alphabet: Alphanumeric minus ambiguous characters (0, O, 1, I, L)
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';

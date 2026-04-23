@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Sparkles, Wand2 } from 'lucide-react'
 import RecommendationEngine from '@/components/RecommendationEngine'
@@ -8,14 +9,17 @@ export default async function RecsPage() {
   const { data: { user } } = await supabase.auth.getUser()
   
   // Ensure user is authenticated
-  if (!user) return null;
+  if (!user) redirect('/');
   
-  // FIX: Scoped the fetch to 'user_id' to prevent seeing others' insights
-  const { data: insightData } = await supabase
+  const { data: insightsRows } = await supabase
     .from('ai_insights')
-    .select('*')
+    .select('request_type, content, generated_at')
     .eq('user_id', user.id)
-    .maybeSingle()
+
+  const initialInsights: Record<string, { content: string; generated_at: string }> =
+    Object.fromEntries(
+      (insightsRows || []).map(row => [row.request_type, { content: row.content, generated_at: row.generated_at }])
+    )
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans pb-20">
@@ -38,10 +42,9 @@ export default async function RecsPage() {
           <p className="text-zinc-400 text-[10px] font-black uppercase tracking-[0.4em] italic">Retail and Ordering Guide</p>
         </header>
 
-        <RecommendationEngine 
-          user={user} 
-          initialInsight={insightData?.content} 
-          initialDate={insightData?.generated_at} 
+        <RecommendationEngine
+          user={user}
+          initialInsights={initialInsights}
         />
       </main>
     </div>
