@@ -11,19 +11,8 @@ const withPWA = require('next-pwa')({
 
 const nextConfig: NextConfig = {
   // Fixes the Turbopack build warning
-  turbopack: {},
-  async headers() {
-    return [
-      {
-        source: '/(.*)',
-        headers: [
-          { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        ],
-      },
-    ];
-  },
+  turbopack: {},  
+  /* Any other config options go here */
 };
 
 export default withPWA(nextConfig);

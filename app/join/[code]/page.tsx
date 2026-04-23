@@ -18,7 +18,7 @@ export default async function JoinPage({
     // Redirect to login but keep the destination in the 'next' param
     // We encode the URI to ensure the redirect string remains valid
     const nextPath = encodeURIComponent(`/dashboard?import=${shareCode}`)
-    redirect(`/?next=${nextPath}`)
+    redirect(`/login?next=${nextPath}`)
   }
 
   // If already logged in, go straight to the dashboard with the trigger
