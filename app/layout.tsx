@@ -1,10 +1,10 @@
 // app/layout.tsx
-import type { Metadata, Viewport } from "next"; 
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import SupportModal from "@/components/SupportModal";
 import { createClient } from "@/lib/supabase/server";
-import InstallPrompt from "@/components/InstallPrompt"; 
+import InstallPrompt from "@/components/InstallPrompt";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -42,15 +42,16 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const supabase = await createClient();
-  const [{ data: { user } }, { data: profile }] = await Promise.all([
-    supabase.auth.getUser(),
-    supabase.from('profiles').select('theme').single(),
-  ]);
-  const theme = profile?.theme || 'default';
+  const { data: { user } } = await supabase.auth.getUser();
+  const theme = user
+    ? ((await supabase.from('profiles').select('theme').eq('id', user.id).single()).data?.theme ?? 'default')
+    : 'default';
 
   return (
-    <html lang="en" data-theme={theme}>
+    <html lang="en" data-theme={theme} suppressHydrationWarning>
       <head>
+        {/* Runs synchronously before first paint — prevents theme flash on hydration */}
+        <script dangerouslySetInnerHTML={{ __html: `document.documentElement.setAttribute('data-theme',${JSON.stringify(theme)})` }} />
         <meta name="google-site-verification" content="5yyjp1_C1c4dx3pAS2k4JeubPTTpvG_wog3-xMuogeQ" />
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/icon.png" />
@@ -58,7 +59,7 @@ export default async function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased transition-colors duration-300 bg-background text-foreground`}>
         {children}
         {user && <SupportModal />}
-        <InstallPrompt /> 
+        <InstallPrompt />
       </body>
     </html>
   );

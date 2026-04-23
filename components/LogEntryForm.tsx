@@ -15,7 +15,7 @@ import { fuzzyMatch } from '@/lib/utils'
 import countries from 'world-countries'
 import {
   X, Plus, Tag, PencilLine, Trash2, Zap, Heart,
-  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, History, Hash
+  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, History, Hash, Check, AlertCircle
 } from 'lucide-react'
 
 interface CoffeeLog {
@@ -104,6 +104,13 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
   const [allUserCoffees, setAllUserCoffees] = useState<{ name: string; method: string | null }[]>([])
   const [allUserCafes, setAllUserCafes] = useState<string[]>([])
   const [roasterSuggestions, setRoasterSuggestions] = useState<string[]>([])
+  const [isImporting, setIsImporting] = useState(false)
+  const [shareCodeInput, setShareCodeInput] = useState(initialImportCode?.toUpperCase() || '')
+  const [importStatus, setImportStatus] = useState<'idle' | 'loading' | 'ready' | 'applied' | 'error'>('idle')
+  const [importError, setImportError] = useState('')
+  type PendingImport = { coffee_name: string; roaster_name: string; origin_country: string; flavor_notes: string[]; caffeine: string; variety: string; process: string }
+  const [pendingImport, setPendingImport] = useState<PendingImport | null>(null)
+  const pendingCodeRef = useRef<string | null>(null)
 
   useEffect(() => {
     getUserCoffeeNames().then(setAllUserCoffees)
@@ -119,6 +126,55 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
     const timer = setTimeout(fetchRoasters, 300)
     return () => clearTimeout(timer)
   }, [roasterName])
+
+  const handleImportCode = useCallback(async (code: string) => {
+    pendingCodeRef.current = code
+    setIsImporting(true)
+    setImportStatus('loading')
+    setImportError('')
+    setPendingImport(null)
+    try {
+      const result = await fetchCoffeeByCode(code)
+      if (pendingCodeRef.current !== code) return  // stale — a newer request is in flight
+      if ('error' in result) {
+        setImportStatus('error')
+        setImportError(result.error as string)
+        return
+      }
+      const { data } = result
+      if (!data) {
+        setImportStatus('error')
+        setImportError('No data returned — try again.')
+        return
+      }
+      setPendingImport(data as PendingImport)
+      setImportStatus('ready')
+    } catch {
+      if (pendingCodeRef.current === code) {
+        setImportStatus('error')
+        setImportError('Network error — check your connection and try again.')
+      }
+    } finally {
+      if (pendingCodeRef.current === code) setIsImporting(false)
+    }
+  }, [])
+
+  const applyImport = () => {
+    if (!pendingImport) return
+    setCoffeeName(pendingImport.coffee_name ?? '')
+    setRoasterName(pendingImport.roaster_name ?? '')
+    if (pendingImport.origin_country) setOriginCountries([pendingImport.origin_country])
+    setFlavorNotes(Array.isArray(pendingImport.flavor_notes) ? pendingImport.flavor_notes : [])
+    if (pendingImport.caffeine) setCaffeine(pendingImport.caffeine)
+    if (pendingImport.variety && pendingImport.variety !== 'N/A') setVarieties([pendingImport.variety])
+    if (pendingImport.process && pendingImport.process !== 'N/A') setProcesses([pendingImport.process])
+    setEntryType('Bag')
+    setImportStatus('applied')
+  }
+
+  useEffect(() => {
+    if (shareCodeInput.length === 5) handleImportCode(shareCodeInput)
+  }, [shareCodeInput, handleImportCode])
 
   const coffeeSuggestions = useMemo(() => {
     if (coffeeName.length < 2) return []
@@ -144,12 +200,68 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
         <h2 className="text-xl md:text-2xl font-black text-foreground italic tracking-tighter uppercase flex items-center gap-3">
           {initialData ? <PencilLine size={24} /> : <Zap size={24} />}
           {initialData ? 'Update Record' : 'Log Coffee'}
+          {isImporting && <Loader2 size={18} className="animate-spin text-muted-foreground/40" />}
         </h2>
         <button type="button" onClick={onClose} className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 active:text-foreground transition-colors"><X size={24} /></button>
       </header>
 
       <form action={formAction} className="flex-1 overflow-y-auto no-scrollbar scroll-smooth flex flex-col">
         <div className="p-6 md:p-8 space-y-10 flex-1">
+          {/* IMPORT FROM SHARE CODE */}
+          {!initialData && (
+            <div className="space-y-2">
+              <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2">
+                <Hash size={10} /> Import from Share Code
+              </label>
+              <div className={`flex items-center rounded-2xl border transition-colors ${
+                importStatus === 'applied'  ? 'bg-primary/5 border-primary/30' :
+                importStatus === 'error'    ? 'bg-destructive/5 border-destructive/30' :
+                'bg-muted/50 border-border'
+              }`}>
+                <input
+                  type="text"
+                  maxLength={5}
+                  value={shareCodeInput}
+                  onChange={(e) => {
+                    const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')
+                    setShareCodeInput(val)
+                    setImportStatus('idle')
+                    setImportError('')
+                    setPendingImport(null)
+                  }}
+                  placeholder="XXXXX"
+                  className="flex-1 bg-transparent px-5 py-3 text-sm font-black uppercase tracking-[0.4em] outline-none text-foreground placeholder:text-muted-foreground/20"
+                />
+                <div className="pr-4 shrink-0">
+                  {importStatus === 'loading' && <Loader2 size={16} className="animate-spin text-muted-foreground/40" />}
+                  {importStatus === 'applied' && <Check size={16} className="text-primary" />}
+                  {importStatus === 'error'   && <AlertCircle size={16} className="text-destructive" />}
+                </div>
+              </div>
+              {importStatus === 'ready' && pendingImport && (
+                <div className="flex items-center justify-between rounded-2xl bg-card border border-border px-5 py-3 shadow-sm">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-foreground truncate">{pendingImport.coffee_name}</p>
+                    <p className="text-[9px] font-black uppercase tracking-[0.15em] text-muted-foreground/50 mt-0.5 truncate">{pendingImport.roaster_name}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={applyImport}
+                    className="ml-4 shrink-0 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-[9px] font-black uppercase tracking-widest active:scale-95 transition-transform"
+                  >
+                    Apply?
+                  </button>
+                </div>
+              )}
+              {importStatus === 'error' && (
+                <p className="text-[9px] font-black uppercase tracking-widest text-destructive px-1">{importError}</p>
+              )}
+              {importStatus === 'applied' && (
+                <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 px-1">Details imported — edit freely below</p>
+              )}
+            </div>
+          )}
+
           {/* TYPE TOGGLE */}
           <div className="flex gap-2 p-1 bg-muted rounded-2xl w-fit">
             {['Cafe', 'At Home'].map((type) => (
