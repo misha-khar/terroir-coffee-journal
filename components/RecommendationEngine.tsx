@@ -1,10 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { formatDistanceToNow } from 'date-fns'
 import { executeAIRequest, submitSupportRequest } from '@/app/actions'
 import { Sparkles, Loader2, Wand2, Lock, Clock, ChevronDown, Coffee, Beaker, BarChart } from 'lucide-react'
+
+const RATE_LIMIT_COOLDOWN_S = 30
 
 const CURATION_MODES = [
   {
@@ -43,9 +45,26 @@ export default function RecommendationEngine({ user, initialInsights }: Recommen
   const [requestSent, setRequestSent] = useState(false)
   const [selectedMode, setSelectedMode] = useState(CURATION_MODES[0].id)
   const [insights, setInsights] = useState<Record<string, InsightData>>(initialInsights || {})
+  const [cooldown, setCooldown] = useState(0)
+  const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const hasAccess = user.user_metadata?.is_tester === true
   const currentInsight = insights[selectedMode] ?? null
+
+  function startCooldown() {
+    if (cooldownRef.current) clearInterval(cooldownRef.current)
+    setCooldown(RATE_LIMIT_COOLDOWN_S)
+    cooldownRef.current = setInterval(() => {
+      setCooldown(prev => {
+        if (prev <= 1) {
+          clearInterval(cooldownRef.current!)
+          cooldownRef.current = null
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+  }
 
   async function handleGenerate() {
     setLoading(true);
@@ -53,7 +72,12 @@ export default function RecommendationEngine({ user, initialInsights }: Recommen
     const res = await executeAIRequest(selectedMode);
 
     if (res.error) {
-      setError(res.error);
+      const isRateLimit = res.error.includes('Resource exhausted') || res.error.includes('Please try again later')
+      if (isRateLimit) {
+        startCooldown()
+      } else {
+        setError(res.error)
+      }
     } else if (res.analysis) {
       setInsights(prev => ({
         ...prev,
@@ -112,11 +136,16 @@ export default function RecommendationEngine({ user, initialInsights }: Recommen
 
         <button
           onClick={handleGenerate}
-          disabled={loading}
+          disabled={loading || cooldown > 0}
           className="group w-full bg-primary rounded-[2.5rem] text-primary-foreground flex flex-col items-center justify-center gap-1 hover:opacity-90 transition-all shadow-xl disabled:opacity-50 min-h-[100px]"
         >
           {loading ? (
             <Loader2 className="animate-spin" size={24} />
+          ) : cooldown > 0 ? (
+            <>
+              <Clock size={24} className="mb-1 opacity-60" />
+              <span className="text-[10px] font-black uppercase tracking-tighter">Retry in {cooldown}s</span>
+            </>
           ) : (
             <>
               <Wand2 size={24} className="mb-1" />
@@ -160,7 +189,14 @@ export default function RecommendationEngine({ user, initialInsights }: Recommen
         </div>
       )}
 
-      {error && <p className="text-center text-[10px] font-black uppercase text-red-400 animate-pulse">{error}</p>}
+      {cooldown > 0 && (
+        <p className="text-center text-[10px] font-black uppercase tracking-widest text-amber-500/70 italic">
+          AI engine is busy — sit tight, the button will unlock shortly.
+        </p>
+      )}
+      {error && cooldown === 0 && (
+        <p className="text-center text-[10px] font-black uppercase text-red-400 animate-pulse">{error}</p>
+      )}
     </div>
   )
 }
