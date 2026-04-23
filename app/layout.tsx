@@ -5,6 +5,7 @@ import "./globals.css";
 import SupportModal from "@/components/SupportModal";
 import { createClient } from "@/lib/supabase/server";
 import InstallPrompt from "@/components/InstallPrompt";
+import { ARCHIVE_THEMES } from "@/lib/themes";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -43,9 +44,11 @@ export default async function RootLayout({
 }>) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const theme = user
+  const rawTheme = user
     ? ((await supabase.from('profiles').select('theme').eq('id', user.id).single()).data?.theme ?? 'default')
     : 'default';
+  const validThemeIds = new Set(ARCHIVE_THEMES.map(t => t.id));
+  const theme = validThemeIds.has(rawTheme) ? rawTheme : 'default';
 
   return (
     <html lang="en" data-theme={theme} suppressHydrationWarning>
