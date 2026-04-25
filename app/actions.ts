@@ -3,12 +3,13 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import BadWordsNext from 'bad-words-next';
 import en from 'bad-words-next/lib/en';
 import { google } from "@ai-sdk/google";
 import { generateText, tool } from "ai";
 import { User } from '@supabase/supabase-js';
-import { generateCleanCode, safeRedirectPath } from '@/lib/utils';
+import { generateCleanCode } from '@/lib/utils';
 import { waitUntil } from '@vercel/functions';
 import { ghostClerkNormalize } from './actions/normalization';
 
@@ -76,6 +77,19 @@ async function ensureAdmin(user: User): Promise<void> {
   }
 }
 
+async function ensureApproved(user: User): Promise<void> {
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('approved')
+    .eq('id', user.id)
+    .single();
+
+  if (!profile || profile.approved !== true) {
+    throw new Error("Unauthorized: Account pending approval.");
+  }
+}
+
 const slugify = (str: string) =>
   str.toLowerCase()
     .trim()
@@ -98,8 +112,9 @@ export async function login(formData: FormData): Promise<never> {
 
   revalidatePath('/', 'layout');
 
-  // 2. REDIRECT: Validate and send the user to the deep link (guards against open redirect)
-  redirect(safeRedirectPath(next));
+  // 2. REDIRECT: Decode and send the user to the deep link
+  // This will take them to /dashboard?import=ROX8N instead of just /dashboard
+  redirect(decodeURIComponent(next));
 }
 
 export async function signup(formData: FormData): Promise<never> {
@@ -181,6 +196,9 @@ export async function updateProfile(prevState: any, formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Identity Verification Failed." }
 
+  const { data: approvalCheck } = await supabase.from('profiles').select('approved').eq('id', user.id).single()
+  if (!approvalCheck?.approved) return { error: "Account pending approval." }
+
   // 1. Extract values exactly as named in the form
   const isPublic = formData.get('is_public_archive') === 'true'
   const isGlobal = formData.get('global_roaster_search') === 'true'
@@ -232,7 +250,7 @@ export async function deleteAccount(prevState: any) {
   }
 
   // Redirecting on success
-  redirect('/');
+  redirect('/login');
 }
 
 // --- JOURNAL (COFFEE LOG) ACTIONS ---
@@ -252,6 +270,9 @@ export async function upsertCoffeeLog(
   // 1. Identity Verification
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Authentication Required. Session may have expired." };
+
+  const { data: approvalCheck } = await supabase.from('profiles').select('approved').eq('id', user.id).single()
+  if (!approvalCheck?.approved) return { error: "Account pending approval." };
 
   // 2. Security & Data Extraction
   const rating = Number(formData.get('rating')) || 0;
@@ -340,6 +361,7 @@ export async function upsertCoffeeLog(
 export async function deleteCoffeeLog(id: string): Promise<void> {
   const supabase = await createClient();
   const user = await getAuthUser();
+  await ensureApproved(user);
   const { error } = await supabase.from('coffee_entries').delete().eq('id', id).eq('user_id', user.id);
   if (error) throw new Error(error.message);
   revalidatePath('/dashboard');
@@ -407,13 +429,7 @@ export async function fetchCoffeeByCode(code: string) {
  * A generalized function to execute AI curation requests using a Supabase prompt registry.
  * Reverted to a non-web search version while maintaining dynamic prompt injection.
  */
-const ALLOWED_AI_REQUEST_TYPES = ['palate-analysis', 'bean-recommendation', 'drink-recommendation'] as const;
-
 export async function executeAIRequest(requestType: string): Promise<ActionResponse> {
-  if (!ALLOWED_AI_REQUEST_TYPES.includes(requestType as typeof ALLOWED_AI_REQUEST_TYPES[number])) {
-    return { error: "Invalid request type." };
-  }
-
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -423,10 +439,13 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
     // SECURE CHECK: Fetch cohort status and level from profiles table
     const { data: profile } = await supabase
       .from('profiles')
-      .select('is_tester, experience_level')
+      .select('is_tester, experience_level, approved')
       .eq('id', user.id)
       .single();
 
+    if (profile?.approved !== true) {
+      return { error: "Access Restricted: Account pending approval." };
+    }
     if (profile?.is_tester !== true) {
       return { error: "Access Restricted: You are not currently in the testing cohort." };
     }
@@ -484,16 +503,13 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
 
     const { error: upsertError } = await supabase
       .from('ai_insights')
-      .upsert(
-        {
-          user_id: user.id,
-          content: text,
-          generated_at: new Date().toISOString(),
-          experience_level: experienceLevel,
-          request_type: requestType
-        },
-        { onConflict: 'user_id,request_type' }
-      );
+      .upsert({
+        user_id: user.id, // This is now the Primary Key
+        content: text,
+        generated_at: new Date().toISOString(),
+        experience_level: experienceLevel,
+        request_type: requestType
+      });
 
     if (upsertError) throw upsertError;
 
@@ -509,13 +525,7 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
 
 // --- DISCOVERY & SUGGESTION ACTIONS ---
 
-const ALLOWED_SUGGESTION_ATTRS = ['roaster_name', 'origin_country', 'coffee_name', 'cafe_name'] as const;
-
 export async function getGlobalSuggestions(searchTerm: string, attribute: string): Promise<string[]> {
-  if (!ALLOWED_SUGGESTION_ATTRS.includes(attribute as typeof ALLOWED_SUGGESTION_ATTRS[number])) {
-    return [];
-  }
-
   try {
     const supabase = await createClient();
     const user = await getAuthUser(); //
@@ -524,9 +534,11 @@ export async function getGlobalSuggestions(searchTerm: string, attribute: string
     // 1. Fetch the preference from the profiles table, not metadata
     const { data: profile } = await supabase
       .from('profiles')
-      .select('global_roaster_search')
+      .select('global_roaster_search, approved')
       .eq('id', user.id)
       .single();
+
+    if (!profile?.approved) return [];
 
     // 2. Determine if global search is actually enabled
     const isGlobalEnabled = profile?.global_roaster_search !== false; //
@@ -565,6 +577,7 @@ export async function getUserCafeSuggestions(): Promise<string[]> {
   try {
     const supabase = await createClient();
     const user = await getAuthUser();
+    await ensureApproved(user);
     const { data } = await supabase.from('coffee_entries').select('cafe_name').eq('user_id', user.id).not('cafe_name', 'is', null);
     return Array.from(new Set(data?.map(item => item.cafe_name))).filter(Boolean) as string[];
   } catch {
@@ -579,6 +592,7 @@ export async function getUserCoffeeNames(): Promise<{ name: string; method: stri
   try {
     const supabase = await createClient();
     const user = await getAuthUser();
+    await ensureApproved(user);
 
     // Fetch name and method, ordered by date so the top of the list is most recent
     const { data } = await supabase
@@ -614,6 +628,7 @@ export async function getLatestEntryByName(coffeeName: string) {
   try {
     const supabase = await createClient();
     const user = await getAuthUser();
+    await ensureApproved(user);
     const { data, error } = await supabase
       .from('coffee_entries')
       .select('*')
@@ -636,6 +651,7 @@ export async function getLatestEntryByName(coffeeName: string) {
 export async function submitSupportRequest(formData: FormData): Promise<ActionResponse> {
   try {
     const user = await getAuthUser();
+    await ensureApproved(user);
     const type = formData.get('type') as string;
     const description = formData.get('description') as string;
     const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
@@ -668,19 +684,80 @@ export async function getAdminUserStats() {
   const user = await getAuthUser();
   await ensureAdmin(user);
 
-  const { data, error } = await supabase
+  // Try with waitlist_ignored first; fall back if the column doesn't exist yet
+  type Row = Record<string, unknown>
+  const primary = await supabase
     .from('profiles')
-    .select(`id, email, screen_name, is_tester, coffee_entries:coffee_entries(count)`)
-    .order('created_at', { ascending: false });
+    .select(`id, email, screen_name, is_tester, approved, waitlist_ignored, coffee_entries:coffee_entries(count)`)
+    .order('created_at', { ascending: false })
 
-  if (error) return [];
-  return data.map(p => ({
-    id: p.id,
-    email: p.email,
-    name: p.screen_name || 'Anonymous Explorer',
-    isTester: p.is_tester,
-    entryCount: p.coffee_entries?.[0]?.count || 0
+  const fallback = primary.error
+    ? await supabase
+        .from('profiles')
+        .select(`id, email, screen_name, is_tester, approved, coffee_entries:coffee_entries(count)`)
+        .order('created_at', { ascending: false })
+    : null
+
+  const rows = (fallback?.data ?? primary.data) as Row[] | null
+  if (!rows) return [];
+
+  return rows.map(p => ({
+    id: p.id as string,
+    email: p.email as string,
+    name: (p.screen_name as string | null) || 'Anonymous Explorer',
+    isTester: p.is_tester as boolean ?? false,
+    approved: p.approved as boolean ?? false,
+    waitlistIgnored: p.waitlist_ignored as boolean ?? false,
+    entryCount: ((p.coffee_entries as { count: number }[] | null)?.[0]?.count) ?? 0,
   }));
+}
+
+export async function approveUser(formData: FormData): Promise<void> {
+  const supabase = await createClient();
+  const user = await getAuthUser();
+  await ensureAdmin(user);
+
+  const targetId = String(formData.get('user_id') ?? '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId)) return;
+
+  const { data: existing } = await supabase
+    .from('profiles')
+    .select('email, approved')
+    .eq('id', targetId)
+    .single();
+
+  if (!existing) return;
+  if (existing.approved) { revalidatePath('/admin'); return; }
+
+  const adminClient = createAdminClient();
+  const { error: updateError } = await adminClient.from('profiles').update({ approved: true }).eq('id', targetId);
+  if (updateError) throw new Error(`Failed to approve user: ${updateError.message}`);
+
+  if (existing.email) {
+    await supabase.auth.signInWithOtp({
+      email: existing.email,
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/dashboard`,
+      },
+    });
+  }
+
+  revalidatePath('/admin');
+}
+
+export async function dismissWaitlistUser(formData: FormData): Promise<void> {
+  const supabase = await createClient();
+  const user = await getAuthUser();
+  await ensureAdmin(user);
+
+  const targetId = String(formData.get('user_id') ?? '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId)) return;
+
+  const adminClient = createAdminClient();
+  await adminClient.from('profiles').update({ waitlist_ignored: true }).eq('id', targetId);
+
+  revalidatePath('/admin');
 }
 
 export async function getRecentRoasters() {
@@ -858,6 +935,9 @@ export async function searchCoffees(query: string) {
   const { data: { user } } = await supabase.auth.getUser();
   
   if (!user || !query.trim()) return [];
+
+  const { data: approvalCheck } = await supabase.from('profiles').select('approved').eq('id', user.id).single()
+  if (!approvalCheck?.approved) return [];
 
   const searchQuery = `%${query.trim()}%`;
 

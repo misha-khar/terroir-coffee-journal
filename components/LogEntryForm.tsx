@@ -152,7 +152,7 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
     setPendingImport(null)
     try {
       const result = await fetchCoffeeByCode(code)
-      if (pendingCodeRef.current !== code) return  // stale — a newer request is in flight
+      if (pendingCodeRef.current !== code) return
       if ('error' in result) {
         setImportStatus('error')
         setImportError(result.error as string)

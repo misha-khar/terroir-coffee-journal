@@ -129,7 +129,7 @@ export default function AIInsights({
             prose-strong:text-foreground prose-strong:font-black
             prose-blockquote:border-l-primary prose-blockquote:italic prose-blockquote:text-muted-foreground prose-blockquote:bg-muted/10 prose-blockquote:py-2 prose-blockquote:rounded-r-xl
             prose-li:text-foreground/70">
-            <ReactMarkdown skipHtml>{insight}</ReactMarkdown>
+            <ReactMarkdown>{insight}</ReactMarkdown>
           </article>
         </div>
       )}

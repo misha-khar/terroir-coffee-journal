@@ -1,5 +1,4 @@
 import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { 
   ArrowLeft, BarChart3, Globe, 
@@ -12,7 +11,7 @@ export default async function StatsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   
-  if (!user) redirect('/');
+  if (!user) return null;
 
   const { data: logs } = await supabase
     .from('coffee_entries')
