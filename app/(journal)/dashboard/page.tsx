@@ -18,7 +18,7 @@ export default async function DashboardPage() {
   // This resolves the Supabase warning by avoiding client-editable user_metadata
   const { data: profile } = await supabase
     .from('profiles')
-    .select('screen_name, experience_level, is_admin')
+    .select('screen_name, experience_level, is_admin, is_tester')
     .eq('id', user.id)
     .single()
 
@@ -26,6 +26,7 @@ export default async function DashboardPage() {
   const displayName = profile?.screen_name || 'Taster'
   const experienceLevel = profile?.experience_level || 'Casual'
   const isAdmin = profile?.is_admin === true
+  const isTester = profile?.is_tester === true
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans selection:bg-zinc-900 selection:text-white flex flex-col">
@@ -61,10 +62,11 @@ export default async function DashboardPage() {
         </header>
 
         {/* Pass the verified isAdmin status down to the Hub */}
-        <DashboardHub 
+        <DashboardHub
           user={user}
-          experienceLevel={experienceLevel} 
-          isAdmin={isAdmin} 
+          experienceLevel={experienceLevel}
+          isAdmin={isAdmin}
+          isTester={isTester}
         />
       </main>
     </div>
