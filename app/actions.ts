@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import BadWordsNext from 'bad-words-next';
 import en from 'bad-words-next/lib/en';
 import { google } from "@ai-sdk/google";
@@ -716,7 +717,9 @@ export async function approveUser(formData: FormData): Promise<void> {
   if (!existing) return;
   if (existing.approved) { revalidatePath('/admin'); return; }
 
-  await supabase.from('profiles').update({ approved: true }).eq('id', targetId);
+  const adminClient = createAdminClient();
+  const { error: updateError } = await adminClient.from('profiles').update({ approved: true }).eq('id', targetId);
+  if (updateError) throw new Error(`Failed to approve user: ${updateError.message}`);
 
   if (existing.email) {
     await supabase.auth.signInWithOtp({
