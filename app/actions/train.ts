@@ -6,9 +6,20 @@ import { redirect } from 'next/navigation'
 const SCORE_ATTRS = ['aroma', 'flavor', 'aftertaste', 'acidity', 'body', 'balance', 'sweetness', 'mouthfeel', 'overall'] as const
 const WEIGHTED_ATTRS = new Set(['acidity', 'body', 'balance'])
 
+const VALID_ENTRY_MODES  = new Set(['single', 'multi'])
+const VALID_SCORING_MODES = new Set(['simple', 'brewers_cup'])
+const VALID_MULTI_TYPES  = new Set(['same_coffee_diff_variables', 'two_different_coffees'])
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 function parseScore(value: FormDataEntryValue | null): number {
   const n = parseFloat(String(value ?? '0'))
   return isNaN(n) ? 0 : Math.min(9, Math.max(0, n))
+}
+
+function parseUuid(value: FormDataEntryValue | null): string | null {
+  if (!value) return null
+  const s = String(value)
+  return UUID_RE.test(s) ? s : null
 }
 
 function buildScores(formData: FormData, side: 'a' | 'b') {
@@ -46,12 +57,22 @@ export async function saveTrainSession(formData: FormData) {
     redirect('/dashboard?error=Access+Restricted')
   }
 
-  const entry_mode = String(formData.get('entry_mode') ?? 'single')
-  const multi_type = formData.get('multi_type') ? String(formData.get('multi_type')) : null
-  const scoring_mode = String(formData.get('scoring_mode') ?? 'simple')
-  const coffee_a_id = formData.get('coffee_a_id') ? String(formData.get('coffee_a_id')) : null
-  const coffee_b_raw = formData.get('coffee_b_id')
-  const coffee_b_id = entry_mode === 'multi' && coffee_b_raw ? String(coffee_b_raw) : null
+  const entry_mode  = String(formData.get('entry_mode')  ?? '')
+  const scoring_mode = String(formData.get('scoring_mode') ?? '')
+  const multi_type_raw = String(formData.get('multi_type') ?? '')
+
+  if (!VALID_ENTRY_MODES.has(entry_mode) || !VALID_SCORING_MODES.has(scoring_mode)) {
+    redirect('/train?error=Invalid+request')
+  }
+
+  const multi_type = VALID_MULTI_TYPES.has(multi_type_raw) ? multi_type_raw : null
+
+  if (entry_mode === 'multi' && !multi_type) {
+    redirect('/train?error=Invalid+request')
+  }
+
+  const coffee_a_id = parseUuid(formData.get('coffee_a_id'))
+  const coffee_b_id = entry_mode === 'multi' ? parseUuid(formData.get('coffee_b_id')) : null
 
   const session_data: Record<string, unknown> = { a: buildSide(formData, 'a', scoring_mode) }
   if (entry_mode === 'multi') {

@@ -12,7 +12,8 @@ type Step = 'mode' | 'sub_mode' | 'coffee' | 'brew' | 'results'
 type EntryMode = 'single' | 'multi'
 type MultiType = 'same_coffee_diff_variables' | 'two_different_coffees'
 type ScoringMode = 'simple' | 'brewers_cup'
-type Scores = Record<string, number>
+// Stored as strings so controlled inputs allow clearing before retyping
+type Scores = Record<string, string>
 
 const ATTRS: { key: string; label: string; weighted: boolean }[] = [
   { key: 'aroma',      label: 'Aroma',      weighted: false },
@@ -26,17 +27,19 @@ const ATTRS: { key: string; label: string; weighted: boolean }[] = [
   { key: 'overall',    label: 'Overall',    weighted: false },
 ]
 
-const defaultScores = (): Scores => Object.fromEntries(ATTRS.map(a => [a.key, 0]))
+const defaultScores = (): Scores => Object.fromEntries(ATTRS.map(a => [a.key, '0']))
+
+const toNum = (v: string) => { const n = parseFloat(v); return isNaN(n) ? 0 : n }
 
 const calcTotal = (scores: Scores) =>
-  ATTRS.reduce((sum, a) => sum + (scores[a.key] ?? 0) * (a.weighted ? 2 : 1), 0)
+  ATTRS.reduce((sum, a) => sum + toNum(scores[a.key] ?? '0') * (a.weighted ? 2 : 1), 0)
 
 const STEPS: Step[] = ['mode', 'sub_mode', 'coffee', 'brew', 'results']
 
 function BrewersCupSheet({ side, scores, onChange }: {
   side: 'a' | 'b'
   scores: Scores
-  onChange: (key: string, val: number) => void
+  onChange: (key: string, val: string) => void
 }) {
   const total = calcTotal(scores)
   return (
@@ -55,14 +58,14 @@ function BrewersCupSheet({ side, scores, onChange }: {
             min="0"
             max="9"
             step="0.25"
-            value={scores[key] ?? 0}
-            onChange={e => onChange(key, parseFloat(e.target.value) || 0)}
+            value={scores[key] ?? '0'}
+            onChange={e => onChange(key, e.target.value)}
             className="w-20 h-10 rounded-xl border border-zinc-200 bg-zinc-50 text-center text-sm font-bold focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all"
           />
           <div className="flex-1 h-1.5 bg-zinc-100 rounded-full overflow-hidden">
             <div
               className="h-full bg-zinc-900 rounded-full transition-all duration-150"
-              style={{ width: `${((scores[key] ?? 0) / 9) * 100}%` }}
+              style={{ width: `${(toNum(scores[key] ?? '0') / 9) * 100}%` }}
             />
           </div>
         </div>
