@@ -2,13 +2,14 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Users, Zap, Search, Activity, ArrowRight } from 'lucide-react'
-import { 
-  getAdminUserStats, 
-  getRecentRoasters, 
+import { ArrowLeft, Users, Zap, Search, Activity, ArrowRight, Clock } from 'lucide-react'
+import {
+  getAdminUserStats,
+  getRecentRoasters,
   getGlobalCatalog,
   getNormalizationFeed,
-  undoNormalization // Imported new action
+  undoNormalization,
+  approveUser,
 } from '@/app/actions'
 import RoasterManager from '@/components/RoasterManager'
 import AdminCatalogFilter from '@/components/AdminCatalogFilter'
@@ -40,9 +41,11 @@ export default async function AdminPage({
 
   // 3. Telemetry
   const userStats = await getAdminUserStats()
+  const pendingUsers = userStats.filter(u => !u.approved)
+  const activeUsers  = userStats.filter(u =>  u.approved)
   const recentRoasters = await getRecentRoasters()
   const catalog = await getGlobalCatalog(query, sort)
-  const aiFeed = await getNormalizationFeed() 
+  const aiFeed = await getNormalizationFeed()
 
   return (
     <div className="min-h-screen bg-[#FDFDFC] pb-20 font-sans selection:bg-zinc-900 selection:text-white">
@@ -59,7 +62,48 @@ export default async function AdminPage({
       </nav>
 
       <main className="mx-auto max-w-xl px-4 py-12 space-y-12">
-        
+
+        {/* SECTION 00: ACCESS REQUESTS */}
+        <section className="space-y-6">
+          <header className="flex items-center justify-between px-2">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-amber-500 flex items-center justify-center text-white shadow-lg shadow-amber-100">
+                <Clock size={20} />
+              </div>
+              <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Access Requests</h2>
+            </div>
+            {pendingUsers.length > 0 && (
+              <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">{pendingUsers.length} Pending</span>
+            )}
+          </header>
+          <div className="rounded-[2.5rem] border border-zinc-100 bg-white overflow-hidden shadow-sm">
+            {pendingUsers.length > 0 ? (
+              pendingUsers.map((u) => (
+                <div key={u.id} className="px-8 py-6 border-b border-zinc-50 last:border-0 flex justify-between items-center gap-4 hover:bg-zinc-50/50 transition-colors">
+                  <div className="space-y-1 min-w-0">
+                    <span className="text-sm font-black uppercase italic tracking-tight text-zinc-900 block truncate">{u.name}</span>
+                    <p className="text-[10px] font-bold text-zinc-400 font-mono truncate">{u.email}</p>
+                  </div>
+                  <form action={async (formData) => {
+                    'use server'
+                    await approveUser(formData)
+                  }}>
+                    <input type="hidden" name="user_id" value={u.id} />
+                    <button
+                      type="submit"
+                      className="shrink-0 px-5 py-2.5 rounded-xl bg-zinc-900 text-white text-[9px] font-black uppercase tracking-widest hover:bg-zinc-700 active:scale-95 transition-all shadow-md"
+                    >
+                      Approve
+                    </button>
+                  </form>
+                </div>
+              ))
+            ) : (
+              <div className="p-16 text-center text-[10px] font-black uppercase tracking-widest text-zinc-300 italic">No pending requests.</div>
+            )}
+          </div>
+        </section>
+
         {/* SECTION 01: ACTIVE DISCOVERERS */}
         <section className="space-y-6">
           <header className="flex items-center justify-between px-2">
@@ -69,11 +113,11 @@ export default async function AdminPage({
               </div>
               <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Active Discoverers</h2>
             </div>
-            <span className="text-[10px] font-black text-zinc-300 uppercase tracking-widest">{userStats.length} Total</span>
+            <span className="text-[10px] font-black text-zinc-300 uppercase tracking-widest">{activeUsers.length} Total</span>
           </header>
           <div className="rounded-[2.5rem] border border-zinc-100 bg-white overflow-hidden shadow-sm">
-            {userStats.length > 0 ? (
-              userStats.map((u) => (
+            {activeUsers.length > 0 ? (
+              activeUsers.map((u) => (
                 <div key={u.id} className="px-8 py-6 border-b border-zinc-50 last:border-0 flex justify-between items-center group hover:bg-zinc-50/50 transition-colors">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
