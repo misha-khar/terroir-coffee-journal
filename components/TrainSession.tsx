@@ -8,12 +8,13 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, ArrowRight, FlaskConical, Loader2, CheckCircle2 } from 'lucide-react'
 
-type Step = 'mode' | 'sub_mode' | 'coffee' | 'brew' | 'results'
+type Step = 'mode' | 'multi_type' | 'scoring' | 'coffee' | 'brew' | 'results'
 type EntryMode = 'single' | 'multi'
 type MultiType = 'same_coffee_diff_variables' | 'two_different_coffees'
-type ScoringMode = 'simple' | 'brewers_cup'
+type ScoringMode = 'simple' | 'sensory_card' | 'brewers_cup'
 // Stored as strings so controlled inputs allow clearing before retyping
 type Scores = Record<string, string>
+type SensoryScores = Record<string, number>
 
 const ATTRS: { key: string; label: string; weighted: boolean }[] = [
   { key: 'aroma',      label: 'Aroma',      weighted: false },
@@ -27,14 +28,25 @@ const ATTRS: { key: string; label: string; weighted: boolean }[] = [
   { key: 'overall',    label: 'Overall',    weighted: false },
 ]
 
+const SENSORY_ATTRS: { key: string; label: string; low: string; high: string }[] = [
+  { key: 'aroma',     label: 'Aroma',     low: 'Faint',  high: 'Intense'   },
+  { key: 'acidity',   label: 'Acidity',   low: 'Flat',   high: 'Bright'    },
+  { key: 'body',      label: 'Body',      low: 'Thin',   high: 'Full'      },
+  { key: 'sweetness', label: 'Sweetness', low: 'Dry',    high: 'Sweet'     },
+  { key: 'finish',    label: 'Finish',    low: 'Short',  high: 'Lingering' },
+  { key: 'overall',   label: 'Overall',   low: '',       high: ''          },
+]
+
 const defaultScores = (): Scores => Object.fromEntries(ATTRS.map(a => [a.key, '0']))
+const defaultSensoryScores = (): SensoryScores => Object.fromEntries(SENSORY_ATTRS.map(a => [a.key, 0]))
 
 const toNum = (v: string) => { const n = parseFloat(v); return isNaN(n) ? 0 : n }
 
 const calcTotal = (scores: Scores) =>
   ATTRS.reduce((sum, a) => sum + toNum(scores[a.key] ?? '0') * (a.weighted ? 2 : 1), 0)
 
-const STEPS: Step[] = ['mode', 'sub_mode', 'coffee', 'brew', 'results']
+const SINGLE_STEPS: Step[] = ['mode', 'scoring', 'coffee', 'brew', 'results']
+const MULTI_STEPS:  Step[] = ['mode', 'multi_type', 'scoring', 'coffee', 'brew', 'results']
 
 function BrewersCupSheet({ side, scores, onChange }: {
   side: 'a' | 'b'
@@ -81,10 +93,54 @@ function BrewersCupSheet({ side, scores, onChange }: {
   )
 }
 
-function StepDots({ current }: { current: number }) {
+function SensoryCardSheet({ side, scores, onChange }: {
+  side: 'a' | 'b'
+  scores: SensoryScores
+  onChange: (key: string, val: number) => void
+}) {
+  return (
+    <div className="space-y-5">
+      {SENSORY_ATTRS.map(({ key, label, low, high }) => (
+        <div key={key} className="space-y-1.5">
+          <span className="text-[10px] font-black uppercase tracking-wider text-zinc-600">{label}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-[9px] font-bold text-zinc-300 w-14 text-right shrink-0 leading-tight">{low}</span>
+            <div className="flex gap-1.5">
+              {[1, 2, 3, 4, 5].map(n => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => onChange(key, scores[key] === n ? 0 : n)}
+                  className={`w-9 h-9 rounded-full text-[11px] font-black transition-all active:scale-95 ${
+                    scores[key] === n
+                      ? 'bg-zinc-900 text-white shadow-md'
+                      : 'border-2 border-zinc-200 text-zinc-400 hover:border-zinc-500 hover:text-zinc-700'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <span className="text-[9px] font-bold text-zinc-300 w-14 shrink-0 leading-tight">{high}</span>
+          </div>
+          <input type="hidden" name={`sensory_${key}_${side}`} value={scores[key] ?? 0} />
+        </div>
+      ))}
+      <div className="pt-2">
+        <textarea
+          name={`sensory_notes_${side}`}
+          placeholder="Stand-out notes — anything the attributes don't capture..."
+          className="w-full min-h-[80px] rounded-xl border border-zinc-100 bg-zinc-50 p-4 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none resize-none"
+        />
+      </div>
+    </div>
+  )
+}
+
+function StepDots({ total, current }: { total: number; current: number }) {
   return (
     <div className="flex gap-1.5 justify-center mb-10">
-      {STEPS.map((_, i) => (
+      {Array.from({ length: total }).map((_, i) => (
         <div
           key={i}
           className={`h-1.5 rounded-full transition-all duration-300 ${
@@ -131,14 +187,17 @@ export default function TrainSession() {
   const [brewNotesB, setBrewNotesB] = useState('')
   const [scoresA, setScoresA] = useState<Scores>(defaultScores())
   const [scoresB, setScoresB] = useState<Scores>(defaultScores())
+  const [sensoryScoresA, setSensoryScoresA] = useState<SensoryScores>(defaultSensoryScores())
+  const [sensoryScoresB, setSensoryScoresB] = useState<SensoryScores>(defaultSensoryScores())
   const [isPending, setIsPending] = useState(false)
 
   const isMulti = entryMode === 'multi'
   const isSameVariables = multiType === 'same_coffee_diff_variables'
-  const stepIndex = STEPS.indexOf(step)
+  const steps = isMulti ? MULTI_STEPS : SINGLE_STEPS
+  const stepIndex = steps.indexOf(step)
 
   const goBack = () => {
-    if (stepIndex > 0) setStep(STEPS[stepIndex - 1])
+    if (stepIndex > 0) setStep(steps[stepIndex - 1])
   }
 
   return (
@@ -165,7 +224,7 @@ export default function TrainSession() {
         <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-300 italic">Train</span>
       </nav>
 
-      <StepDots current={stepIndex} />
+      <StepDots total={steps.length} current={stepIndex} />
 
       {/* ── Step 1: Mode ── */}
       {step === 'mode' && (
@@ -184,90 +243,66 @@ export default function TrainSession() {
           <ChoiceCard
             title="Single Coffee"
             subtitle="Log one brew — quick notes or full scoresheet"
-            onClick={() => { setEntryMode('single'); setStep('sub_mode') }}
+            onClick={() => { setEntryMode('single'); setStep('scoring') }}
           />
           <ChoiceCard
             title="Multi Coffee"
             subtitle="Compare two brews side by side"
-            onClick={() => { setEntryMode('multi'); setStep('sub_mode') }}
+            onClick={() => { setEntryMode('multi'); setStep('multi_type') }}
           />
         </div>
       )}
 
-      {/* ── Step 2: Sub-mode ── */}
-      {step === 'sub_mode' && (
+      {/* ── Step 2 (multi only): Multi Type ── */}
+      {step === 'multi_type' && (
         <div className="space-y-4">
           <header className="mb-10 text-center">
             <h1 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter leading-none text-zinc-900">
-              {isMulti ? "What's the comparison?" : 'How do you want to score?'}
+              What&apos;s the comparison?
             </h1>
             <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-400">Select a mode</p>
           </header>
-
-          {!isMulti && (
-            <>
-              <ChoiceCard
-                title="Quick Notes"
-                subtitle="Freeform sensory logging"
-                onClick={() => { setScoringMode('simple'); setStep('coffee') }}
-              />
-              <ChoiceCard
-                title="Brewers Cup Scoresheet"
-                subtitle="WBrC 9-attribute scoring · 0–9"
-                onClick={() => { setScoringMode('brewers_cup'); setStep('coffee') }}
-              />
-            </>
-          )}
-
-          {isMulti && (
-            <>
-              <ChoiceCard
-                title="Same Coffee, Different Variable"
-                subtitle="Isolate one parameter — quick notes"
-                onClick={() => {
-                  setMultiType('same_coffee_diff_variables')
-                  setScoringMode('simple')
-                  setStep('coffee')
-                }}
-              />
-              <ChoiceCard
-                title="Two Different Coffees"
-                subtitle="Side-by-side comparison — quick notes"
-                onClick={() => {
-                  setMultiType('two_different_coffees')
-                  setScoringMode('simple')
-                  setStep('coffee')
-                }}
-              />
-              <div className="pt-3 space-y-3">
-                <p className="text-center text-[9px] font-black uppercase tracking-widest text-zinc-300">
-                  — or score competitively —
-                </p>
-                <ChoiceCard
-                  title="Same Variable — Scoresheet"
-                  subtitle="Variable isolation + WBrC scoring"
-                  onClick={() => {
-                    setMultiType('same_coffee_diff_variables')
-                    setScoringMode('brewers_cup')
-                    setStep('coffee')
-                  }}
-                />
-                <ChoiceCard
-                  title="Two Coffees — Scoresheet"
-                  subtitle="Full A/B comparison + WBrC scoring"
-                  onClick={() => {
-                    setMultiType('two_different_coffees')
-                    setScoringMode('brewers_cup')
-                    setStep('coffee')
-                  }}
-                />
-              </div>
-            </>
-          )}
+          <ChoiceCard
+            title="Same Coffee, Different Variable"
+            subtitle="Isolate one parameter across two brews"
+            onClick={() => { setMultiType('same_coffee_diff_variables'); setStep('scoring') }}
+          />
+          <ChoiceCard
+            title="Two Different Coffees"
+            subtitle="Side-by-side comparison"
+            onClick={() => { setMultiType('two_different_coffees'); setStep('scoring') }}
+          />
         </div>
       )}
 
-      {/* ── Step 3: Coffee Selection ── */}
+      {/* ── Step 2/3: Scoring Mode ── */}
+      {step === 'scoring' && (
+        <div className="space-y-4">
+          <header className="mb-10 text-center">
+            <h1 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter leading-none text-zinc-900">
+              How do you want to score?
+            </h1>
+            <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-400">Choose a scoring mode</p>
+          </header>
+          <ChoiceCard
+            title="Quick Notes"
+            subtitle="Freeform sensory logging"
+            onClick={() => { setScoringMode('simple'); setStep('coffee') }}
+          />
+          <ChoiceCard
+            title="Sensory Card"
+            subtitle="6 attributes · 1–5 scale · guided rating"
+            onClick={() => { setScoringMode('sensory_card'); setStep('coffee') }}
+          />
+          <ChoiceCard
+            title="Brewers Cup Scoresheet"
+            subtitle="WBrC 9-attribute scoring · 0–9"
+            onClick={() => { setScoringMode('brewers_cup'); setStep('coffee') }}
+          />
+        </div>
+      )}
+
+      {/* ── Step 3/4: Coffee Selection ── */}
       {step === 'coffee' && (
         <div className="space-y-8">
           <header className="mb-10 text-center">
@@ -326,7 +361,7 @@ export default function TrainSession() {
         </div>
       )}
 
-      {/* ── Step 4: Brew Notes ── */}
+      {/* ── Step 4/5: Brew Notes ── */}
       {step === 'brew' && (
         <div className="space-y-8">
           <header className="mb-10 text-center">
@@ -377,7 +412,7 @@ export default function TrainSession() {
         </div>
       )}
 
-      {/* ── Step 5: Results + Submit ── */}
+      {/* ── Step 5/6: Results + Submit ── */}
       {step === 'results' && (
         <form action={saveTrainSession} onSubmit={() => setIsPending(true)}>
           {/* Pass all prior state as hidden inputs */}
@@ -392,11 +427,17 @@ export default function TrainSession() {
           <div className="space-y-8">
             <header className="mb-10 text-center">
               <h1 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter leading-none text-zinc-900">
-                {scoringMode === 'brewers_cup' ? 'Score the Cup' : 'Sensory Notes'}
+                {scoringMode === 'brewers_cup'
+                  ? 'Score the Cup'
+                  : scoringMode === 'sensory_card'
+                  ? 'Sensory Card'
+                  : 'Sensory Notes'}
               </h1>
               <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-400">
                 {scoringMode === 'brewers_cup'
                   ? 'WBrC attributes · 0–9 scale · 0.25 increments · weighted ×2 for Acidity, Body, Balance'
+                  : scoringMode === 'sensory_card'
+                  ? '6 attributes · 1–5 scale · click again to deselect'
                   : 'What did you taste?'}
               </p>
             </header>
@@ -415,6 +456,14 @@ export default function TrainSession() {
                       side="a"
                       scores={scoresA}
                       onChange={(key, val) => setScoresA(prev => ({ ...prev, [key]: val }))}
+                    />
+                  </div>
+                ) : scoringMode === 'sensory_card' ? (
+                  <div className="bg-white rounded-[2rem] border border-zinc-100 p-6 shadow-sm">
+                    <SensoryCardSheet
+                      side="a"
+                      scores={sensoryScoresA}
+                      onChange={(key, val) => setSensoryScoresA(prev => ({ ...prev, [key]: val }))}
                     />
                   </div>
                 ) : (
@@ -438,6 +487,14 @@ export default function TrainSession() {
                         side="b"
                         scores={scoresB}
                         onChange={(key, val) => setScoresB(prev => ({ ...prev, [key]: val }))}
+                      />
+                    </div>
+                  ) : scoringMode === 'sensory_card' ? (
+                    <div className="bg-white rounded-[2rem] border border-zinc-100 p-6 shadow-sm">
+                      <SensoryCardSheet
+                        side="b"
+                        scores={sensoryScoresB}
+                        onChange={(key, val) => setSensoryScoresB(prev => ({ ...prev, [key]: val }))}
                       />
                     </div>
                   ) : (
