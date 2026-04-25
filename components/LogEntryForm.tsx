@@ -494,7 +494,7 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
               <button type="button" onClick={async () => { if (confirm('Purge Record?')) { await deleteCoffeeLog(initialData.id); onClose(); } }} className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[2rem] bg-primary-foreground/10 text-primary-foreground hover:bg-destructive hover:text-white active:scale-95 transition-all"><Trash2 size={24} /></button>
             )}
             <button disabled={isPending} className="flex-1 rounded-[2.25rem] bg-primary-foreground py-6 text-xs font-black uppercase tracking-[0.3em] text-primary active:scale-[0.98] disabled:opacity-50 transition-all shadow-xl">
-              {isPending ? 'Syncing...' : initialData ? 'Update Archive' : 'Commit to Vault'}
+              {isPending ? 'Saving...' : initialData ? 'Update Entry' : 'Save Entry'}
             </button>
           </div>
         </section>

@@ -67,7 +67,7 @@ export default async function AdminPage({
               <div className="h-10 w-10 rounded-xl bg-zinc-900 flex items-center justify-center text-white shadow-lg shadow-zinc-200">
                 <Users size={20} />
               </div>
-              <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Active Discoverers</h2>
+              <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Active Users</h2>
             </div>
             <span className="text-[10px] font-black text-zinc-300 uppercase tracking-widest">{userStats.length} Total</span>
           </header>
@@ -89,18 +89,18 @@ export default async function AdminPage({
                 </div>
               ))
             ) : (
-              <div className="p-16 text-center text-[10px] font-black uppercase tracking-widest text-zinc-300 italic">Telemetry silent.</div>
+              <div className="p-16 text-center text-[10px] font-black uppercase tracking-widest text-zinc-300 italic">No users yet.</div>
             )}
           </div>
         </section>
 
-        {/* SECTION 02: NEURAL RECONCILIATION (AI FEED) */}
+        {/* SECTION 02: AI ROASTER CLEANUP (AI FEED) */}
         <section className="space-y-6">
           <header className="flex items-center gap-3 px-2">
             <div className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-100">
               <Activity size={20} />
             </div>
-            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Neural Reconciliation</h2>
+            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">AI Roaster Cleanup</h2>
           </header>
 
           <div className="rounded-[2.5rem] border border-zinc-100 bg-white overflow-hidden shadow-sm divide-y divide-zinc-50">
@@ -137,7 +137,7 @@ export default async function AdminPage({
                 </div>
               ))
             ) : (
-              <div className="p-12 text-center text-[10px] font-black uppercase tracking-widest text-zinc-300 italic">AI Clerk idle.</div>
+              <div className="p-12 text-center text-[10px] font-black uppercase tracking-widest text-zinc-300 italic">No activity yet.</div>
             )}
           </div>
         </section>
@@ -183,7 +183,7 @@ export default async function AdminPage({
             <div className="flex items-center gap-2 px-8">
                 <Zap size={12} className="text-zinc-300" />
                 <p className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-300">
-                    System Version: 1.5.5 // Vaulted Intelligence: Verified
+                    System Version: 1.5.5 // System Online
                 </p>
             </div>
         </section>

@@ -203,14 +203,14 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
   if (error) {
     console.error("Supabase Error:", error)
-    return { error: `Vault Sync Error: ${error.message}` }
+    return { error: `Couldn't save settings: ${error.message}` }
   }
 
   // 3. Force UI Refresh
   revalidatePath('/settings')
 
   return {
-    success: "Vault Synchronized.",
+    success: "Settings saved.",
     newIsPublic: isPublic,
     newGlobalSearch: isGlobal
   }
@@ -228,7 +228,7 @@ export async function deleteAccount(prevState: any) {
 
   if (error) {
     console.error("Purge Error:", error);
-    return { error: "The Vault could not be purged: " + error.message };
+    return { error: "Couldn't delete your account: " + error.message };
   }
 
   // Redirecting on success
@@ -351,7 +351,7 @@ export async function fetchCoffeeByCode(code: string) {
   // 1. Sanitization & Input Validation
   const sanitizedCode = code?.trim().toUpperCase();
   if (!sanitizedCode || sanitizedCode.length !== 5) {
-    return { error: "Invalid Vault Code format." };
+    return { error: "Invalid share code format." };
   }
 
   // 2. The Secure Query
@@ -381,7 +381,7 @@ export async function fetchCoffeeByCode(code: string) {
 
   // If data is null, it means the code doesn't exist OR the profile is private.
   // We keep the error message generic to prevent "User Enumeration" (guessing valid codes).
-  if (!data) return { error: "Vault entry not found or is set to private." };
+  if (!data) return { error: "Coffee not found or is set to private." };
 
   // 4. Safe Payload Extraction
   // We explicitly map the data to ensure internal DB IDs or PII aren't leaked.
