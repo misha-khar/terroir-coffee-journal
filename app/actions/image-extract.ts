@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { google } from '@ai-sdk/google'
 import { generateText } from 'ai'
-import { VARIETIES, PROCESSES, LEXICON_NOTES } from '@/lib/coffee-data'
+import { VARIETIES, PROCESSES } from '@/lib/coffee-data'
 
 export interface ExtractedCoffeeData {
   coffee_name:    string | null
@@ -114,14 +114,15 @@ Fields to extract:
 - origin_country: string[] | null  (list of country names, e.g. ["Ethiopia"])
 - variety: string[] | null  — match to this list when possible: ${VARIETIES.join(', ')}
 - process: string[] | null  — match to this list when possible: ${PROCESSES.join(', ')}
-- flavor_notes: string[] | null  — match to this list when possible: ${LEXICON_NOTES.join(', ')}
+- flavor_notes: string[] | null  — copy the exact words printed on the bag; do NOT paraphrase or substitute synonyms
 - notes: string | null  (other useful details: farm, lot, elevation, producer — not tasting copy)
 
 Rules:
 - Return null for any field you cannot confidently read from the image.
 - Never invent or guess values not visible in the image.
-- For variety, process, and flavor_notes: prefer the closest term from the provided lists; use the text as-written only if no list match is close.
-- flavor_notes must be tasting/sensory descriptors only — exclude marketing phrases.`
+- For variety and process: prefer the closest term from the provided lists; use the text as-written only if no list match is close.
+- For flavor_notes: transcribe each descriptor exactly as printed — preserve capitalisation, hyphens, and multi-word phrases (e.g. "sun-dried cherry", "brown butter", "jasmine tea").
+- flavor_notes must be tasting/sensory descriptors only — exclude marketing phrases like "perfect balance" or "single origin".`
 
   try {
     const { text } = await generateText({
