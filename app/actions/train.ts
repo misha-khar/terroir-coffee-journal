@@ -49,10 +49,13 @@ export async function saveTrainSession(formData: FormData) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('is_tester')
+    .select('is_tester, approved')
     .eq('id', user.id)
     .single()
 
+  if (profile?.approved !== true) {
+    redirect('/pending')
+  }
   if (profile?.is_tester !== true) {
     redirect('/dashboard?error=Access+Restricted')
   }

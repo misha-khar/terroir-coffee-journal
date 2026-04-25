@@ -73,6 +73,9 @@ export async function extractCoffeeFromImage(
   // not via form action, so redirect() would surface as an unhandled exception.
   if (!user) return { data: null, error: 'Not authenticated.' }
 
+  const { data: approvalCheck } = await supabase.from('profiles').select('approved').eq('id', user.id).single()
+  if (!approvalCheck?.approved) return { data: null, error: 'Account pending approval.' }
+
   // Input validation
   if (!Array.isArray(images) || images.length === 0 || images.length > 2) {
     return { data: null, error: 'Provide 1 or 2 images.' }
