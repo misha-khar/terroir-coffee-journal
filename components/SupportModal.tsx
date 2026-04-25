@@ -52,7 +52,7 @@ export default function SupportModal() {
             <MessageCircle size={24} />
           </div>
           <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">
-            Transmission
+            Contact
           </DialogTitle>
           <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
             Send feedback or report an archive bug
@@ -92,7 +92,7 @@ export default function SupportModal() {
 
             {status === 'error' && (
               <div className="flex items-center gap-2 text-red-500 text-[9px] font-black uppercase">
-                <AlertCircle size={14} /> Failed to send transmission
+                <AlertCircle size={14} /> Failed to send
               </div>
             )}
 
@@ -101,7 +101,7 @@ export default function SupportModal() {
               disabled={status === 'pending'} 
               className="w-full py-6 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-zinc-100 active:scale-[0.98] transition-all bg-zinc-900 text-white hover:bg-zinc-800"
             >
-              {status === 'pending' ? 'Syncing...' : 'Send Transmission'}
+              {status === 'pending' ? 'Sending...' : 'Send Message'}
             </Button>
           </form>
         )}

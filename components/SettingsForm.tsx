@@ -102,7 +102,7 @@ export default function SettingsForm({
         {/* 3. Theme Picker */}
         <div className="space-y-6 pt-4 border-t border-border/50">
           <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 flex items-center gap-2 italic">
-            <Palette size={14} /> Archive Aesthetic
+            <Palette size={14} /> Theme
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
             {ARCHIVE_THEMES.map((t) => (
@@ -170,7 +170,7 @@ export default function SettingsForm({
           type="submit" 
           className="w-full font-black uppercase tracking-[0.4em] text-[11px] py-8 rounded-[1.8rem] bg-primary text-primary-foreground shadow-xl flex items-center gap-3 justify-center transition-all hover:opacity-90 active:scale-[0.98]"
         >
-          {isPending ? 'Syncing...' : <>Commit Changes <ChevronRight size={14} /></>}
+          {isPending ? 'Saving...' : <>Save Changes <ChevronRight size={14} /></>}
         </Button>
       </form>
 
@@ -195,7 +195,7 @@ export default function SettingsForm({
             )}
             
             <div className="space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-foreground italic">Purge Archive</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-foreground italic">Delete Account</p>
               <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground leading-relaxed">
                 This will permanently delete your profile and all coffee logs. This action cannot be undone.
               </p>

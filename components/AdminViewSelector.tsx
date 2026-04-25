@@ -4,8 +4,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 
 const VIEWS = [
   { id: 'requests', label: 'Access Requests' },
-  { id: 'users',    label: 'Active Discoverers' },
-  { id: 'ai',       label: 'Neural Reconciliation' },
+  { id: 'users',    label: 'Active Users' },
+  { id: 'ai',       label: 'AI Roaster Cleanup' },
   { id: 'roasters', label: 'Roaster Management' },
   { id: 'catalog',  label: 'Global Trends' },
 ]
