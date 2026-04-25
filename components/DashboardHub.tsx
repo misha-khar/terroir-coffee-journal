@@ -6,16 +6,17 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { User } from '@supabase/supabase-js'
 import LogEntryForm from './LogEntryForm'
 import {
-  BarChart3, ShieldCheck, Plus, ArrowRight, Sparkles, Scale
+  BarChart3, ShieldCheck, Plus, ArrowRight, Sparkles, FlaskConical
 } from 'lucide-react'
 
 interface DashboardHubProps {
   user: User | null
   experienceLevel: string
   isAdmin: boolean // Verified admin status passed from server
+  isTester: boolean // Verified tester status passed from server
 }
 
-export default function DashboardHub({ user, experienceLevel, isAdmin }: DashboardHubProps) {
+export default function DashboardHub({ user, experienceLevel, isAdmin, isTester }: DashboardHubProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [isLogging, setIsLogging] = useState(false)
@@ -51,31 +52,30 @@ export default function DashboardHub({ user, experienceLevel, isAdmin }: Dashboa
         </div>
       </button>
 
-      {/* Action: Track Comparison (Verified Admin Only) */}
-      {isAdmin && (
+      {/* Action: Train (Verified Tester Only) */}
+      {isTester && (
         <Link
-          href="/dashboard/comparison"
+          href="/train"
           className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-primary p-8 text-primary-foreground shadow-2xl transition-all hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
         >
           <div className="absolute top-1/2 -translate-y-1/2 right-12 flex items-center gap-4">
-            <Scale
+            <FlaskConical
               className="text-primary-foreground/20 group-hover:text-primary-foreground transition-colors"
               size={40}
               strokeWidth={3}
             />
           </div>
-
           <div className="relative z-10 space-y-1">
             <div className="flex items-center gap-3">
               <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">
-                Track Comparison
+                Train
               </h2>
               <span className="bg-white/10 backdrop-blur-md text-primary-foreground text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border border-white/10">
-                Admin
+                Tester
               </span>
             </div>
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-foreground/50 italic">
-              A/B Sensory Lab & Analysis
+              Brewers Cup Training Sessions
             </p>
           </div>
           <div className="absolute -right-4 -bottom-4 h-32 w-32 bg-white/10 blur-3xl rounded-full" />
