@@ -684,20 +684,31 @@ export async function getAdminUserStats() {
   const user = await getAuthUser();
   await ensureAdmin(user);
 
-  const { data, error } = await supabase
+  // Try with waitlist_ignored first; fall back if the column doesn't exist yet
+  type Row = Record<string, unknown>
+  const primary = await supabase
     .from('profiles')
     .select(`id, email, screen_name, is_tester, approved, waitlist_ignored, coffee_entries:coffee_entries(count)`)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
 
-  if (error) return [];
-  return data.map(p => ({
-    id: p.id,
-    email: p.email,
-    name: p.screen_name || 'Anonymous Explorer',
-    isTester: p.is_tester,
-    approved: p.approved,
-    waitlistIgnored: p.waitlist_ignored,
-    entryCount: p.coffee_entries?.[0]?.count || 0
+  const fallback = primary.error
+    ? await supabase
+        .from('profiles')
+        .select(`id, email, screen_name, is_tester, approved, coffee_entries:coffee_entries(count)`)
+        .order('created_at', { ascending: false })
+    : null
+
+  const rows = (fallback?.data ?? primary.data) as Row[] | null
+  if (!rows) return [];
+
+  return rows.map(p => ({
+    id: p.id as string,
+    email: p.email as string,
+    name: (p.screen_name as string | null) || 'Anonymous Explorer',
+    isTester: p.is_tester as boolean ?? false,
+    approved: p.approved as boolean ?? false,
+    waitlistIgnored: p.waitlist_ignored as boolean ?? false,
+    entryCount: ((p.coffee_entries as { count: number }[] | null)?.[0]?.count) ?? 0,
   }));
 }
 
