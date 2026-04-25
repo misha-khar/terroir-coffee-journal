@@ -15,8 +15,10 @@ import { fuzzyMatch } from '@/lib/utils'
 import countries from 'world-countries'
 import {
   X, Plus, Tag, PencilLine, Trash2, Zap, Heart,
-  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, History, Hash
+  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, History, Hash, Check, AlertCircle, ScanLine
 } from 'lucide-react'
+import ImageCapture from '@/components/ImageCapture'
+import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
 
 interface CoffeeLog {
   id: string;
@@ -86,6 +88,21 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
   const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || new Date().toISOString().split('T')[0])
   const [buyAgain, setBuyAgain] = useState(initialData?.buy_again || 'Maybe')
 
+  // --- Image Extraction ---
+  const [extractionApplied, setExtractionApplied] = useState(false)
+
+  const applyExtraction = (data: ExtractedCoffeeData) => {
+    if (data.coffee_name)              setCoffeeName(data.coffee_name)
+    if (data.roaster_name)             setRoasterName(data.roaster_name)
+    if (data.origin_country?.length)   setOriginCountries(data.origin_country)
+    if (data.variety?.length)          setVarieties(data.variety)
+    if (data.process?.length)          setProcesses(data.process)
+    if (data.flavor_notes?.length)     setFlavorNotes(data.flavor_notes)
+    if (data.notes)                    setNotes(prev => prev ? prev : data.notes!)
+    if (data.variety?.length || data.process?.length) setShowAdvanced(true)
+    setExtractionApplied(true)
+  }
+
   // --- UI Visibility Logic ---
   const isAdvancedUser = ['Home Pro', 'Barista'].includes(experienceLevel)
   const hasAdvancedData = varieties.length > 0 || processes.length > 0
@@ -145,11 +162,78 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
           {initialData ? <PencilLine size={24} /> : <Zap size={24} />}
           {initialData ? 'Update Record' : 'Log Coffee'}
         </h2>
-        <button type="button" onClick={onClose} className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 active:text-foreground transition-colors"><X size={24} /></button>
+        <div className="flex items-center gap-2">
+          {!initialData && <ImageCapture onExtracted={applyExtraction} />}
+          <button type="button" onClick={onClose} className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 active:text-foreground transition-colors"><X size={24} /></button>
+        </div>
       </header>
 
       <form action={formAction} className="flex-1 overflow-y-auto no-scrollbar scroll-smooth flex flex-col">
         <div className="p-6 md:p-8 space-y-10 flex-1">
+          {/* IMAGE EXTRACTION CONFIRMATION */}
+          {extractionApplied && (
+            <div className="flex items-center gap-2.5 rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3">
+              <ScanLine size={14} className="text-primary shrink-0" />
+              <p className="text-[9px] font-black uppercase tracking-[0.15em] text-primary/80">Fields auto-filled from image — please review before saving</p>
+              <button type="button" onClick={() => setExtractionApplied(false)} className="ml-auto text-muted-foreground/40 hover:text-foreground transition-colors shrink-0"><X size={12} /></button>
+            </div>
+          )}
+
+          {/* IMPORT FROM SHARE CODE */}
+          {!initialData && (
+            <div className="space-y-2">
+              <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2">
+                <Hash size={10} /> Import from Share Code
+              </label>
+              <div className={`flex items-center rounded-2xl border transition-colors ${
+                importStatus === 'applied'  ? 'bg-primary/5 border-primary/30' :
+                importStatus === 'error'    ? 'bg-destructive/5 border-destructive/30' :
+                'bg-muted/50 border-border'
+              }`}>
+                <input
+                  type="text"
+                  maxLength={5}
+                  value={shareCodeInput}
+                  onChange={(e) => {
+                    const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')
+                    setShareCodeInput(val)
+                    setImportStatus('idle')
+                    setImportError('')
+                    setPendingImport(null)
+                  }}
+                  placeholder="XXXXX"
+                  className="flex-1 bg-transparent px-5 py-3 text-sm font-black uppercase tracking-[0.4em] outline-none text-foreground placeholder:text-muted-foreground/20"
+                />
+                <div className="pr-4 shrink-0">
+                  {importStatus === 'loading' && <Loader2 size={16} className="animate-spin text-muted-foreground/40" />}
+                  {importStatus === 'applied' && <Check size={16} className="text-primary" />}
+                  {importStatus === 'error'   && <AlertCircle size={16} className="text-destructive" />}
+                </div>
+              </div>
+              {importStatus === 'ready' && pendingImport && (
+                <div className="flex items-center justify-between rounded-2xl bg-card border border-border px-5 py-3 shadow-sm">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-foreground truncate">{pendingImport.coffee_name}</p>
+                    <p className="text-[9px] font-black uppercase tracking-[0.15em] text-muted-foreground/50 mt-0.5 truncate">{pendingImport.roaster_name}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={applyImport}
+                    className="ml-4 shrink-0 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-[9px] font-black uppercase tracking-widest active:scale-95 transition-transform"
+                  >
+                    Apply?
+                  </button>
+                </div>
+              )}
+              {importStatus === 'error' && (
+                <p className="text-[9px] font-black uppercase tracking-widest text-destructive px-1">{importError}</p>
+              )}
+              {importStatus === 'applied' && (
+                <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 px-1">Details imported — edit freely below</p>
+              )}
+            </div>
+          )}
+
           {/* TYPE TOGGLE */}
           <div className="flex gap-2 p-1 bg-muted rounded-2xl w-fit">
             {['Cafe', 'At Home'].map((type) => (
