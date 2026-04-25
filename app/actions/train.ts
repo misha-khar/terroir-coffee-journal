@@ -5,9 +5,10 @@ import { redirect } from 'next/navigation'
 
 const SCORE_ATTRS = ['aroma', 'flavor', 'aftertaste', 'acidity', 'body', 'balance', 'sweetness', 'mouthfeel', 'overall'] as const
 const WEIGHTED_ATTRS = new Set(['acidity', 'body', 'balance'])
+const SENSORY_ATTRS = ['aroma', 'acidity', 'body', 'sweetness', 'finish', 'overall'] as const
 
 const VALID_ENTRY_MODES  = new Set(['single', 'multi'])
-const VALID_SCORING_MODES = new Set(['simple', 'brewers_cup'])
+const VALID_SCORING_MODES = new Set(['simple', 'sensory_card', 'brewers_cup'])
 const VALID_MULTI_TYPES  = new Set(['same_coffee_diff_variables', 'two_different_coffees'])
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -34,10 +35,23 @@ function buildScores(formData: FormData, side: 'a' | 'b') {
   return scores
 }
 
+function buildSensory(formData: FormData, side: 'a' | 'b') {
+  const sensory: Record<string, number | string> = {}
+  for (const attr of SENSORY_ATTRS) {
+    const raw = parseFloat(String(formData.get(`sensory_${attr}_${side}`) ?? '0'))
+    sensory[attr] = isNaN(raw) ? 0 : Math.min(5, Math.max(0, Math.round(raw)))
+  }
+  sensory.notes = String(formData.get(`sensory_notes_${side}`) ?? '').slice(0, 500)
+  return sensory
+}
+
 function buildSide(formData: FormData, side: 'a' | 'b', scoringMode: string) {
   const brew_notes = String(formData.get(`brew_notes_${side}`) ?? '')
   if (scoringMode === 'brewers_cup') {
     return { brew_notes, scores: buildScores(formData, side) }
+  }
+  if (scoringMode === 'sensory_card') {
+    return { brew_notes, sensory: buildSensory(formData, side) }
   }
   return { brew_notes, results: String(formData.get(`results_${side}`) ?? '') }
 }
@@ -49,10 +63,13 @@ export async function saveTrainSession(formData: FormData) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('is_tester')
+    .select('is_tester, approved')
     .eq('id', user.id)
     .single()
 
+  if (profile?.approved !== true) {
+    redirect('/pending')
+  }
   if (profile?.is_tester !== true) {
     redirect('/dashboard?error=Access+Restricted')
   }
