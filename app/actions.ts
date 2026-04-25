@@ -686,7 +686,7 @@ export async function getAdminUserStats() {
 
   const { data, error } = await supabase
     .from('profiles')
-    .select(`id, email, screen_name, is_tester, approved, coffee_entries:coffee_entries(count)`)
+    .select(`id, email, screen_name, is_tester, approved, waitlist_ignored, coffee_entries:coffee_entries(count)`)
     .order('created_at', { ascending: false });
 
   if (error) return [];
@@ -696,6 +696,7 @@ export async function getAdminUserStats() {
     name: p.screen_name || 'Anonymous Explorer',
     isTester: p.is_tester,
     approved: p.approved,
+    waitlistIgnored: p.waitlist_ignored,
     entryCount: p.coffee_entries?.[0]?.count || 0
   }));
 }
@@ -730,6 +731,20 @@ export async function approveUser(formData: FormData): Promise<void> {
       },
     });
   }
+
+  revalidatePath('/admin');
+}
+
+export async function dismissWaitlistUser(formData: FormData): Promise<void> {
+  const supabase = await createClient();
+  const user = await getAuthUser();
+  await ensureAdmin(user);
+
+  const targetId = String(formData.get('user_id') ?? '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId)) return;
+
+  const adminClient = createAdminClient();
+  await adminClient.from('profiles').update({ waitlist_ignored: true }).eq('id', targetId);
 
   revalidatePath('/admin');
 }
