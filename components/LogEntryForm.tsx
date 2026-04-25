@@ -121,13 +121,6 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
   const [allUserCoffees, setAllUserCoffees] = useState<{ name: string; method: string | null }[]>([])
   const [allUserCafes, setAllUserCafes] = useState<string[]>([])
   const [roasterSuggestions, setRoasterSuggestions] = useState<string[]>([])
-  const [isImporting, setIsImporting] = useState(false)
-  const [shareCodeInput, setShareCodeInput] = useState(initialImportCode?.toUpperCase() || '')
-  const [importStatus, setImportStatus] = useState<'idle' | 'loading' | 'ready' | 'applied' | 'error'>('idle')
-  const [importError, setImportError] = useState('')
-  type PendingImport = { coffee_name: string; roaster_name: string; origin_country: string; flavor_notes: string[]; caffeine: string; variety: string; process: string }
-  const [pendingImport, setPendingImport] = useState<PendingImport | null>(null)
-  const pendingCodeRef = useRef<string | null>(null)
 
   useEffect(() => {
     getUserCoffeeNames().then(setAllUserCoffees)
@@ -143,55 +136,6 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
     const timer = setTimeout(fetchRoasters, 300)
     return () => clearTimeout(timer)
   }, [roasterName])
-
-  const handleImportCode = useCallback(async (code: string) => {
-    pendingCodeRef.current = code
-    setIsImporting(true)
-    setImportStatus('loading')
-    setImportError('')
-    setPendingImport(null)
-    try {
-      const result = await fetchCoffeeByCode(code)
-      if (pendingCodeRef.current !== code) return  // stale — a newer request is in flight
-      if ('error' in result) {
-        setImportStatus('error')
-        setImportError(result.error as string)
-        return
-      }
-      const { data } = result
-      if (!data) {
-        setImportStatus('error')
-        setImportError('No data returned — try again.')
-        return
-      }
-      setPendingImport(data as PendingImport)
-      setImportStatus('ready')
-    } catch {
-      if (pendingCodeRef.current === code) {
-        setImportStatus('error')
-        setImportError('Network error — check your connection and try again.')
-      }
-    } finally {
-      if (pendingCodeRef.current === code) setIsImporting(false)
-    }
-  }, [])
-
-  const applyImport = () => {
-    if (!pendingImport) return
-    setCoffeeName(pendingImport.coffee_name ?? '')
-    setRoasterName(pendingImport.roaster_name ?? '')
-    if (pendingImport.origin_country) setOriginCountries([pendingImport.origin_country])
-    setFlavorNotes(Array.isArray(pendingImport.flavor_notes) ? pendingImport.flavor_notes : [])
-    if (pendingImport.caffeine) setCaffeine(pendingImport.caffeine)
-    if (pendingImport.variety && pendingImport.variety !== 'N/A') setVarieties([pendingImport.variety])
-    if (pendingImport.process && pendingImport.process !== 'N/A') setProcesses([pendingImport.process])
-    setEntryType('Bag')
-    setImportStatus('applied')
-  }
-
-  useEffect(() => {
-    if (shareCodeInput.length === 5) handleImportCode(shareCodeInput)
-  }, [shareCodeInput, handleImportCode])
 
   const coffeeSuggestions = useMemo(() => {
     if (coffeeName.length < 2) return []
@@ -217,7 +161,6 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
         <h2 className="text-xl md:text-2xl font-black text-foreground italic tracking-tighter uppercase flex items-center gap-3">
           {initialData ? <PencilLine size={24} /> : <Zap size={24} />}
           {initialData ? 'Update Record' : 'Log Coffee'}
-          {isImporting && <Loader2 size={18} className="animate-spin text-muted-foreground/40" />}
         </h2>
         <div className="flex items-center gap-2">
           {!initialData && <ImageCapture onExtracted={applyExtraction} />}

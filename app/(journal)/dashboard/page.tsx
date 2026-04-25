@@ -24,7 +24,7 @@ export default async function DashboardPage() {
 
   // Fallback to defaults if profile sync is pending
   const displayName = profile?.screen_name || 'Taster'
-  const experienceLevel = profile?.experience_level || 'Beginner'
+  const experienceLevel = profile?.experience_level || 'Casual'
   const isAdmin = profile?.is_admin === true
   const isTester = profile?.is_tester === true
 

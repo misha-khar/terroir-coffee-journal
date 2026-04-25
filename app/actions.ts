@@ -8,7 +8,7 @@ import en from 'bad-words-next/lib/en';
 import { google } from "@ai-sdk/google";
 import { generateText, tool } from "ai";
 import { User } from '@supabase/supabase-js';
-import { generateCleanCode, safeRedirectPath } from '@/lib/utils';
+import { generateCleanCode } from '@/lib/utils';
 import { waitUntil } from '@vercel/functions';
 import { ghostClerkNormalize } from './actions/normalization';
 
@@ -98,8 +98,9 @@ export async function login(formData: FormData): Promise<never> {
 
   revalidatePath('/', 'layout');
 
-  // 2. REDIRECT: Validate and send the user to the deep link (guards against open redirect)
-  redirect(safeRedirectPath(next));
+  // 2. REDIRECT: Decode and send the user to the deep link
+  // This will take them to /dashboard?import=ROX8N instead of just /dashboard
+  redirect(decodeURIComponent(next));
 }
 
 export async function signup(formData: FormData): Promise<never> {
@@ -232,7 +233,7 @@ export async function deleteAccount(prevState: any) {
   }
 
   // Redirecting on success
-  redirect('/');
+  redirect('/login');
 }
 
 // --- JOURNAL (COFFEE LOG) ACTIONS ---
@@ -407,13 +408,7 @@ export async function fetchCoffeeByCode(code: string) {
  * A generalized function to execute AI curation requests using a Supabase prompt registry.
  * Reverted to a non-web search version while maintaining dynamic prompt injection.
  */
-const ALLOWED_AI_REQUEST_TYPES = ['palate-analysis', 'bean-recommendation', 'drink-recommendation'] as const;
-
 export async function executeAIRequest(requestType: string): Promise<ActionResponse> {
-  if (!ALLOWED_AI_REQUEST_TYPES.includes(requestType as typeof ALLOWED_AI_REQUEST_TYPES[number])) {
-    return { error: "Invalid request type." };
-  }
-
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -484,16 +479,13 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
 
     const { error: upsertError } = await supabase
       .from('ai_insights')
-      .upsert(
-        {
-          user_id: user.id,
-          content: text,
-          generated_at: new Date().toISOString(),
-          experience_level: experienceLevel,
-          request_type: requestType
-        },
-        { onConflict: 'user_id,request_type' }
-      );
+      .upsert({
+        user_id: user.id, // This is now the Primary Key
+        content: text,
+        generated_at: new Date().toISOString(),
+        experience_level: experienceLevel,
+        request_type: requestType
+      });
 
     if (upsertError) throw upsertError;
 
@@ -509,13 +501,7 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
 
 // --- DISCOVERY & SUGGESTION ACTIONS ---
 
-const ALLOWED_SUGGESTION_ATTRS = ['roaster_name', 'origin_country', 'coffee_name', 'cafe_name'] as const;
-
 export async function getGlobalSuggestions(searchTerm: string, attribute: string): Promise<string[]> {
-  if (!ALLOWED_SUGGESTION_ATTRS.includes(attribute as typeof ALLOWED_SUGGESTION_ATTRS[number])) {
-    return [];
-  }
-
   try {
     const supabase = await createClient();
     const user = await getAuthUser(); //
