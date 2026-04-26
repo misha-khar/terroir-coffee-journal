@@ -851,7 +851,9 @@ export async function getGlobalCatalog(search?: string, sortBy: 'total_logs' | '
   if (search) {
     // Strip all PostgREST operator characters to prevent filter injection
     const safeSearch = search.trim().replace(/[()|.,;&]/g, '')
-    query = query.or(`roaster.ilike.%${safeSearch}%,coffee_name.ilike.%${safeSearch}%`);
+    if (safeSearch) {
+      query = query.or(`roaster.ilike.%${safeSearch}%,coffee_name.ilike.%${safeSearch}%`);
+    }
   }
 
   const { data, error } = await query
@@ -996,6 +998,7 @@ export async function searchCoffees(query: string) {
 
   // Strip PostgREST operator characters to prevent filter injection
   const safe = query.trim().replace(/[()|.,;&]/g, '')
+  if (!safe) return []
   const searchQuery = `%${safe}%`
 
   const { data, error } = await supabase
