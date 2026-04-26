@@ -4,9 +4,10 @@ import { useState, useMemo, useCallback } from 'react'
 import ArchiveFilters, { FilterCriteria } from './ArchiveFilters'
 import CoffeeViewCard from './CoffeeViewCard'
 import LogEntryForm from './LogEntryForm'
-import { 
-  Globe, MapPin, Heart, ChevronRight, 
-  AlignJustify, LayoutGrid, Maximize2, Filter as FilterIcon 
+import {
+  Globe, MapPin, Heart, ChevronRight,
+  AlignJustify, LayoutGrid, Maximize2, Filter as FilterIcon,
+  Coffee, Zap, Droplets, Beaker, Flame, Snowflake, type LucideIcon
 } from 'lucide-react'
 import { fuzzyMatch } from '@/lib/utils'
 
@@ -34,6 +35,18 @@ export interface CoffeeLog {
 }
 
 type DetailLevel = 'low' | 'medium' | 'high'
+
+function getBrewIcon(brewingType: string | null): LucideIcon {
+  if (!brewingType) return Coffee
+  const t = brewingType.toLowerCase()
+  if (t.includes('espresso') && (t.includes('milk') || t.includes('latte') || t.includes('cap'))) return Droplets
+  if (t.includes('espresso')) return Zap
+  if (t.includes('pour') || t.includes('v60') || t.includes('chemex') || t.includes('kalita') || t.includes('origami')) return FilterIcon
+  if (t.includes('aeropress') || t.includes('aero') || t.includes('siphon')) return Beaker
+  if (t.includes('cold') || t.includes('iced') || t.includes('nitro')) return Snowflake
+  if (t.includes('moka') || t.includes('turkish') || t.includes('ibrik')) return Flame
+  return Coffee
+}
 
 // Updated Interface to include isPublic
 interface ArchiveFeedProps {
@@ -176,6 +189,12 @@ export default function ArchiveFeed({
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest italic">
                     <span className="flex items-center gap-1"><Globe size={10} /> {log.origin_country}</span>
                     {log.cafe_name && <span className="flex items-center gap-1 text-orange-500/80"><MapPin size={10} /> {log.cafe_name}</span>}
+                    {log.brewing_type && (() => {
+                      const BrewIcon = getBrewIcon(log.brewing_type)
+                      return detailLevel === 'low'
+                        ? <span className="flex items-center"><BrewIcon size={10} /></span>
+                        : <span className="flex items-center gap-1"><BrewIcon size={10} /> {log.brewing_type}</span>
+                    })()}
                     {detailLevel === 'high' && log.metadata?.process && (
                        <span className="flex items-center gap-1"><FilterIcon size={10} /> {log.metadata.process}</span>
                     )}
