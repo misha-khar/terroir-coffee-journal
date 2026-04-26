@@ -257,7 +257,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
   if (error) {
     console.error("Supabase Error:", error)
-    return { error: `Couldn't save settings: ${error.message}` }
+    return { error: "Couldn't save settings. Please try again." }
   }
 
   // 3. Force UI Refresh
@@ -282,7 +282,7 @@ export async function deleteAccount(prevState: any) {
 
   if (error) {
     console.error("Purge Error:", error);
-    return { error: "Couldn't delete your account: " + error.message };
+    return { error: "Couldn't delete your account. Please try again." };
   }
 
   // Redirecting on success
@@ -395,11 +395,13 @@ export async function upsertCoffeeLog(
 
 
 export async function deleteCoffeeLog(id: string): Promise<void> {
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  if (!UUID_RE.test(id)) throw new Error('Invalid entry ID.')
   const supabase = await createClient();
   const user = await getAuthUser();
   await ensureApproved(user);
   const { error } = await supabase.from('coffee_entries').delete().eq('id', id).eq('user_id', user.id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error('Failed to delete entry. Please try again.')
   revalidatePath('/dashboard');
 }
 
@@ -561,10 +563,14 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
 
 // --- DISCOVERY & SUGGESTION ACTIONS ---
 
+const ALLOWED_SUGGESTION_ATTRS = new Set(['roaster_name', 'cafe_name', 'coffee_name', 'origin_country'])
+
 export async function getGlobalSuggestions(searchTerm: string, attribute: string): Promise<string[]> {
   try {
+    if (!ALLOWED_SUGGESTION_ATTRS.has(attribute)) return [];
+
     const supabase = await createClient();
-    const user = await getAuthUser(); //
+    const user = await getAuthUser();
     if (searchTerm.length < 2) return [];
 
     // 1. Fetch the preference from the profiles table, not metadata
@@ -577,7 +583,7 @@ export async function getGlobalSuggestions(searchTerm: string, attribute: string
     if (!profile?.approved) return [];
 
     // 2. Determine if global search is actually enabled
-    const isGlobalEnabled = profile?.global_roaster_search !== false; //
+    const isGlobalEnabled = profile?.global_roaster_search === true;
 
     if (isGlobalEnabled && attribute === 'roaster_name') {
       // Return suggestions from the global roasters index
@@ -594,7 +600,7 @@ export async function getGlobalSuggestions(searchTerm: string, attribute: string
         .select(attribute)
         .eq('user_id', user.id)
         .ilike(attribute, `%${searchTerm}%`);
-      
+
       return Array.from(
         new Set(
           data?.map((d) => {
@@ -832,7 +838,9 @@ export async function getGlobalCatalog(search?: string, sortBy: 'total_logs' | '
 
   // Basic search filtering across roaster and coffee name
   if (search) {
-    query = query.or(`roaster.ilike.%${search}%,coffee_name.ilike.%${search}%`);
+    // Strip PostgREST operator characters to prevent filter injection
+    const safeSearch = search.replace(/[().,]/g, '')
+    query = query.or(`roaster.ilike.%${safeSearch}%,coffee_name.ilike.%${safeSearch}%`);
   }
 
   const { data, error } = await query

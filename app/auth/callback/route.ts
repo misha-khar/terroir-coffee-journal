@@ -11,10 +11,11 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = await createClient()
     const { error } = await supabase.auth.exchangeCodeForSession(code)
-    
+
     if (!error) {
-      // 2. Redirect to the decoded 'next' destination
-      return NextResponse.redirect(`${origin}${decodeURIComponent(next)}`)
+      const decoded = decodeURIComponent(next)
+      const safePath = decoded.startsWith('/') && !decoded.startsWith('//') ? decoded : '/dashboard'
+      return NextResponse.redirect(`${origin}${safePath}`)
     }
   }
 

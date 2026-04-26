@@ -91,6 +91,20 @@ export async function saveTrainSession(formData: FormData) {
   const coffee_a_id = parseUuid(formData.get('coffee_a_id'))
   const coffee_b_id = entry_mode === 'multi' ? parseUuid(formData.get('coffee_b_id')) : null
 
+  // Verify referenced coffee entries belong to the current user
+  const coffeeIds = [coffee_a_id, coffee_b_id].filter(Boolean) as string[]
+  if (coffeeIds.length > 0) {
+    const { data: owned } = await supabase
+      .from('coffee_entries')
+      .select('id')
+      .in('id', coffeeIds)
+      .eq('user_id', user.id)
+    const ownedIds = new Set(owned?.map(r => r.id) ?? [])
+    if (coffeeIds.some(id => !ownedIds.has(id))) {
+      redirect('/train?error=Invalid+request')
+    }
+  }
+
   const session_data: Record<string, unknown> = { a: buildSide(formData, 'a', scoring_mode) }
   if (entry_mode === 'multi') {
     session_data.b = buildSide(formData, 'b', scoring_mode)
