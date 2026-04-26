@@ -15,7 +15,7 @@ import { fuzzyMatch } from '@/lib/utils'
 import countries from 'world-countries'
 import {
   X, Plus, Tag, PencilLine, Trash2, Zap, Heart,
-  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, History, Hash, Check, AlertCircle, ScanLine
+  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, History, Hash, Check, AlertCircle, ScanLine, RotateCcw
 } from 'lucide-react'
 import ImageCapture from '@/components/ImageCapture'
 import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
@@ -43,6 +43,7 @@ interface CoffeeLog {
 
 interface LogEntryFormProps {
   initialData?: CoffeeLog | null;
+  prefillData?: CoffeeLog | null;
   initialImportCode?: string | null;
   experienceLevel: string;
   onClose: () => void;
@@ -60,15 +61,18 @@ const CAFFEINE_LEVELS = [
   { label: 'Full Caf', value: '4' }
 ]
 
-export default function LogEntryForm({ initialData, experienceLevel, initialImportCode, onClose }: LogEntryFormProps) {
+export default function LogEntryForm({ initialData, prefillData, experienceLevel, initialImportCode, onClose }: LogEntryFormProps) {
   const boundAction = upsertCoffeeLog.bind(null, initialData?.id || null)
   const [state, formAction, isPending] = useActionState(boundAction, null)
 
+  // fillSource provides field defaults: editing uses initialData, relogging uses prefillData
+  const fillSource = initialData ?? prefillData ?? null
+
   // --- Multi-Select States ---
-  const [originCountries, setOriginCountries] = useState<string[]>(initialData?.origin_country ? initialData.origin_country.split(', ') : [])
-  const [varieties, setVarieties] = useState<string[]>(initialData?.metadata?.variety ? initialData.metadata.variety.split(', ') : [])
-  const [processes, setProcesses] = useState<string[]>(initialData?.metadata?.process ? initialData.metadata.process.split(', ') : [])
-  const [flavorNotes, setFlavorNotes] = useState<string[]>(initialData?.flavor_notes || [])
+  const [originCountries, setOriginCountries] = useState<string[]>(fillSource?.origin_country ? fillSource.origin_country.split(', ') : [])
+  const [varieties, setVarieties] = useState<string[]>(fillSource?.metadata?.variety ? fillSource.metadata.variety.split(', ') : [])
+  const [processes, setProcesses] = useState<string[]>(fillSource?.metadata?.process ? fillSource.metadata.process.split(', ') : [])
+  const [flavorNotes, setFlavorNotes] = useState<string[]>(fillSource?.flavor_notes || [])
 
   // --- Input Buffer States ---
   const [currentOriginInput, setCurrentOriginInput] = useState('')
@@ -77,16 +81,16 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
   const [currentNote, setCurrentNote] = useState('')
 
   // --- Standard Form State ---
-  const [entryType, setEntryType] = useState(initialData?.entry_type || 'Cafe')
-  const [coffeeName, setCoffeeName] = useState(initialData?.coffee_name || '')
-  const [roasterName, setRoasterName] = useState(initialData?.roaster_name || '')
-  const [cafeName, setCafeName] = useState(initialData?.cafe_name || '')
-  const [brewMethod, setBrewMethod] = useState(initialData?.brewing_type || '')
-  const [rating, setRating] = useState(initialData?.rating || 5)
-  const [notes, setNotes] = useState(initialData?.notes || '')
-  const [caffeine, setCaffeine] = useState(initialData?.metadata?.caffeine || '4')
-  const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || new Date().toISOString().split('T')[0])
-  const [buyAgain, setBuyAgain] = useState(initialData?.buy_again || 'Maybe')
+  const [entryType, setEntryType] = useState(fillSource?.entry_type || 'Cafe')
+  const [coffeeName, setCoffeeName] = useState(fillSource?.coffee_name || '')
+  const [roasterName, setRoasterName] = useState(fillSource?.roaster_name || '')
+  const [cafeName, setCafeName] = useState(fillSource?.cafe_name || '')
+  const [brewMethod, setBrewMethod] = useState(fillSource?.brewing_type || '')
+  const [rating, setRating] = useState(fillSource?.rating || 5)
+  const [notes, setNotes] = useState(initialData?.notes || '')   // blank for relog — fresh session
+  const [caffeine, setCaffeine] = useState(fillSource?.metadata?.caffeine || '4')
+  const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || new Date().toISOString().split('T')[0])   // today for relog
+  const [buyAgain, setBuyAgain] = useState(fillSource?.buy_again || 'Maybe')
 
   // --- Image Extraction ---
   const [extractionApplied, setExtractionApplied] = useState(false)
@@ -227,6 +231,16 @@ export default function LogEntryForm({ initialData, experienceLevel, initialImpo
 
       <form action={formAction} className="flex-1 overflow-y-auto no-scrollbar scroll-smooth flex flex-col">
         <div className="p-6 md:p-8 space-y-10 flex-1">
+          {/* RELOG BANNER */}
+          {prefillData && (
+            <div className="flex items-center gap-2.5 rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3">
+              <RotateCcw size={14} className="text-primary shrink-0" />
+              <p className="text-[9px] font-black uppercase tracking-[0.15em] text-primary/80">
+                Relogging {prefillData.coffee_name || prefillData.roaster_name} — adjust as needed
+              </p>
+            </div>
+          )}
+
           {/* IMAGE EXTRACTION CONFIRMATION */}
           {extractionApplied && (
             <div className="flex items-center gap-2.5 rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3">

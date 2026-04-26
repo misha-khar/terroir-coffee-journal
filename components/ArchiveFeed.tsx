@@ -49,6 +49,7 @@ export default function ArchiveFeed({
 }: ArchiveFeedProps) {
   const [viewingLog, setViewingLog] = useState<CoffeeLog | null>(null)
   const [editingLog, setEditingLog] = useState<CoffeeLog | null>(null)
+  const [relogLog, setRelogLog] = useState<CoffeeLog | null>(null)
   const [filters, setFilters] = useState<FilterCriteria | null>(null)
 
   // 1. Data Sanitization and Memoization
@@ -217,23 +218,35 @@ export default function ArchiveFeed({
 
       {/* --- Modals --- */}
       {viewingLog && (
-        <CoffeeViewCard 
+        <CoffeeViewCard
           key={`view-${viewingLog.id}`}
-          log={viewingLog} 
-          experienceLevel={experienceLevel} 
-          isPublic={isPublic} // <--- Passing the actual sovereignty flag
-          onClose={() => setViewingLog(null)} 
-          onEdit={() => { setViewingLog(null); setEditingLog(viewingLog); }} 
+          log={viewingLog}
+          experienceLevel={experienceLevel}
+          isPublic={isPublic}
+          onClose={() => setViewingLog(null)}
+          onEdit={() => { setViewingLog(null); setEditingLog(viewingLog) }}
+          onRelog={() => { setViewingLog(null); setRelogLog(viewingLog) }}
         />
       )}
       
       {editingLog && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/40 backdrop-blur-md p-4 animate-in fade-in duration-300">
-          <LogEntryForm 
-             key={`edit-${editingLog.id}`}
-             initialData={editingLog} 
-             experienceLevel={experienceLevel} 
-             onClose={() => setEditingLog(null)} 
+          <LogEntryForm
+            key={`edit-${editingLog.id}`}
+            initialData={editingLog}
+            experienceLevel={experienceLevel}
+            onClose={() => setEditingLog(null)}
+          />
+        </div>
+      )}
+
+      {relogLog && (
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/40 backdrop-blur-md p-4 animate-in fade-in duration-300">
+          <LogEntryForm
+            key={`relog-${relogLog.id}`}
+            prefillData={relogLog}
+            experienceLevel={experienceLevel}
+            onClose={() => setRelogLog(null)}
           />
         </div>
       )}
