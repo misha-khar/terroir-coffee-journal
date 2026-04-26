@@ -103,18 +103,15 @@ export async function login(formData: FormData): Promise<never> {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
 
-  // 1. CAPTURE THE DESTINATION: Extract 'next' from the hidden input in AuthForm
-  const next = formData.get('next') as string || '/dashboard';
+  const rawNext = formData.get('next') as string || '/dashboard'
+  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard'
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
-  if (error) redirect('/?error=Invalid credentials');
+  if (error) redirect('/?error=Invalid+credentials');
 
   revalidatePath('/', 'layout');
-
-  // 2. REDIRECT: Decode and send the user to the deep link
-  // This will take them to /dashboard?import=ROX8N instead of just /dashboard
-  redirect(decodeURIComponent(next));
+  redirect(next);
 }
 
 export async function signup(formData: FormData): Promise<never> {
@@ -123,31 +120,30 @@ export async function signup(formData: FormData): Promise<never> {
   const password = formData.get('password') as string;
   const confirmPassword = formData.get('confirm_password') as string;
 
-  // 1. Capture the 'next' destination
-  const next = formData.get('next') as string || '/dashboard';
+  const rawNext = formData.get('next') as string || '/dashboard'
+  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard'
 
   if (password !== confirmPassword) {
-    redirect(`/?error=${encodeURIComponent("Passwords do not match.")}`);
+    redirect(`/?error=${encodeURIComponent('Passwords do not match.')}`)
   }
 
   const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      // Ensure Supabase includes the 'next' param in the email verification link
       emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(next)}`
     }
   });
 
   if (error) {
-    let message = error.message;
-    // ... (keep existing error handling)
-    redirect(`/?error=${encodeURIComponent(message)}`);
+    let message = error.message
+    if (message.toLowerCase().includes('already registered') || message.toLowerCase().includes('user already exists')) {
+      message = 'An account with this email already exists. Try signing in instead.'
+    }
+    redirect(`/?error=${encodeURIComponent(message)}`)
   }
 
-  // After signing up, users usually need to verify email, 
-  // but we provide the next destination to the callback route above.
-  redirect('/?message=Check your email to verify your identity.');
+  redirect('/?message=Check your email to confirm your account.');
 }
 
 export async function signInWithGoogle(formData?: FormData): Promise<void> {
@@ -189,6 +185,46 @@ export async function signOut(): Promise<never> {
   redirect('/'); //
 }
 
+export async function resetPassword(
+  _prevState: unknown,
+  formData: FormData
+): Promise<{ error?: string; success?: string }> {
+  const supabase = await createClient()
+  const email = (formData.get('email') as string)?.trim()
+  if (!email) return { error: 'Email is required.' }
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent('/auth/update-password')}`,
+  })
+
+  if (error) console.error('Password reset error:', error.message)
+  // Generic message regardless of outcome — prevents email enumeration
+  return { success: 'If that email is registered, a reset link is on its way.' }
+}
+
+export async function updatePassword(formData: FormData): Promise<never> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/')
+
+  const password = formData.get('password') as string
+  const confirmPassword = formData.get('confirm_password') as string
+
+  if (!password || password.length < 6) {
+    redirect(`/auth/update-password?error=${encodeURIComponent('Password must be at least 6 characters.')}`)
+  }
+  if (password !== confirmPassword) {
+    redirect(`/auth/update-password?error=${encodeURIComponent('Passwords do not match.')}`)
+  }
+
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) {
+    redirect(`/auth/update-password?error=${encodeURIComponent(error.message)}`)
+  }
+
+  redirect('/dashboard?message=Password+updated+successfully.')
+}
+
 // --- ACCOUNT & PROFILE ACTIONS ---
 
 export async function updateProfile(prevState: any, formData: FormData) {
@@ -221,7 +257,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
   if (error) {
     console.error("Supabase Error:", error)
-    return { error: `Couldn't save settings: ${error.message}` }
+    return { error: "Couldn't save settings. Please try again." }
   }
 
   // 3. Force UI Refresh
@@ -246,7 +282,7 @@ export async function deleteAccount(prevState: any) {
 
   if (error) {
     console.error("Purge Error:", error);
-    return { error: "Couldn't delete your account: " + error.message };
+    return { error: "Couldn't delete your account. Please try again." };
   }
 
   // Redirecting on success
@@ -359,11 +395,13 @@ export async function upsertCoffeeLog(
 
 
 export async function deleteCoffeeLog(id: string): Promise<void> {
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  if (!UUID_RE.test(id)) throw new Error('Invalid entry ID.')
   const supabase = await createClient();
   const user = await getAuthUser();
   await ensureApproved(user);
   const { error } = await supabase.from('coffee_entries').delete().eq('id', id).eq('user_id', user.id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error('Failed to delete entry. Please try again.')
   revalidatePath('/dashboard');
 }
 
@@ -525,10 +563,14 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
 
 // --- DISCOVERY & SUGGESTION ACTIONS ---
 
+const ALLOWED_SUGGESTION_ATTRS = new Set(['roaster_name', 'cafe_name', 'coffee_name', 'origin_country'])
+
 export async function getGlobalSuggestions(searchTerm: string, attribute: string): Promise<string[]> {
   try {
+    if (!ALLOWED_SUGGESTION_ATTRS.has(attribute)) return [];
+
     const supabase = await createClient();
-    const user = await getAuthUser(); //
+    const user = await getAuthUser();
     if (searchTerm.length < 2) return [];
 
     // 1. Fetch the preference from the profiles table, not metadata
@@ -541,7 +583,7 @@ export async function getGlobalSuggestions(searchTerm: string, attribute: string
     if (!profile?.approved) return [];
 
     // 2. Determine if global search is actually enabled
-    const isGlobalEnabled = profile?.global_roaster_search !== false; //
+    const isGlobalEnabled = profile?.global_roaster_search === true;
 
     if (isGlobalEnabled && attribute === 'roaster_name') {
       // Return suggestions from the global roasters index
@@ -558,7 +600,7 @@ export async function getGlobalSuggestions(searchTerm: string, attribute: string
         .select(attribute)
         .eq('user_id', user.id)
         .ilike(attribute, `%${searchTerm}%`);
-      
+
       return Array.from(
         new Set(
           data?.map((d) => {
@@ -796,7 +838,9 @@ export async function getGlobalCatalog(search?: string, sortBy: 'total_logs' | '
 
   // Basic search filtering across roaster and coffee name
   if (search) {
-    query = query.or(`roaster.ilike.%${search}%,coffee_name.ilike.%${search}%`);
+    // Strip PostgREST operator characters to prevent filter injection
+    const safeSearch = search.replace(/[().,]/g, '')
+    query = query.or(`roaster.ilike.%${safeSearch}%,coffee_name.ilike.%${safeSearch}%`);
   }
 
   const { data, error } = await query

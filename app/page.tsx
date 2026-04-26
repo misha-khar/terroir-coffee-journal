@@ -2,11 +2,19 @@
 import Link from "next/link";
 import AuthButtons from "@/components/AuthButtons";
 import { Coffee, Share2, BarChart3, Sparkles, Info } from "lucide-react";
+import { redirect } from "next/navigation";
 
-export default async function Home(props: { 
-  searchParams: Promise<{ message?: string; error?: string }> 
+export default async function Home(props: {
+  searchParams: Promise<{ message?: string; error?: string; code?: string; next?: string }>
 }) {
   const searchParams = await props.searchParams;
+
+  // Supabase sometimes lands the auth callback on the root URL instead of /auth/callback.
+  // Forward the code so the exchange route handles it properly.
+  if (searchParams.code) {
+    const next = searchParams.next ? `&next=${encodeURIComponent(searchParams.next)}` : ''
+    redirect(`/auth/callback?code=${encodeURIComponent(searchParams.code)}${next}`)
+  }
 
   return (
     <div className="flex flex-col min-h-[100dvh] bg-background selection:bg-zinc-900 selection:text-white">
