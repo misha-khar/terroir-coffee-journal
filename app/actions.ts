@@ -103,18 +103,15 @@ export async function login(formData: FormData): Promise<never> {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
 
-  // 1. CAPTURE THE DESTINATION: Extract 'next' from the hidden input in AuthForm
-  const next = formData.get('next') as string || '/dashboard';
+  const rawNext = formData.get('next') as string || '/dashboard'
+  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard'
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
-  if (error) redirect('/?error=Invalid credentials');
+  if (error) redirect('/?error=Invalid+credentials');
 
   revalidatePath('/', 'layout');
-
-  // 2. REDIRECT: Decode and send the user to the deep link
-  // This will take them to /dashboard?import=ROX8N instead of just /dashboard
-  redirect(decodeURIComponent(next));
+  redirect(next);
 }
 
 export async function signup(formData: FormData): Promise<never> {
@@ -123,31 +120,30 @@ export async function signup(formData: FormData): Promise<never> {
   const password = formData.get('password') as string;
   const confirmPassword = formData.get('confirm_password') as string;
 
-  // 1. Capture the 'next' destination
-  const next = formData.get('next') as string || '/dashboard';
+  const rawNext = formData.get('next') as string || '/dashboard'
+  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard'
 
   if (password !== confirmPassword) {
-    redirect(`/?error=${encodeURIComponent("Passwords do not match.")}`);
+    redirect(`/?error=${encodeURIComponent('Passwords do not match.')}`)
   }
 
   const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      // Ensure Supabase includes the 'next' param in the email verification link
       emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(next)}`
     }
   });
 
   if (error) {
-    let message = error.message;
-    // ... (keep existing error handling)
-    redirect(`/?error=${encodeURIComponent(message)}`);
+    let message = error.message
+    if (message.toLowerCase().includes('already registered') || message.toLowerCase().includes('user already exists')) {
+      message = 'An account with this email already exists. Try signing in instead.'
+    }
+    redirect(`/?error=${encodeURIComponent(message)}`)
   }
 
-  // After signing up, users usually need to verify email, 
-  // but we provide the next destination to the callback route above.
-  redirect('/?message=Check your email to verify your identity.');
+  redirect('/?message=Check your email to confirm your account.');
 }
 
 export async function signInWithGoogle(formData?: FormData): Promise<void> {
@@ -187,6 +183,46 @@ export async function signOut(): Promise<never> {
 
   // 3. EXIT: Send the user back to the landing page
   redirect('/'); //
+}
+
+export async function resetPassword(
+  _prevState: unknown,
+  formData: FormData
+): Promise<{ error?: string; success?: string }> {
+  const supabase = await createClient()
+  const email = (formData.get('email') as string)?.trim()
+  if (!email) return { error: 'Email is required.' }
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent('/auth/update-password')}`,
+  })
+
+  if (error) console.error('Password reset error:', error.message)
+  // Generic message regardless of outcome — prevents email enumeration
+  return { success: 'If that email is registered, a reset link is on its way.' }
+}
+
+export async function updatePassword(formData: FormData): Promise<never> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/')
+
+  const password = formData.get('password') as string
+  const confirmPassword = formData.get('confirm_password') as string
+
+  if (!password || password.length < 6) {
+    redirect(`/auth/update-password?error=${encodeURIComponent('Password must be at least 6 characters.')}`)
+  }
+  if (password !== confirmPassword) {
+    redirect(`/auth/update-password?error=${encodeURIComponent('Passwords do not match.')}`)
+  }
+
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) {
+    redirect(`/auth/update-password?error=${encodeURIComponent(error.message)}`)
+  }
+
+  redirect('/dashboard?message=Password+updated+successfully.')
 }
 
 // --- ACCOUNT & PROFILE ACTIONS ---
