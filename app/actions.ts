@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { notifyNewUserPendingApproval } from '@/lib/discord';
 import { createAdminClient } from '@/lib/supabase/admin';
 import BadWordsNext from 'bad-words-next';
 import en from 'bad-words-next/lib/en';
@@ -127,7 +128,7 @@ export async function signup(formData: FormData): Promise<never> {
     redirect(`/?error=${encodeURIComponent('Passwords do not match.')}`)
   }
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -143,24 +144,12 @@ export async function signup(formData: FormData): Promise<never> {
     redirect(`/?error=${encodeURIComponent(message)}`)
   }
 
-  // Fire-and-forget — don't block signup on Discord availability
-  const webhookUrl = process.env.DISCORD_WEBHOOK_URL
-  if (webhookUrl) {
-    fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        embeds: [{
-          title: '🔔 New User — Awaiting Approval',
-          color: 0xf59e0b,
-          fields: [
-            { name: 'Email', value: email, inline: true },
-            { name: 'Signed up', value: new Date().toUTCString(), inline: true },
-          ],
-          timestamp: new Date().toISOString(),
-        }]
-      }),
-    }).catch(err => console.error('Discord signup notification failed:', err))
+  // Guard against Supabase silently re-sending confirmation to an already-registered
+  // unconfirmed user (returns no error but created_at will be minutes/hours old).
+  const createdRecently = data.user?.created_at &&
+    Date.now() - new Date(data.user.created_at).getTime() < 60_000
+  if (createdRecently) {
+    notifyNewUserPendingApproval(email, 'Email')
   }
 
   redirect('/?message=Check your email to confirm your account.');

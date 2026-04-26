@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { notifyNewUserPendingApproval } from '@/lib/discord'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
@@ -13,30 +14,17 @@ export async function GET(request: Request) {
     if (!error) {
       const { data: { user } } = await supabase.auth.getUser()
 
-      // Notify Discord when a new OAuth user signs up (created within the last 5 minutes).
-      // Email signups notify from the signup action; this covers Google OAuth.
-      if (user && !nextParam) {
+      // Notify Discord when a new OAuth user signs up.
+      // `isOAuth` excludes email/password users (handled in the signup action) and
+      // password-reset flows (those have provider='email'). The !nextParam guard is
+      // intentionally removed so deep-link arrivals (e.g. /join/CODE → Google OAuth)
+      // are also captured.
+      if (user) {
         const ageMs = Date.now() - new Date(user.created_at).getTime()
         const isNewUser = ageMs < 5 * 60 * 1000
         const isOAuth = user.app_metadata?.provider !== 'email'
-        const webhookUrl = process.env.DISCORD_WEBHOOK_URL
-        if (isNewUser && isOAuth && webhookUrl) {
-          fetch(webhookUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              embeds: [{
-                title: '🔔 New User — Awaiting Approval',
-                color: 0xf59e0b,
-                fields: [
-                  { name: 'Email', value: user.email ?? 'unknown', inline: true },
-                  { name: 'Signed up', value: new Date().toUTCString(), inline: true },
-                  { name: 'Method', value: 'Google OAuth', inline: true },
-                ],
-                timestamp: new Date().toISOString(),
-              }]
-            }),
-          }).catch(err => console.error('Discord OAuth signup notification failed:', err))
+        if (isNewUser && isOAuth) {
+          notifyNewUserPendingApproval(user.email ?? 'unknown', 'Google OAuth')
         }
       }
 
