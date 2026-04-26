@@ -143,6 +143,26 @@ export async function signup(formData: FormData): Promise<never> {
     redirect(`/?error=${encodeURIComponent(message)}`)
   }
 
+  // Fire-and-forget — don't block signup on Discord availability
+  const webhookUrl = process.env.DISCORD_WEBHOOK_URL
+  if (webhookUrl) {
+    fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        embeds: [{
+          title: '🔔 New User — Awaiting Approval',
+          color: 0xf59e0b,
+          fields: [
+            { name: 'Email', value: email, inline: true },
+            { name: 'Signed up', value: new Date().toUTCString(), inline: true },
+          ],
+          timestamp: new Date().toISOString(),
+        }]
+      }),
+    }).catch(err => console.error('Discord signup notification failed:', err))
+  }
+
   redirect('/?message=Check your email to confirm your account.');
 }
 
