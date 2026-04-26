@@ -848,11 +848,12 @@ export async function getGlobalCatalog(search?: string, sortBy: 'total_logs' | '
     .from('global_coffee_catalog')
     .select('*');
 
-  // Basic search filtering across roaster and coffee name
   if (search) {
-    // Strip PostgREST operator characters to prevent filter injection
-    const safeSearch = search.replace(/[().,]/g, '')
-    query = query.or(`roaster.ilike.%${safeSearch}%,coffee_name.ilike.%${safeSearch}%`);
+    // Strip all PostgREST operator characters to prevent filter injection
+    const safeSearch = search.trim().replace(/[()|.,;&]/g, '')
+    if (safeSearch) {
+      query = query.or(`roaster.ilike.%${safeSearch}%,coffee_name.ilike.%${safeSearch}%`);
+    }
   }
 
   const { data, error } = await query
@@ -995,13 +996,15 @@ export async function searchCoffees(query: string) {
   const { data: approvalCheck } = await supabase.from('profiles').select('approved').eq('id', user.id).single()
   if (!approvalCheck?.approved) return [];
 
-  const searchQuery = `%${query.trim()}%`;
+  // Strip PostgREST operator characters to prevent filter injection
+  const safe = query.trim().replace(/[()|.,;&]/g, '')
+  if (!safe) return []
+  const searchQuery = `%${safe}%`
 
   const { data, error } = await supabase
     .from('coffee_entries')
     .select('id, coffee_name, roaster_name')
     .eq('user_id', user.id)
-    // We use .or to check both columns for the full string
     .or(`coffee_name.ilike.${searchQuery},roaster_name.ilike.${searchQuery}`)
     .limit(5);
 
@@ -1014,8 +1017,6 @@ export async function searchCoffees(query: string) {
 }
 
 export async function saveComparisonAction(formData: FormData) {
-  console.log("--- STARTING SAVE ACTION ---");
-  
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -1032,17 +1033,32 @@ export async function saveComparisonAction(formData: FormData) {
     return redirect('/dashboard?error=Admin+Access+Only');
   }
 
-  // DEBUG: Let's see exactly what the form sent
   const coffee_a_id = formData.get('coffee_a_id');
   const coffee_b_id = formData.get('coffee_b_id');
   const brew_a = formData.get('brew_notes_a');
   const brew_b = formData.get('brew_notes_b');
 
-  console.log("Payload Check:", { coffee_a_id, coffee_b_id, brew_a, brew_b });
-
   if (!coffee_a_id || !coffee_b_id) {
-    console.error("Missing IDs - Check hidden input names in CoffeeSearch.tsx");
     return redirect('/dashboard/comparison?error=Missing+IDs');
+  }
+
+  // Validate UUID format before touching the DB
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const aId = String(coffee_a_id);
+  const bId = String(coffee_b_id);
+  if (!UUID_RE.test(aId) || !UUID_RE.test(bId)) {
+    return redirect('/dashboard/comparison?error=Invalid+IDs');
+  }
+
+  // Verify both entries belong to the current user — prevents IDOR
+  const { data: owned } = await supabase
+    .from('coffee_entries')
+    .select('id')
+    .in('id', [aId, bId])
+    .eq('user_id', user.id);
+
+  if (!owned || owned.length !== 2) {
+    return redirect('/dashboard/comparison?error=Invalid+entries');
   }
 
   const comparison_data = {
@@ -1050,23 +1066,19 @@ export async function saveComparisonAction(formData: FormData) {
     taste: { a: formData.get('taste_notes_a'), b: formData.get('taste_notes_b') }
   };
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from('brewing_comparisons')
     .insert([{
       user_id: user.id,
-      coffee_a_id,
-      coffee_b_id,
+      coffee_a_id: aId,
+      coffee_b_id: bId,
       comparison_data
-    }])
-    .select(); // Added .select() to confirm what was saved
+    }]);
 
   if (error) {
-    console.error("DATABASE INSERT ERROR:", error.message);
     return redirect(`/dashboard/comparison?error=${encodeURIComponent(error.message)}`);
   }
 
-  console.log("SAVE SUCCESSFUL:", data);
-  
   revalidatePath('/dashboard');
   return redirect('/dashboard?message=Comparison+Archived');
 }
