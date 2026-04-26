@@ -4,9 +4,10 @@ import { useState, useMemo, useCallback } from 'react'
 import ArchiveFilters, { FilterCriteria } from './ArchiveFilters'
 import CoffeeViewCard from './CoffeeViewCard'
 import LogEntryForm from './LogEntryForm'
-import { 
-  Globe, MapPin, Heart, ChevronRight, 
-  AlignJustify, LayoutGrid, Maximize2, Filter as FilterIcon 
+import {
+  Globe, MapPin, Heart, ChevronRight,
+  AlignJustify, LayoutGrid, Maximize2, Filter as FilterIcon,
+  Coffee, Zap, Droplets, type LucideIcon
 } from 'lucide-react'
 import { fuzzyMatch } from '@/lib/utils'
 
@@ -34,6 +35,33 @@ export interface CoffeeLog {
 }
 
 type DetailLevel = 'low' | 'medium' | 'high'
+
+type BrewCategory = 'pourover' | 'drip' | 'espresso' | 'espresso+milk'
+
+function categorizeBrew(brewingType: string | null): BrewCategory | null {
+  if (!brewingType) return null
+  const t = brewingType.toLowerCase().replace(/[^a-z0-9+]/g, '')
+  if (t === 'espresso+milk' || t === 'espressomilk' || t === 'espressowmilk') return 'espresso+milk'
+  if (t === 'espresso') return 'espresso'
+  if (t === 'drip') return 'drip'
+  // Pourover and all specific pourover methods (V60, Chemex, Kalita, Origami, etc.)
+  if (t === 'pourover' || t === 'pour' || t.includes('v60') || t.includes('chemex') || t.includes('kalita') || t.includes('origami') || t.includes('hario') || t.includes('gooseneck')) return 'pourover'
+  return null
+}
+
+const BREW_ICONS: Record<BrewCategory, LucideIcon> = {
+  'pourover':      FilterIcon,
+  'drip':          Coffee,
+  'espresso':      Zap,
+  'espresso+milk': Droplets,
+}
+
+const BREW_LABELS: Record<BrewCategory, string> = {
+  'pourover':      'Pourover',
+  'drip':          'Drip',
+  'espresso':      'Espresso',
+  'espresso+milk': 'Espresso+Milk',
+}
 
 // Updated Interface to include isPublic
 interface ArchiveFeedProps {
@@ -176,6 +204,14 @@ export default function ArchiveFeed({
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest italic">
                     <span className="flex items-center gap-1"><Globe size={10} /> {log.origin_country}</span>
                     {log.cafe_name && <span className="flex items-center gap-1 text-orange-500/80"><MapPin size={10} /> {log.cafe_name}</span>}
+                    {(() => {
+                      const cat = categorizeBrew(log.brewing_type)
+                      if (!cat) return null
+                      const BrewIcon = BREW_ICONS[cat]
+                      return detailLevel === 'low'
+                        ? <span className="flex items-center"><BrewIcon size={10} /></span>
+                        : <span className="flex items-center gap-1"><BrewIcon size={10} /> {BREW_LABELS[cat]}</span>
+                    })()}
                     {detailLevel === 'high' && log.metadata?.process && (
                        <span className="flex items-center gap-1"><FilterIcon size={10} /> {log.metadata.process}</span>
                     )}
