@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { 
-  X, PencilLine, Globe, MapPin, Heart, Calendar, 
-  Tag, MessageSquare, Beaker, Mountain, Zap, Copy, Check 
+import {
+  X, PencilLine, Globe, MapPin, Heart, Calendar,
+  Tag, MessageSquare, Beaker, Mountain, Zap, Copy, Check, RotateCcw
 } from 'lucide-react'
 
 const CAFFEINE_LABELS = ['Decaf', '25% Caf', 'Half Caf', '75% Caf', 'Full Caf']
@@ -14,14 +14,16 @@ interface CoffeeViewCardProps {
   isPublic: boolean;
   onClose: () => void;
   onEdit: () => void;
+  onRelog: () => void;
 }
 
-export default function CoffeeViewCard({ 
-  log, 
-  experienceLevel, 
-  isPublic, 
-  onClose, 
-  onEdit 
+export default function CoffeeViewCard({
+  log,
+  experienceLevel,
+  isPublic,
+  onClose,
+  onEdit,
+  onRelog,
 }: CoffeeViewCardProps) {
   const isExpert = ['Home Pro', 'Barista', 'Advanced'].includes(experienceLevel)
   const [copied, setCopied] = useState(false)
@@ -212,13 +214,22 @@ export default function CoffeeViewCard({
               </span>
             </div>
           </div>
-          <button 
-            onClick={onEdit} 
-            className="h-24 w-24 rounded-[2.5rem] bg-primary-foreground text-primary flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95 transition-all hover:bg-white group"
-          >
-            <PencilLine size={28} className="group-hover:rotate-12 transition-transform" />
-            <span className="text-[9px] font-black uppercase tracking-widest">Modify</span>
-          </button>
+          <div className="flex gap-3">
+            <button
+              onClick={onRelog}
+              className="h-24 w-24 rounded-[2.5rem] bg-primary-foreground/10 text-primary-foreground flex flex-col items-center justify-center gap-1 active:scale-95 transition-all hover:bg-primary-foreground/20 group"
+            >
+              <RotateCcw size={24} className="group-hover:rotate-[-45deg] transition-transform" />
+              <span className="text-[9px] font-black uppercase tracking-widest">Log Again</span>
+            </button>
+            <button
+              onClick={onEdit}
+              className="h-24 w-24 rounded-[2.5rem] bg-primary-foreground text-primary flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95 transition-all hover:bg-white group"
+            >
+              <PencilLine size={24} className="group-hover:rotate-12 transition-transform" />
+              <span className="text-[9px] font-black uppercase tracking-widest">Modify</span>
+            </button>
+          </div>
         </section>
         
         <div className="h-8 bg-primary shrink-0" />
