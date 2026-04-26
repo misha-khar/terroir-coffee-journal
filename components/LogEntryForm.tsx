@@ -230,6 +230,10 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
       </header>
 
       <form action={formAction} className="flex-1 overflow-y-auto no-scrollbar scroll-smooth flex flex-col">
+        {/* Preserve share code when editing so upsert doesn't overwrite it with null */}
+        {initialData?.share_code && (
+          <input type="hidden" name="share_code" value={initialData.share_code} />
+        )}
         <div className="p-6 md:p-8 space-y-10 flex-1">
           {/* RELOG BANNER */}
           {prefillData && (
