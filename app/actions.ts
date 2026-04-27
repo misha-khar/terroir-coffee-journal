@@ -542,10 +542,11 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
       ${promptMap[`query-${requestType}`]}
     `.replace('{{coffee_logs}}', JSON.stringify(logs));
 
-    // 4. Generate Content with Gemini (Clean, non-web version)
+    // 4. Generate Content with Gemini
     const { text } = await generateText({
       model: google("gemini-2.0-flash"),
       prompt: finalPrompt,
+      maxRetries: 0, // don't retry — a 429 from one attempt means the quota is hit; retrying just burns more quota
     });
 
     // 5. Upsert the result into the database, overwriting the previous entry
@@ -569,7 +570,11 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
     return { analysis: text, generatedAt };
   } catch (err) {
     console.error("AI Curation Error:", err);
-    return { error: err instanceof Error ? err.message : "An unexpected error occurred" };
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes('429') || /resource.?exhausted|rate.?limit/i.test(msg)) {
+      return { error: "The AI service is busy right now — please wait a moment and try again." };
+    }
+    return { error: "Something went wrong generating your summary. Please try again." };
   }
 }
 
