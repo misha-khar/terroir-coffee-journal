@@ -766,6 +766,30 @@ export async function getAdminUserStats() {
   }));
 }
 
+export async function setUserTesterFlag(formData: FormData): Promise<void> {
+  const supabase = await createClient();
+  const user = await getAuthUser();
+  await ensureAdmin(user);
+
+  const targetId = String(formData.get('user_id') ?? '');
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!UUID_RE.test(targetId)) return;
+
+  const isTester = formData.get('is_tester') === 'true';
+
+  const { error } = await supabase
+    .from('profiles')
+    .update({ is_tester: isTester })
+    .eq('id', targetId);
+
+  if (error) {
+    console.error('setUserTesterFlag error:', error.message);
+    return;
+  }
+
+  revalidatePath('/admin');
+}
+
 export async function approveUser(formData: FormData): Promise<void> {
   const supabase = await createClient();
   const user = await getAuthUser();
