@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { X, Zap } from 'lucide-react'
 import { setUserTesterFlag } from '@/app/actions'
 
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export default function AdminUsersPanel({ users }: Props) {
+  const router = useRouter()
   const [selected, setSelected] = useState<UserStat | null>(null)
   // localTester is the unsaved toggle state while the modal is open
   const [localTester, setLocalTester] = useState(false)
@@ -38,6 +40,7 @@ export default function AdminUsersPanel({ users }: Props) {
     fd.append('is_tester', String(localTester))
     startTransition(async () => {
       await setUserTesterFlag(fd)
+      router.refresh()
       closeModal()
     })
   }
