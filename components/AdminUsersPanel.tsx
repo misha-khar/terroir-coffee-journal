@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { X, Zap } from 'lucide-react'
 import { setUserTesterFlag } from '@/app/actions'
@@ -20,32 +20,45 @@ interface Props {
 export default function AdminUsersPanel({ users }: Props) {
   const router = useRouter()
   const [selected, setSelected] = useState<UserStat | null>(null)
-  // localTester is the unsaved toggle state while the modal is open
   const [localTester, setLocalTester] = useState(false)
-  const [isPending, startTransition] = useTransition()
+  const [isPending, setIsPending] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   function openModal(u: UserStat) {
     setSelected(u)
     setLocalTester(u.isTester)
+    setSaveError(null)
   }
 
   function closeModal() {
+    if (isPending) return
     setSelected(null)
+    setSaveError(null)
   }
 
-  function handleSave() {
-    if (!selected) return
+  async function handleSave() {
+    if (!selected || isPending) return
+    setIsPending(true)
+    setSaveError(null)
+
     const fd = new FormData()
     fd.append('user_id', selected.id)
     fd.append('is_tester', String(localTester))
-    startTransition(async () => {
-      await setUserTesterFlag(fd)
-      router.refresh()
-      closeModal()
-    })
+
+    const result = await setUserTesterFlag(fd)
+
+    if (result?.error) {
+      setSaveError('Failed to save. Please try again.')
+      setIsPending(false)
+      return
+    }
+
+    router.refresh()
+    setSelected(null)
+    setIsPending(false)
   }
 
-  const isDirty = selected && localTester !== selected.isTester
+  const isDirty = selected !== null && localTester !== selected.isTester
 
   return (
     <>
@@ -109,7 +122,7 @@ export default function AdminUsersPanel({ users }: Props) {
                 <p className="text-[9px] font-bold text-zinc-300 uppercase tracking-widest">{selected.entryCount} entries</p>
               </div>
 
-              {/* AI access toggle — purely visual until Save is pressed */}
+              {/* AI access toggle */}
               <div className="p-6 rounded-[1.5rem] border border-zinc-100 bg-zinc-50 flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <p className="text-[10px] font-black uppercase tracking-widest text-zinc-900 flex items-center gap-1.5">
@@ -134,6 +147,11 @@ export default function AdminUsersPanel({ users }: Props) {
                   />
                 </button>
               </div>
+
+              {/* Error */}
+              {saveError && (
+                <p className="text-[9px] font-bold text-red-500 uppercase tracking-widest text-center">{saveError}</p>
+              )}
 
               {/* Actions */}
               <div className="flex gap-3">

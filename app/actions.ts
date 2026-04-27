@@ -766,14 +766,14 @@ export async function getAdminUserStats() {
   }));
 }
 
-export async function setUserTesterFlag(formData: FormData): Promise<void> {
+export async function setUserTesterFlag(formData: FormData): Promise<{ error?: string }> {
   const supabase = await createClient();
   const user = await getAuthUser();
   await ensureAdmin(user);
 
   const targetId = String(formData.get('user_id') ?? '');
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  if (!UUID_RE.test(targetId)) return;
+  if (!UUID_RE.test(targetId)) return { error: 'Invalid user ID.' };
 
   const isTester = formData.get('is_tester') === 'true';
 
@@ -782,12 +782,10 @@ export async function setUserTesterFlag(formData: FormData): Promise<void> {
     .update({ is_tester: isTester })
     .eq('id', targetId);
 
-  if (error) {
-    console.error('setUserTesterFlag error:', error.message);
-    return;
-  }
+  if (error) return { error: error.message };
 
   revalidatePath('/admin');
+  return {};
 }
 
 export async function approveUser(formData: FormData): Promise<void> {
