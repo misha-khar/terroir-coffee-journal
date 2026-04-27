@@ -29,24 +29,23 @@ const CURATION_MODES = [
 ]
 
 interface RecommendationEngineProps {
-  user: any;
+  isTester: boolean;
   initialInsight?: string | null;
   initialDate?: string | null;
 }
 
-export default function RecommendationEngine({ user, initialInsight, initialDate }: RecommendationEngineProps) {
+export default function RecommendationEngine({ isTester, initialInsight, initialDate }: RecommendationEngineProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [requestSent, setRequestSent] = useState(false)
-  
+
   // New state for dropdown
   const [selectedMode, setSelectedMode] = useState(CURATION_MODES[0].id)
-  
+
   const [insight, setInsight] = useState<string | null>(initialInsight || null)
   const [generatedAt, setGeneratedAt] = useState<string | null>(initialDate || null)
 
-  // Identity check aligned with your updated actions
-  const hasAccess = user.user_metadata?.is_tester === true
+  const hasAccess = isTester
 
   async function handleGenerate() {
     setLoading(true);
@@ -76,7 +75,7 @@ export default function RecommendationEngine({ user, initialInsight, initialDate
             setLoading(true);
             const fd = new FormData();
             fd.append('type', 'Access Request: My Recs');
-            fd.append('description', `${user.email} is requesting AI access.`);
+            fd.append('description', 'User is requesting AI access.');
             await submitSupportRequest(fd);
             setRequestSent(true);
             setLoading(false);

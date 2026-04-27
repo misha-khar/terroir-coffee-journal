@@ -9,13 +9,11 @@ export default async function RecsPage() {
   
   // Ensure user is authenticated
   if (!user) return null;
-  
-  // FIX: Scoped the fetch to 'user_id' to prevent seeing others' insights
-  const { data: insightData } = await supabase
-    .from('ai_insights')
-    .select('*')
-    .eq('user_id', user.id)
-    .maybeSingle()
+
+  const [{ data: insightData }, { data: profile }] = await Promise.all([
+    supabase.from('ai_insights').select('*').eq('user_id', user.id).maybeSingle(),
+    supabase.from('profiles').select('is_tester').eq('id', user.id).single(),
+  ])
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans pb-20">
@@ -38,10 +36,10 @@ export default async function RecsPage() {
           <p className="text-zinc-400 text-[10px] font-black uppercase tracking-[0.4em] italic">Retail and Ordering Guide</p>
         </header>
 
-        <RecommendationEngine 
-          user={user} 
-          initialInsight={insightData?.content} 
-          initialDate={insightData?.generated_at} 
+        <RecommendationEngine
+          isTester={profile?.is_tester === true}
+          initialInsight={insightData?.content}
+          initialDate={insightData?.generated_at}
         />
       </main>
     </div>

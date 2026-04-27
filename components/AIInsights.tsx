@@ -12,23 +12,21 @@ interface InsightData {
   generated_at: string;
 }
 
-export default function AIInsights({ 
-  user, 
-  initialInsight 
-}: { 
-  user: any, 
-  // We define the prop to allow the object, null, or undefined
-  initialInsight?: InsightData | null 
+export default function AIInsights({
+  isTester,
+  initialInsight
+}: {
+  isTester: boolean,
+  initialInsight?: InsightData | null
 }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [curationType, setCurationType] = useState('palate-analysis')
-  
-  // 1. INITIALIZATION FIX: Force null if undefined
+
   const [insight, setInsight] = useState<string | null>(initialInsight?.content ?? null)
   const [generatedAt, setGeneratedAt] = useState<string | null>(initialInsight?.generated_at ?? null)
 
-  const hasAccess = user?.user_metadata?.is_tester === true;
+  const hasAccess = isTester;
 
   async function handleAnalyze() {
     setLoading(true);
@@ -58,7 +56,7 @@ export default function AIInsights({
         <button 
           onClick={async () => {
             const fd = new FormData();
-            fd.append('description', `${user.email} is requesting AI access.`);
+            fd.append('description', 'User is requesting AI access.');
             await submitSupportRequest(fd);
             alert("Archive Request Received.");
           }}
