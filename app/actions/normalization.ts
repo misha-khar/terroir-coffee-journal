@@ -26,7 +26,7 @@ export async function ghostClerkNormalize(entryId: string, rawData: {
 
     // 2. Intelligence: Refined Prompt for stricter matching
     const { text: canonicalName } = await generateText({
-      model: google("gemini-2.0-flash-lite"),
+      model: google("gemini-2.5-flash-lite"),
       system: `You are a precision data normalizer for a specialty coffee database. 
                Your job is to deduplicate entries ONLY when they are clear typos or casing errors.`,
       prompt: `Input: "${rawData.roaster_name}"
