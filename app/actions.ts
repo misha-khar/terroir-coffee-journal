@@ -544,9 +544,9 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
 
     // 4. Generate Content with Gemini
     const { text } = await generateText({
-      model: google("gemini-2.0-flash"),
+      model: google("gemini-2.5-flash"),
       prompt: finalPrompt,
-      maxRetries: 0, // don't retry — a 429 from one attempt means the quota is hit; retrying just burns more quota
+      maxRetries: 0,
     });
 
     // 5. Upsert the result into the database, overwriting the previous entry
