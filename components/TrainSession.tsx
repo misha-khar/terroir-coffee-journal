@@ -7,11 +7,12 @@ import CoffeeSearch from '@/components/CoffeeSearch'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, ArrowRight, FlaskConical, Loader2, CheckCircle2 } from 'lucide-react'
+import FlavorTrainingWizard from '@/components/FlavorTrainingWizard'
 
-type Step = 'mode' | 'multi_type' | 'scoring' | 'coffee' | 'brew' | 'results'
+type Step = 'mode' | 'multi_type' | 'scoring' | 'coffee' | 'brew' | 'results' | 'flavor_wizard'
 type EntryMode = 'single' | 'multi'
 type MultiType = 'same_coffee_diff_variables' | 'two_different_coffees'
-type ScoringMode = 'simple' | 'sensory_card' | 'brewers_cup'
+type ScoringMode = 'simple' | 'sensory_card' | 'brewers_cup' | 'flavor_training'
 // Stored as strings so controlled inputs allow clearing before retyping
 type Scores = Record<string, string>
 type SensoryScores = Record<string, number>
@@ -202,29 +203,32 @@ export default function TrainSession() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <nav className="mb-8 flex items-center justify-between">
-        {step !== 'mode' ? (
-          <button
-            type="button"
-            onClick={goBack}
-            className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 hover:text-zinc-900 transition-colors group"
-          >
-            <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
-            Back
-          </button>
-        ) : (
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 hover:text-zinc-900 transition-colors group"
-          >
-            <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
-            Dashboard
-          </Link>
-        )}
-        <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-300 italic">Train</span>
-      </nav>
-
-      <StepDots total={steps.length} current={stepIndex} />
+      {step !== 'flavor_wizard' && (
+        <>
+          <nav className="mb-8 flex items-center justify-between">
+            {step !== 'mode' ? (
+              <button
+                type="button"
+                onClick={goBack}
+                className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 hover:text-zinc-900 transition-colors group"
+              >
+                <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+                Back
+              </button>
+            ) : (
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 hover:text-zinc-900 transition-colors group"
+              >
+                <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+                Dashboard
+              </Link>
+            )}
+            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-300 italic">Train</span>
+          </nav>
+          <StepDots total={steps.length} current={stepIndex} />
+        </>
+      )}
 
       {/* ── Step 1: Mode ── */}
       {step === 'mode' && (
@@ -298,6 +302,11 @@ export default function TrainSession() {
             title="Brewers Cup Scoresheet"
             subtitle="WBrC 9-attribute scoring · 0–9"
             onClick={() => { setScoringMode('brewers_cup'); setStep('coffee') }}
+          />
+          <ChoiceCard
+            title="Flavor Training"
+            subtitle="Identify flavors using the SCA Flavor Wheel."
+            onClick={() => { setScoringMode('flavor_training'); setStep('flavor_wizard') }}
           />
         </div>
       )}
@@ -410,6 +419,13 @@ export default function TrainSession() {
             Continue to Results
           </Button>
         </div>
+      )}
+
+      {/* ── Flavor Training Wizard ── */}
+      {step === 'flavor_wizard' && (
+        <FlavorTrainingWizard
+          onBack={() => { setScoringMode('simple'); setStep('scoring') }}
+        />
       )}
 
       {/* ── Step 5/6: Results + Submit ── */}
