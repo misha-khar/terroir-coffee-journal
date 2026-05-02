@@ -125,10 +125,6 @@ function CategoryDrillDown({
     )
   }
 
-  function handleKeepL1() {
-    onDone([l1Node.label])
-  }
-
   function handleGoDeeper() {
     // Childless selected L2s resolve immediately as leaves
     const autoLeaves = selectedL2Ids
@@ -196,26 +192,30 @@ function CategoryDrillDown({
             <button
               type="button"
               onClick={handleGoDeeper}
-              disabled={selectedL2Ids.length === 0}
-              className="w-full flex items-center justify-center gap-2 py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all active:scale-[0.99] disabled:opacity-40 shadow-xl"
+              className="w-full flex items-center justify-center gap-2 py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all active:scale-[0.99] shadow-xl"
             >
               Go Deeper
               <ArrowRight size={16} strokeWidth={3} />
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              if (selectedL2Ids.length > 0) {
-                // Resolve all selected L2s as leaves (no deeper drill)
+          {/* When selections exist but none have children, confirm them directly */}
+          {!canGoDeeperL2 && selectedL2Ids.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
                 const leaves = selectedL2Ids.map(
                   id => l2Nodes.find(n => n.id === id)?.label ?? id
                 )
                 onDone(leaves)
-              } else {
-                onDone([l1Node.label])
-              }
-            }}
+              }}
+              className="w-full py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all active:scale-[0.99] shadow-xl"
+            >
+              Confirm {selectedL2Ids.length} Flavor{selectedL2Ids.length !== 1 ? 's' : ''}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onDone([l1Node.label])}
             className="w-full py-4 rounded-[2rem] border border-zinc-200 text-[10px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition-all"
           >
             Keep &ldquo;{l1Node.label}&rdquo;
@@ -416,7 +416,7 @@ function FlavorReview({
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="flex-2 flex-1 py-4 bg-zinc-900 text-white rounded-[2rem] text-[10px] font-black uppercase tracking-[0.25em] hover:bg-zinc-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-xl"
+          className="flex-1 py-4 bg-zinc-900 text-white rounded-[2rem] text-[10px] font-black uppercase tracking-[0.25em] hover:bg-zinc-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-xl"
         >
           {saving ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
           {saving ? 'Saving…' : 'Save Session'}
@@ -584,6 +584,7 @@ export default function FlavorTrainingWizard({ onBack }: FlavorTrainingWizardPro
           <Textarea
             placeholder="20g / 300ml / 93°C / 3:20 / medium-fine..."
             value={state.brewNotes}
+            maxLength={1000}
             onChange={e => setState(s => ({ ...s, brewNotes: e.target.value }))}
             className="min-h-[180px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none resize-none shadow-inner"
           />

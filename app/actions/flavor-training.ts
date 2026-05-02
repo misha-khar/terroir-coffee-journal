@@ -43,7 +43,10 @@ export async function saveFlavorSession(params: {
   }
 
   const brew_notes = params.brewNotes.slice(0, 1000).trim() || null
-  const flavors = params.flavors.filter(f => typeof f === 'string' && f.trim().length > 0)
+  const flavors = params.flavors
+    .filter(f => typeof f === 'string' && f.trim().length > 0)
+    .slice(0, 200)
+    .map(f => f.slice(0, 100))
 
   const { data, error } = await supabase
     .from('flavor_training_sessions')
