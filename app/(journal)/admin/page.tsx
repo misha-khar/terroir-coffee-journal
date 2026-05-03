@@ -128,7 +128,7 @@ export default async function AdminPage({
           </section>
         )}
 
-        {/* ACTIVE DISCOVERERS */}
+        {/* ACTIVE USERS */}
         {view === 'users' && (
           <section className="space-y-6">
             <header className="flex items-center justify-between px-2">
