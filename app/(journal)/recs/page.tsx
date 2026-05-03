@@ -1,21 +1,36 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import { ArrowLeft, Sparkles, Wand2 } from 'lucide-react'
+import { ArrowLeft, Wand2 } from 'lucide-react'
 import RecommendationEngine from '@/components/RecommendationEngine'
 
 export default async function RecsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  
-  // Ensure user is authenticated
+
   if (!user) return null;
-  
-  // FIX: Scoped the fetch to 'user_id' to prevent seeing others' insights
-  const { data: insightData } = await supabase
-    .from('ai_insights')
-    .select('*')
-    .eq('user_id', user.id)
-    .maybeSingle()
+
+  const [{ data: insightRows }, { data: profile }] = await Promise.all([
+    supabase
+      .from('ai_insights')
+      .select('content, generated_at, request_type')
+      .eq('user_id', user.id),
+    supabase
+      .from('profiles')
+      .select('is_tester')
+      .eq('id', user.id)
+      .single(),
+  ])
+
+  // Build a per-mode map so the component can pre-populate each tab
+  const initialInsights: Record<string, { content: string; generated_at: string }> = {}
+  for (const row of insightRows ?? []) {
+    if (row.request_type && row.content && row.generated_at) {
+      initialInsights[row.request_type] = {
+        content: row.content,
+        generated_at: row.generated_at,
+      }
+    }
+  }
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans pb-20">
@@ -38,10 +53,9 @@ export default async function RecsPage() {
           <p className="text-zinc-400 text-[10px] font-black uppercase tracking-[0.4em] italic">Retail and Ordering Guide</p>
         </header>
 
-        <RecommendationEngine 
-          user={user} 
-          initialInsight={insightData?.content} 
-          initialDate={insightData?.generated_at} 
+        <RecommendationEngine
+          isTester={profile?.is_tester === true}
+          initialInsights={initialInsights}
         />
       </main>
     </div>
