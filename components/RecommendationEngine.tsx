@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
-import { format } from 'date-fns'
+import { formatDistanceToNow } from 'date-fns'
 import { executeAIRequest, submitSupportRequest } from '@/app/actions'
 import { Sparkles, Loader2, Wand2, Lock, Clock, ChevronDown, Coffee, Beaker, BarChart } from 'lucide-react'
 
@@ -138,7 +138,7 @@ export default function RecommendationEngine({ isTester, initialInsights }: Reco
               </span>
               <div className="flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-muted-foreground/40">
                 <Clock size={10} />
-                Generated on {format(new Date(currentInsight.generated_at), 'MMM d, yyyy')}
+                Generated {formatDistanceToNow(new Date(currentInsight.generated_at))} ago
               </div>
             </div>
           </div>
