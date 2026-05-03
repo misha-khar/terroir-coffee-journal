@@ -1,19 +1,36 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import { ArrowLeft, Sparkles, Wand2 } from 'lucide-react'
+import { ArrowLeft, Wand2 } from 'lucide-react'
 import RecommendationEngine from '@/components/RecommendationEngine'
 
 export default async function RecsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  
-  // Ensure user is authenticated
+
   if (!user) return null;
 
-  const [{ data: insightData }, { data: profile }] = await Promise.all([
-    supabase.from('ai_insights').select('*').eq('user_id', user.id).maybeSingle(),
-    supabase.from('profiles').select('is_tester').eq('id', user.id).single(),
+  const [{ data: insightRows }, { data: profile }] = await Promise.all([
+    supabase
+      .from('ai_insights')
+      .select('content, generated_at, request_type')
+      .eq('user_id', user.id),
+    supabase
+      .from('profiles')
+      .select('is_tester')
+      .eq('id', user.id)
+      .single(),
   ])
+
+  // Build a per-mode map so the component can pre-populate each tab
+  const initialInsights: Record<string, { content: string; generated_at: string }> = {}
+  for (const row of insightRows ?? []) {
+    if (row.request_type && row.content && row.generated_at) {
+      initialInsights[row.request_type] = {
+        content: row.content,
+        generated_at: row.generated_at,
+      }
+    }
+  }
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans pb-20">
@@ -38,8 +55,7 @@ export default async function RecsPage() {
 
         <RecommendationEngine
           isTester={profile?.is_tester === true}
-          initialInsight={insightData?.content}
-          initialDate={insightData?.generated_at}
+          initialInsights={initialInsights}
         />
       </main>
     </div>

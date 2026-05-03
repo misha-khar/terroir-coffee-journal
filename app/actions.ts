@@ -480,6 +480,11 @@ export async function fetchCoffeeByCode(code: string) {
  * Reverted to a non-web search version while maintaining dynamic prompt injection.
  */
 export async function executeAIRequest(requestType: string): Promise<ActionResponse> {
+  const VALID_REQUEST_TYPES = new Set(['palate-analysis', 'drink-recommendation', 'bean-recommendation'])
+  if (!VALID_REQUEST_TYPES.has(requestType)) {
+    return { error: 'Invalid request type.' }
+  }
+
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -549,18 +554,18 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
       maxRetries: 0,
     });
 
-    // 5. Upsert the result into the database, overwriting the previous entry
+    // 5. Upsert per (user_id, request_type) — one row per mode per user
     const generatedAt = new Date().toISOString();
 
     const { error: upsertError } = await supabase
       .from('ai_insights')
       .upsert({
-        user_id: user.id, // This is now the Primary Key
+        user_id: user.id,
         content: text,
-        generated_at: new Date().toISOString(),
+        generated_at: generatedAt,
         experience_level: experienceLevel,
         request_type: requestType
-      });
+      }, { onConflict: 'user_id,request_type' });
 
     if (upsertError) throw upsertError;
 
