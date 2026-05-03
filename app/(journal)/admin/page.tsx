@@ -15,6 +15,7 @@ import {
 import RoasterManager from '@/components/RoasterManager'
 import AdminCatalogFilter from '@/components/AdminCatalogFilter'
 import AdminViewSelector from '@/components/AdminViewSelector'
+import AdminUsersPanel from '@/components/AdminUsersPanel'
 
 const VALID_VIEWS = new Set(['requests', 'users', 'ai', 'roasters', 'catalog'])
 
@@ -139,27 +140,7 @@ export default async function AdminPage({
               </div>
               <span className="text-[10px] font-black text-zinc-300 uppercase tracking-widest">{activeUsers.length} Total</span>
             </header>
-            <div className="rounded-[2.5rem] border border-zinc-100 bg-white overflow-hidden shadow-sm">
-              {activeUsers.length > 0 ? (
-                activeUsers.map((u) => (
-                  <div key={u.id} className="px-8 py-6 border-b border-zinc-50 last:border-0 flex justify-between items-center hover:bg-zinc-50/50 transition-colors">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-black uppercase italic tracking-tight text-zinc-900">{u.name}</span>
-                        {u.isTester && <span className="bg-zinc-900 text-white text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em]">Tester</span>}
-                      </div>
-                      <p className="text-[10px] font-bold text-zinc-400 font-mono">{u.email}</p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-2xl font-black italic tracking-tighter text-zinc-900">{u.entryCount}</span>
-                      <p className="text-[8px] font-black uppercase tracking-widest text-zinc-300">Entries</p>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="p-16 text-center text-[10px] font-black uppercase tracking-widest text-zinc-300 italic">No users yet.</div>
-              )}
-            </div>
+            <AdminUsersPanel users={activeUsers} />
           </section>
         )}
 
