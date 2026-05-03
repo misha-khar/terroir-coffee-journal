@@ -819,6 +819,25 @@ export async function dismissWaitlistUser(formData: FormData): Promise<void> {
   revalidatePath('/admin');
 }
 
+export async function setUserTesterFlag(formData: FormData): Promise<{ error?: string }> {
+  const supabase = await createClient();
+  const user = await getAuthUser();
+  await ensureAdmin(user);
+
+  const targetId = String(formData.get('user_id') ?? '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId)) {
+    return { error: 'Invalid user ID.' };
+  }
+
+  const isTester = formData.get('is_tester') === 'true';
+  const adminClient = createAdminClient();
+  const { error } = await adminClient.from('profiles').update({ is_tester: isTester }).eq('id', targetId);
+  if (error) return { error: error.message };
+
+  revalidatePath('/admin');
+  return {};
+}
+
 export async function getRecentRoasters() {
   const supabase = await createClient();
   const user = await getAuthUser();
