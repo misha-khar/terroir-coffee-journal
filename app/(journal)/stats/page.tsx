@@ -27,16 +27,25 @@ export default async function StatsPage() {
   const flavorCounts: Record<string, number> = {}
   const categoryScores: Record<string, { score: number, color: string, notes: Set<string> }> = {}
 
-  logs?.forEach(log => {
-    originCounts[log.origin_country] = (originCounts[log.origin_country] || 0) + 1
-    
-    const p = log.metadata?.process
-    if (p) processCounts[p] = (processCounts[p] || 0) + 1
-    
-    const v = log.metadata?.variety
-    if (v) varietyCounts[v] = (varietyCounts[v] || 0) + 1
+  // origin_country/process/variety can be comma-joined multi-select strings —
+  // split so each value is counted individually rather than as one combined key.
+  const splitValues = (value: string | null | undefined) =>
+    (value || '').split(',').map(v => v.trim()).filter(Boolean)
 
-    log.flavor_notes.forEach((note: string) => {
+  logs?.forEach(log => {
+    splitValues(log.origin_country).forEach((origin: string) => {
+      originCounts[origin] = (originCounts[origin] || 0) + 1
+    })
+
+    splitValues(log.metadata?.process).forEach((p: string) => {
+      processCounts[p] = (processCounts[p] || 0) + 1
+    })
+
+    splitValues(log.metadata?.variety).forEach((v: string) => {
+      varietyCounts[v] = (varietyCounts[v] || 0) + 1
+    })
+
+    ;(log.flavor_notes || []).forEach((note: string) => {
       flavorCounts[note] = (flavorCounts[note] || 0) + 1
       const scaInfo = SCA_FLAVOR_MAP[note]
       if (scaInfo) {

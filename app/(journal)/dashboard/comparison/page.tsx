@@ -8,15 +8,16 @@ export default async function ComparisonPage() {
 
   if (!user) redirect('/')
 
-  // SECURE CHECK: Verify admin status from profiles table
+  // This is a per-user tool (compares the caller's own coffees, enforced by
+  // ownership checks in saveComparisonAction) — gate on approval, not admin status.
   const { data: profile } = await supabase
     .from('profiles')
-    .select('is_admin')
+    .select('approved')
     .eq('id', user.id)
     .single()
 
-  if (profile?.is_admin !== true) {
-    redirect('/dashboard?error=Unauthorized+Access')
+  if (profile?.approved !== true) {
+    redirect('/pending')
   }
 
   return (

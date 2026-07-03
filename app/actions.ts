@@ -1080,15 +1080,16 @@ export async function saveComparisonAction(formData: FormData) {
 
   if (!user) return redirect('/?error=Unauthorized');
 
-  // SECURE CHECK: Fetch admin status from profiles table
+  // This is a per-user tool (compares the caller's own coffees, enforced below
+  // by ownership checks) — gate on approval, not admin status.
   const { data: profile } = await supabase
     .from('profiles')
-    .select('is_admin')
+    .select('approved')
     .eq('id', user.id)
     .single();
 
-  if (profile?.is_admin !== true) {
-    return redirect('/dashboard?error=Admin+Access+Only');
+  if (profile?.approved !== true) {
+    return redirect('/pending');
   }
 
   const coffee_a_id = formData.get('coffee_a_id');
