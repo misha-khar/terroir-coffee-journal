@@ -20,6 +20,27 @@ export async function ghostClerkNormalize(entryId: string, rawData: {
   const supabase = await createClient();
 
   try {
+    // 0. AuthZ: this is an exported server action, so it is a directly-callable
+    // endpoint. Only the authenticated owner of the entry may trigger normalization —
+    // otherwise an attacker could burn AI quota and write to shared/admin tables.
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!UUID_RE.test(entryId)) return;
+
+    const { data: owned } = await supabase
+      .from('coffee_entries')
+      .select('id')
+      .eq('id', entryId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (!owned) return;
+
+    // Bound the free-text roaster name before it reaches the model.
+    const rawRoaster = (rawData.roaster_name || '').slice(0, 120);
+    if (!rawRoaster) return;
+
     // 1. Fetch Master List for Context
     const { data: roasters } = await supabase.from('roasters').select('name');
     const masterList = roasters?.map(r => r.name) || [];
@@ -27,9 +48,9 @@ export async function ghostClerkNormalize(entryId: string, rawData: {
     // 2. Intelligence: Refined Prompt for stricter matching
     const { text: canonicalName } = await generateText({
       model: google("gemini-2.5-flash-lite"),
-      system: `You are a precision data normalizer for a specialty coffee database. 
+      system: `You are a precision data normalizer for a specialty coffee database.
                Your job is to deduplicate entries ONLY when they are clear typos or casing errors.`,
-      prompt: `Input: "${rawData.roaster_name}"
+      prompt: `Input: "${rawRoaster}"
                Master List: [${masterList.join(', ')}]
                
                Task: 
@@ -41,7 +62,9 @@ export async function ghostClerkNormalize(entryId: string, rawData: {
     });
 
     const cleanedName = canonicalName.trim();
-    const wasChanged = cleanedName !== rawData.roaster_name;
+    // Guard against an empty/garbage model response corrupting the roaster name.
+    if (!cleanedName) return;
+    const wasChanged = cleanedName !== rawRoaster;
 
     // 1. LOG THE EVENT: Record the AI's decision in the feed table
     await supabase.from('normalization_logs').insert({

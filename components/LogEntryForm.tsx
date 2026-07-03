@@ -318,6 +318,11 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
               </label>
             ))}
           </div>
+          {/* Preserve any entry_type not covered by the toggle (e.g. an imported "Bag")
+              so it isn't silently nulled on save. */}
+          {!['Cafe', 'At Home'].includes(entryType) && (
+            <input type="hidden" name="entry_type" value={entryType} />
+          )}
 
           {/* PRIMARY SECTION */}
           <section className="space-y-8">
@@ -457,7 +462,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                 <div className="space-y-4 pt-4 border-t border-border/50">
                   <div className="flex justify-between items-center">
                     <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><Zap size={10} /> Caffeine Content</label>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-foreground bg-card px-3 py-1 rounded-lg border border-border shadow-sm">{CAFFEINE_LEVELS[parseInt(caffeine)].label}</span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-foreground bg-card px-3 py-1 rounded-lg border border-border shadow-sm">{(CAFFEINE_LEVELS[Math.min(CAFFEINE_LEVELS.length - 1, Math.max(0, parseInt(caffeine) || 0))]).label}</span>
                   </div>
                   <input type="range" name="caffeine" min="0" max="4" step="1" value={caffeine} onChange={(e) => setCaffeine(e.target.value)} className="w-full h-2 bg-muted-foreground/10 rounded-lg appearance-none cursor-pointer accent-primary" />
                 </div>

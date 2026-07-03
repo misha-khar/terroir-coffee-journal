@@ -97,6 +97,19 @@ const slugify = (str: string) =>
     .replace(/[^a-z0-9]/g, '-')
     .replace(/-+/g, '-'); // Prevent double hyphens
 
+/**
+ * Returns a safe, same-origin relative redirect target, or '/dashboard' if the
+ * candidate is unsafe. Rejects absolute URLs, protocol-relative ('//host') and
+ * backslash-smuggled ('/\\host') paths that browsers normalise to another origin.
+ */
+function safeNextPath(raw: FormDataEntryValue | null | undefined): string {
+  const next = typeof raw === 'string' ? raw : '';
+  if (!next.startsWith('/')) return '/dashboard';
+  if (next.startsWith('//') || next.startsWith('/\\')) return '/dashboard';
+  if (/[\x00-\x1f]/.test(next)) return '/dashboard';
+  return next;
+}
+
 // --- AUTHENTICATION ACTIONS ---
 
 export async function login(formData: FormData): Promise<never> {
@@ -104,8 +117,7 @@ export async function login(formData: FormData): Promise<never> {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
 
-  const rawNext = formData.get('next') as string || '/dashboard'
-  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard'
+  const next = safeNextPath(formData.get('next'))
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
@@ -121,8 +133,7 @@ export async function signup(formData: FormData): Promise<never> {
   const password = formData.get('password') as string;
   const confirmPassword = formData.get('confirm_password') as string;
 
-  const rawNext = formData.get('next') as string || '/dashboard'
-  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard'
+  const next = safeNextPath(formData.get('next'))
 
   if (password !== confirmPassword) {
     redirect(`/?error=${encodeURIComponent('Passwords do not match.')}`)
@@ -159,10 +170,8 @@ export async function signInWithGoogle(formData?: FormData): Promise<void> {
   const supabase = await createClient();
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
-  // FIX: Explicitly extract the string value. 
-  // If formData is passed (from a button click), get 'next'. 
-  // Otherwise, default to dashboard.
-  const nextParam = formData?.get('next') as string || '/dashboard';
+  // Validate the redirect target to prevent an open redirect after OAuth.
+  const nextParam = safeNextPath(formData?.get('next'));
 
   const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(nextParam)}`;
 
@@ -318,6 +327,20 @@ export async function upsertCoffeeLog(
 
   const { data: approvalCheck } = await supabase.from('profiles').select('approved').eq('id', user.id).single()
   if (!approvalCheck?.approved) return { error: "Account pending approval." };
+
+  // 1b. On edit, validate the id and confirm ownership before upserting.
+  // RLS also enforces this, but failing here gives a clean error instead of a DB fault.
+  if (id) {
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!UUID_RE.test(id)) return { error: "Invalid entry ID." };
+    const { data: existing } = await supabase
+      .from('coffee_entries')
+      .select('id')
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (!existing) return { error: "Entry not found." };
+  }
 
   // 2. Security & Data Extraction
   const rating = Number(formData.get('rating')) || 0;
@@ -545,7 +568,7 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
       
       SPECIFIC TASK: 
       ${promptMap[`query-${requestType}`]}
-    `.replace('{{coffee_logs}}', JSON.stringify(logs));
+    `.replace('{{coffee_logs}}', () => JSON.stringify(logs));
 
     // 4. Generate Content with Gemini
     const { text } = await generateText({
@@ -594,6 +617,9 @@ export async function getGlobalSuggestions(searchTerm: string, attribute: string
     const supabase = await createClient();
     const user = await getAuthUser();
     if (searchTerm.length < 2) return [];
+    // Bound length and strip PostgREST/LIKE operator chars (consistent with searchCoffees/getGlobalCatalog).
+    const safeTerm = searchTerm.slice(0, 100).replace(/[()|.,%_\\]/g, '').trim();
+    if (safeTerm.length < 2) return [];
 
     // 1. Fetch the preference from the profiles table, not metadata
     const { data: profile } = await supabase
@@ -612,7 +638,7 @@ export async function getGlobalSuggestions(searchTerm: string, attribute: string
       const { data } = await supabase
         .from('roasters')
         .select('name')
-        .ilike('name', `%${searchTerm}%`)
+        .ilike('name', `%${safeTerm}%`)
         .limit(8);
       return data?.map(d => d.name) || [];
     } else {
@@ -621,7 +647,7 @@ export async function getGlobalSuggestions(searchTerm: string, attribute: string
         .from('coffee_entries')
         .select(attribute)
         .eq('user_id', user.id)
-        .ilike(attribute, `%${searchTerm}%`);
+        .ilike(attribute, `%${safeTerm}%`);
 
       return Array.from(
         new Set(
@@ -857,6 +883,9 @@ export async function deleteRoaster(roasterId: string): Promise<ActionResponse> 
     const supabase = await createClient();
     const user = await getAuthUser();
     await ensureAdmin(user);
+
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!UUID_RE.test(roasterId)) return { error: "Invalid roaster ID." };
 
     const { error } = await supabase.from('roasters').delete().eq('id', roasterId);
     if (error) throw error;
