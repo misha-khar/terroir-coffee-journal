@@ -514,7 +514,11 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                   onChange={(e) => setRatingText(e.target.value)}
                   onBlur={() => {
                     const parsed = parseFloat(ratingText)
-                    const clamped = isNaN(parsed) ? rating : Math.min(10, Math.max(1, parsed))
+                    // Round to the nearest 0.5 to match the slider's granularity —
+                    // display logic elsewhere (archive tiles, etc.) assumes ratings
+                    // only ever land on a whole number or a half-point.
+                    const rounded = isNaN(parsed) ? rating : Math.round(parsed * 2) / 2
+                    const clamped = Math.min(10, Math.max(1, rounded))
                     setRating(clamped)
                     setRatingText(String(clamped))
                   }}
