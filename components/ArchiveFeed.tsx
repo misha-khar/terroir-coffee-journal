@@ -42,6 +42,7 @@ function getBrewLabel(brewingType: string | null): string | null {
   if (t === 'espresso') return 'Espresso'
   if (t === 'drip') return 'Drip'
   if (t === 'pourover' || t === 'pour' || t.includes('v60') || t.includes('chemex') || t.includes('kalita') || t.includes('origami') || t.includes('hario') || t.includes('gooseneck')) return 'Pourover'
+  if (t === 'instant') return 'Instant'
   return null
 }
 

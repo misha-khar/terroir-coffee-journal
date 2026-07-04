@@ -87,6 +87,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   const [cafeName, setCafeName] = useState(fillSource?.cafe_name || '')
   const [brewMethod, setBrewMethod] = useState(fillSource?.brewing_type || '')
   const [rating, setRating] = useState(fillSource?.rating || 5)
+  const [ratingText, setRatingText] = useState(String(fillSource?.rating || 5))
   const [notes, setNotes] = useState(initialData?.notes || '')   // blank for relog — fresh session
   const [caffeine, setCaffeine] = useState(fillSource?.metadata?.caffeine || '4')
   const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || new Date().toISOString().split('T')[0])   // today for relog
@@ -503,12 +504,42 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
             <div className="space-y-6">
               <div className="flex justify-between items-end">
                 <label className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 italic text-left">Personal Score</label>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-6xl font-black italic tracking-tighter text-primary-foreground">{Math.floor(rating)}</span>
-                  <span className="text-xl font-bold opacity-30">{rating % 1 === 0 ? '.0' : '.5'}</span>
-                </div>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="1"
+                  max="10"
+                  step="0.5"
+                  value={ratingText}
+                  onChange={(e) => setRatingText(e.target.value)}
+                  onBlur={() => {
+                    const parsed = parseFloat(ratingText)
+                    const clamped = isNaN(parsed) ? rating : Math.min(10, Math.max(1, parsed))
+                    setRating(clamped)
+                    setRatingText(String(clamped))
+                  }}
+                  className="w-24 bg-transparent text-6xl font-black italic tracking-tighter text-primary-foreground text-right outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
               </div>
-              <input name="rating" type="range" min="1" max="10" step="0.5" value={rating} onChange={(e) => setRating(parseFloat(e.target.value))} className="w-full h-3 rounded-lg bg-primary-foreground/20 appearance-none accent-primary-foreground cursor-pointer" />
+              <input
+                name="rating"
+                type="range"
+                min="1"
+                max="10"
+                step="0.5"
+                value={rating}
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value)
+                  setRating(val)
+                  setRatingText(String(val))
+                }}
+                className="w-full h-3 rounded-lg bg-primary-foreground/20 appearance-none accent-primary-foreground cursor-pointer
+                  [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-9 [&::-webkit-slider-thumb]:w-9 [&::-webkit-slider-thumb]:rounded-full
+                  [&::-webkit-slider-thumb]:bg-primary-foreground [&::-webkit-slider-thumb]:border-4 [&::-webkit-slider-thumb]:border-primary
+                  [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:cursor-pointer
+                  [&::-moz-range-thumb]:h-9 [&::-moz-range-thumb]:w-9 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-4
+                  [&::-moz-range-thumb]:bg-primary-foreground [&::-moz-range-thumb]:border-primary [&::-moz-range-thumb]:shadow-lg [&::-moz-range-thumb]:cursor-pointer"
+              />
             </div>
           </div>
 

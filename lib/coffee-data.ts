@@ -3,7 +3,8 @@ export const BREW_METHODS = [
   'Pourover',
   'Drip',
   'Espresso',
-  'Espresso+Milk'
+  'Espresso+Milk',
+  'Instant'
 ];
 
 // --- COUNTRIES (Categorized by Region) ---
