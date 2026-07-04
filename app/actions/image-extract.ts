@@ -87,7 +87,8 @@ export async function extractCoffeeFromImage(
   }
 
   // Fix #2: Rate limiting — max 5 per minute, 30 per hour.
-  // Degrades gracefully if the image_extract_log table doesn't exist yet.
+  // Fails closed (blocks the scan) if the image_extract_log table is missing or
+  // the count query errors, rather than letting an unbounded vision call through.
   const now = Date.now()
   const [perMinResult, perHourResult] = await Promise.all([
     supabase
@@ -102,10 +103,15 @@ export async function extractCoffeeFromImage(
       .gte('created_at', new Date(now - 3_600_000).toISOString()),
   ])
 
-  if (!perMinResult.error && (perMinResult.count ?? 0) >= 5) {
+  // Fail closed: if the limiter query errors, block rather than allow an
+  // unbounded expensive vision call through.
+  if (perMinResult.error || perHourResult.error) {
+    return { data: null, error: 'Scan is temporarily unavailable — please try again shortly.' }
+  }
+  if ((perMinResult.count ?? 0) >= 5) {
     return { data: null, error: 'Too many scans — wait a moment and try again.' }
   }
-  if (!perHourResult.error && (perHourResult.count ?? 0) >= 30) {
+  if ((perHourResult.count ?? 0) >= 30) {
     return { data: null, error: 'Hourly scan limit reached. Try again in a bit.' }
   }
 

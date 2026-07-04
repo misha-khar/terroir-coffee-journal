@@ -36,7 +36,9 @@ export default function PalateWheel({ data }: { data: PalateData[] }) {
           className="overflow-visible select-none drop-shadow-sm"
         >
           {data.map((segment) => {
-            const angle = (segment.score / totalScore) * 360
+            // Clamp below 360° — a full-circle segment (single category) would make
+            // the arc's start and end points coincide, drawing a degenerate/invisible path.
+            const angle = Math.min((segment.score / totalScore) * 360, 359.99)
             const x1 = center + radius * Math.cos((Math.PI * currentAngle) / 180)
             const y1 = center + radius * Math.sin((Math.PI * currentAngle) / 180)
             const x2 = center + radius * Math.cos((Math.PI * (currentAngle + angle)) / 180)

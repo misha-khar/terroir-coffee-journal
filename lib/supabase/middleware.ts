@@ -54,7 +54,15 @@ export async function updateSession(request: NextRequest) {
     if (!user && !isPublicRoute) {
         const url = request.nextUrl.clone()
         url.pathname = '/'
-        return NextResponse.redirect(url)
+        const redirectResponse = NextResponse.redirect(url)
+        // Carry over any refreshed/cleared auth cookies set during getUser() so a
+        // rotated session token — or an expiry clear — isn't dropped on this request.
+        // Passing the full cookie object (not just name/value) preserves
+        // path/maxAge/httpOnly/etc.
+        supabaseResponse.cookies.getAll().forEach(cookie =>
+            redirectResponse.cookies.set(cookie)
+        )
+        return redirectResponse
     }
 
     return supabaseResponse
