@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, ArrowRight, FlaskConical, Loader2, CheckCircle2 } from 'lucide-react'
 import FlavorTrainingWizard from '@/components/FlavorTrainingWizard'
+import TrainViewSelector from '@/components/TrainViewSelector'
+import { BREWERS_CUP_ATTRS as ATTRS, SENSORY_CARD_ATTRS as SENSORY_ATTRS } from '@/lib/train-attrs'
 
 type Step = 'mode' | 'multi_type' | 'scoring' | 'coffee' | 'brew' | 'results' | 'flavor_wizard'
 type EntryMode = 'single' | 'multi'
@@ -16,27 +18,6 @@ type ScoringMode = 'simple' | 'sensory_card' | 'brewers_cup' | 'flavor_training'
 // Stored as strings so controlled inputs allow clearing before retyping
 type Scores = Record<string, string>
 type SensoryScores = Record<string, number>
-
-const ATTRS: { key: string; label: string; weighted: boolean }[] = [
-  { key: 'aroma',      label: 'Aroma',      weighted: false },
-  { key: 'flavor',     label: 'Flavor',     weighted: false },
-  { key: 'aftertaste', label: 'Aftertaste', weighted: false },
-  { key: 'acidity',    label: 'Acidity',    weighted: true  },
-  { key: 'body',       label: 'Body',       weighted: true  },
-  { key: 'balance',    label: 'Balance',    weighted: true  },
-  { key: 'sweetness',  label: 'Sweetness',  weighted: false },
-  { key: 'mouthfeel',  label: 'Mouthfeel',  weighted: false },
-  { key: 'overall',    label: 'Overall',    weighted: false },
-]
-
-const SENSORY_ATTRS: { key: string; label: string; low: string; high: string }[] = [
-  { key: 'aroma',     label: 'Aroma',     low: 'Faint',  high: 'Intense'   },
-  { key: 'acidity',   label: 'Acidity',   low: 'Flat',   high: 'Bright'    },
-  { key: 'body',      label: 'Body',      low: 'Thin',   high: 'Full'      },
-  { key: 'sweetness', label: 'Sweetness', low: 'Dry',    high: 'Sweet'     },
-  { key: 'finish',    label: 'Finish',    low: 'Short',  high: 'Lingering' },
-  { key: 'overall',   label: 'Overall',   low: '',       high: ''          },
-]
 
 const defaultScores = (): Scores => Object.fromEntries(ATTRS.map(a => [a.key, '0']))
 const defaultSensoryScores = (): SensoryScores => Object.fromEntries(SENSORY_ATTRS.map(a => [a.key, 0]))
@@ -224,7 +205,11 @@ export default function TrainSession() {
                 Dashboard
               </Link>
             )}
-            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-300 italic">Train</span>
+            {step === 'mode' ? (
+              <TrainViewSelector currentView="new" />
+            ) : (
+              <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-300 italic">Train</span>
+            )}
           </nav>
           <StepDots total={steps.length} current={stepIndex} />
         </>
