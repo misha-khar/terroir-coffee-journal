@@ -502,7 +502,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
               </div>
             </div>
             <div className="space-y-6">
-              <div className="flex justify-between items-end">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <label className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 italic text-left">Personal Score</label>
                 <input
                   type="number"
@@ -522,7 +522,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                     setRating(clamped)
                     setRatingText(String(clamped))
                   }}
-                  className="w-24 bg-transparent text-6xl font-black italic tracking-tighter text-primary-foreground text-right outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  className="w-full sm:w-32 shrink-0 bg-transparent text-5xl sm:text-6xl font-black italic tracking-tighter text-primary-foreground text-right outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
               </div>
               <input
