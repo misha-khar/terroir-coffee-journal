@@ -5,7 +5,9 @@ import {
   Beaker, Tag, Coffee, Activity 
 } from 'lucide-react'
 import PalateWheel from '@/components/PalateWheel'
+import WorldMap from '@/components/WorldMap'
 import { SCA_FLAVOR_MAP } from '@/lib/coffee-data'
+import { resolveCountryId } from '@/lib/world-map'
 
 export default async function StatsPage() {
   const supabase = await createClient()
@@ -74,6 +76,14 @@ export default async function StatsPage() {
     notes: Array.from(data.notes)
   }))
 
+  // Resolve each logged origin string to a map country id, merging any that resolve
+  // to the same country (e.g. "USA" and "United States" logged separately).
+  const mapCountryCounts: Record<string, number> = {}
+  Object.entries(originCounts).forEach(([origin, count]) => {
+    const countryId = resolveCountryId(origin)
+    if (countryId) mapCountryCounts[countryId] = (mapCountryCounts[countryId] || 0) + count
+  })
+
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-300 pb-20 selection:bg-primary selection:text-primary-foreground">
       {/* Navigation */}
@@ -116,6 +126,17 @@ export default async function StatsPage() {
                 Segments are weighted by the ratings of your discovered coffees.
               </p>
             </div>
+          </div>
+
+          {/* ORIGIN MAP */}
+          <div className="p-10 bg-card border border-border rounded-[3rem] shadow-sm">
+            <div className="flex justify-between items-center mb-10">
+              <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 italic flex items-center gap-2">
+                <div className="h-1.5 w-1.5 bg-primary rounded-full animate-pulse" />
+                Origin Map
+              </span>
+            </div>
+            <WorldMap countryCounts={mapCountryCounts} />
           </div>
 
           {/* TOTAL LOGS HERO */}
