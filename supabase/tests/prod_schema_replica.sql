@@ -1,16 +1,23 @@
 -- Minimal replica of the production schema (as of 2026-10-20) for migration testing.
 \set ON_ERROR_STOP on
+set client_min_messages = error;
 
 -- Supabase-like roles
+-- Production ownership model:
+--   db_owner            = the "postgres" role on Supabase (owns public objects, NOT a superuser)
+--   supabase_auth_admin = owns auth.users and performs sign-up / sign-in writes
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then
     create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+    create role supabase_auth_admin nologin;
+    create role db_owner login nosuperuser;
   end if;
 end $$;
 
-create schema auth;
+create schema auth authorization supabase_auth_admin;
 create schema extensions;
-grant usage on schema public, extensions, auth to anon, authenticated, service_role;
+grant usage on schema public, extensions, auth to anon, authenticated, service_role, db_owner;
+grant create on schema public to db_owner;
 
 create table auth.users (
   id uuid primary key,
@@ -18,11 +25,18 @@ create table auth.users (
   raw_user_meta_data jsonb default '{}'::jsonb,
   last_sign_in_at timestamptz
 );
+alter table auth.users owner to supabase_auth_admin;
+-- Supabase grants the postgres role full access to auth.users.
+grant all on auth.users to db_owner;
 create function auth.uid() returns uuid language sql stable as
 $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-grant execute on function auth.uid() to anon, authenticated, service_role;
+alter function auth.uid() owner to supabase_auth_admin;
+grant execute on function auth.uid() to public;
 
 create extension pg_trgm schema public;
+
+-- Everything in public is created by (and owned by) db_owner, as in production.
+set role db_owner;
 
 -- Tables -----------------------------------------------------------------------
 create table public.profiles (
@@ -40,6 +54,7 @@ create table public.coffee_entries (
   roaster_name text not null default 'r', origin_country text not null default 'o',
   coffee_name text, notes text, share_code text unique, canonical_slug text,
   metadata jsonb default '{}', updated_at timestamptz default now(),
+  rating numeric check (rating >= 1 and rating <= 10), buy_again text, flavor_notes jsonb default '[]'::jsonb,
   constraint fk_coffee_entries_profile foreign key (user_id) references public.profiles(id) on delete cascade
 );
 create index idx_coffee_entries_user_id on public.coffee_entries(user_id);
@@ -146,7 +161,21 @@ BEGIN RETURN LOWER(TRIM(REGEXP_REPLACE(REGEXP_REPLACE($1, '[^a-zA-Z0-9]+', '-', 
 CREATE OR REPLACE FUNCTION public.update_updated_at_column() RETURNS trigger LANGUAGE plpgsql AS $f$
 BEGIN NEW.updated_at = now(); RETURN NEW; END; $f$;
 
+create view public.global_coffee_catalog with (security_invoker = on) as
+ SELECT canonical_slug,
+    split_part(split_part(canonical_slug, '|', 1), 'r:', 2) AS roaster,
+    split_part(split_part(canonical_slug, '|', 2), 'c:', 2) AS coffee_name,
+    count(id) AS total_logs,
+    round(avg(rating), 2) AS avg_rating,
+    (SELECT array_agg(DISTINCT note.value) FROM coffee_entries sub_ce, LATERAL jsonb_array_elements_text(sub_ce.flavor_notes) note(value)
+      WHERE sub_ce.canonical_slug = ce.canonical_slug) AS community_flavor_palette
+   FROM coffee_entries ce
+  WHERE (EXISTS (SELECT 1 FROM profiles WHERE profiles.id = auth.uid() AND profiles.is_admin = true))
+  GROUP BY canonical_slug;
+grant all on public.global_coffee_catalog to anon, authenticated, service_role;
+
 grant execute on all functions in schema public to public, anon, authenticated, service_role;
+reset role;
 
 create trigger on_auth_user_created after insert on auth.users for each row execute function handle_new_user();
 create trigger on_auth_user_sync after insert or update on auth.users for each row execute function handle_user_sync();
@@ -190,10 +219,13 @@ create policy "Users can read own train sessions" on public.train_sessions for s
 
 -- Seed data --------------------------------------------------------------------
 -- A = admin (via metadata), B = public archive user, C = private archive, tester granted in admin panel
+set role supabase_auth_admin;
 insert into auth.users (id, email, raw_user_meta_data) values
  ('aaaaaaaa-0000-0000-0000-000000000001', 'a@x.test', '{"is_admin": true, "screen_name": "Admin"}'),
  ('bbbbbbbb-0000-0000-0000-000000000002', 'b@x.test', '{}'),
  ('cccccccc-0000-0000-0000-000000000003', 'c@x.test', '{}');
+reset role;
+set role db_owner;
 update public.profiles set approved = true;
 update public.profiles set screen_name = 'Bee' where id = 'bbbbbbbb-0000-0000-0000-000000000002';
 update public.profiles set is_public_archive = false, is_tester = true where id = 'cccccccc-0000-0000-0000-000000000003';
@@ -211,3 +243,5 @@ insert into public.train_sessions (user_id) values ('bbbbbbbb-0000-0000-0000-000
 insert into public.normalization_logs (entry_id, original_name, normalized_name, was_changed) values ('e0000000-0000-0000-0000-00000000000b', 'x', 'X', true);
 insert into public.roasters (name) values ('Onyx'), ('Sey');
 insert into public.prompts (slug, content) values ('general-instructions', 'p');
+update public.coffee_entries set canonical_slug = 'r:onyx|c:' || lower(coffee_name) || '|o:x', rating = 8, flavor_notes = '["cherry"]';
+reset role;

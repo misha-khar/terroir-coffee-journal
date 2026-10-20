@@ -1,21 +1,25 @@
-# Policy regression check
+# Migration regression checks
 
 Shows that a migration changes database access only where intended.
 
-- `prod_schema_replica.sql` is a minimal copy of the production schema as of 2026-10-20: the tables, functions, triggers, RLS policies and grants, plus Supabase-like roles and three seed users (an admin, a user with a public archive, and a user with a private archive who was made a tester in the admin panel).
-- `access_matrix.sql` prints what each user can read, plus the result of every write the app makes. Each write is rolled back.
+| File | What it does |
+|---|---|
+| `prod_schema_replica.sql` | Minimal copy of the production schema as of 2026-10-20: tables, the `global_coffee_catalog` view, functions, triggers, RLS policies and grants. It uses production's account setup: `db_owner` (the Supabase `postgres` role, **not** a superuser) owns everything in `public`, and `supabase_auth_admin` owns `auth.users` and does sign-up and sign-in writes. Three seed users: an admin, a user with a public archive, and a user with a private archive who was made a tester in the admin panel. |
+| `access_matrix.sql` | What each role can read, plus the result of every query and write the app makes (one check per server action). Every write is rolled back. |
+| `auth_triggers.sql` | Sign-up, sign-in, metadata change, email change, account deletion, and automatic RLS on new tables. Each runs as the account production uses for it. |
+| `run_checks.sh` | Builds "before" and "after" databases, applies the new migrations to "after" as `db_owner`, and diffs the results. |
 
 ```sh
-# Needs a local Postgres 16+ with pg_trgm. Run each command against a throwaway database, never production.
-psql -d before -f prod_schema_replica.sql
-psql -d before -f access_matrix.sql > before.txt
-
-psql -d after -f prod_schema_replica.sql
-for f in ../migrations/*.sql; do psql -d after -v ON_ERROR_STOP=1 -f "$f"; done
-psql -d after -f access_matrix.sql > after.txt
-
-diff <(sed -E 's/"id": "[0-9a-f-]{36}"/"id": X/g' before.txt) \
-     <(sed -E 's/"id": "[0-9a-f-]{36}"/"id": X/g' after.txt)
+# Needs a LOCAL Postgres 16+ with pg_trgm and a superuser. Never point this at production.
+PGHOST=localhost PGPORT=5432 PGUSER=postgres ./run_checks.sh
 ```
 
-With the 2026-10-20 migrations, the diff should show only the lines that start with `SEC`, plus the `anon rpc delete_user_account` line.
+Expected output for the 2026-10-20 migrations:
+- **Access differences:** only the `SEC …` lines, plus `anon rpc delete_user_account`. That call is now refused; before, it did nothing.
+- **Trigger behaviour** changes only in four places:
+  - sign-up with admin metadata no longer grants admin or tester
+  - an admin-panel tester keeps tester access after signing in
+  - the screen name survives sign-in
+  - `updateUser` metadata no longer grants admin or tester
+
+  Everything else matches.

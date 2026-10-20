@@ -144,7 +144,19 @@ With 165 entries, Postgres prefers sequential scans, so these indexes show zero 
 3. **Migration 3 (indexes).** Any time.
 4. Then the follow-up code change for #4 and #5, the `pg_trgm` move, and the leaked-password setting.
 
-To apply, use the Supabase SQL editor, `supabase db push`, or ask Claude to apply them through the Supabase connector. Afterwards, re-run the advisors. Expected remaining advisor warnings:
+To apply, use one of these. Afterwards, re-run the advisors.
+- **Supabase CLI:** `supabase db push`. The migration production already ran on 2026-07-03 (`20260703184345_security_harden_rls_policies.sql`) is now in the repo, so local and remote history match and the CLI applies only the three new files.
+- **SQL editor:** paste each file in order.
+- **Supabase connector:** ask Claude to apply them.
+
+Rollout notes:
+- Production's `postgres` role owns every table and function these scripts change (checked 2026-10-20), so they run without a superuser.
+- Each file runs in a single transaction. If any statement fails, nothing changes.
+- All three files can safely be run twice.
+- Replacing policies briefly locks each table. With fewer than 200 rows per table, that takes milliseconds.
+- Deploy order doesn't matter. No app code changes are needed for these three migrations.
+
+Expected remaining advisor warnings:
 - `check_is_admin` executable by `authenticated` (intended)
 - `pg_net` in public (until handled)
 - leaked-password protection (until enabled)
@@ -159,15 +171,43 @@ All changes are grants, policies, function bodies and indexes. No data is change
 
 ## How this was verified
 
-- Production was inspected read-only: advisors, `pg_policies`, function definitions and ACLs, triggers, column grants, foreign keys, index usage, and aggregate data counts.
-- A replica of the production schema (`supabase/tests/prod_schema_replica.sql`) was built in a local Postgres 16, and every app read and write was run as anon, an admin, a public-archive user and a private-archive user. Results were compared before and after the three migrations (`supabase/tests/access_matrix.sql`):
-  - **Same:** all 40 read checks, and 30 of the 31 app write and RPC checks. The 31st, `delete_user_account` called without signing in, is now refused; it did nothing before.
-  - **Changed (intended):**
-    - self-granting `is_admin`, `approved` or `is_tester` → permission denied
-    - anonymous `get_global_suggestions`, `search_global_roasters`, `handle_user_sync` and `check_is_admin` calls → permission denied
-- Trigger checks on the same replica:
-  - sign-up with `is_admin` in metadata gives `false` (was `true`)
-  - `updateUser({ data: { is_admin: true } })` gives `false` (was `true`)
-  - after sign-in, an admin-granted tester stays a tester (was reset) and the screen name is kept (was wiped)
-  - email change still syncs; the existing admin keeps admin access
-  - new tables still get RLS automatically; account deletion still cascades
+Run it yourself with `supabase/tests/run_checks.sh`; see `supabase/tests/README.md`.
+
+**Production (read-only):** I inspected the advisors, all RLS policies, function definitions, owners and grants, triggers on `auth.users`, column-level grants, foreign keys and their delete rules, views (`global_coffee_catalog`), index usage, migration history and aggregate data counts.
+
+**App code:** I traced every Supabase call in the app.
+- The only RPC call is `delete_user_account`.
+- The only profile write made with the user's own session is `updateProfile`. The rest go through the service role.
+- The browser client isn't used. Middleware only reads the session, and the auth callback makes no database calls.
+
+**Test copy.** I built a local Postgres 16 copy of the production schema with production's account setup:
+- a non-superuser owner runs the migrations
+- `supabase_auth_admin` writes sign-ups and sign-ins
+
+Results before and after the migrations:
+- **Same:**
+  - All 44 read checks: 4 users × 11 tables/views, including the admin catalog view.
+  - 41 of the 42 app query and write checks: settings save and the `select('*')` settings page, journal create/edit/delete/search, AI insight upsert, comparisons, training sessions, image-extract log, normalization log and admin undo, the admin user list with entry counts, the admin catalog, roaster upsert and delete, prompts, share-code lookup, and account deletion.
+  - The 42nd check, `delete_user_account` without signing in, is now refused; before, it did nothing.
+- **Changed (intended):** self-granting `is_admin`, `approved` or `is_tester` → permission denied. Anonymous calls to `get_global_suggestions`, `search_global_roasters`, `handle_user_sync` and `check_is_admin` → permission denied.
+
+**Triggers.** All of these run as the production accounts:
+- sign-up with admin or tester metadata now gives `false` (was `true`)
+- `updateUser` metadata now gives `false` (was `true`)
+- an admin-panel tester keeps tester access after sign-in (was reset)
+- the screen name survives sign-in (was wiped)
+
+These are unchanged:
+- a plain sign-up still creates a profile
+- email changes still sync
+- the existing admin keeps admin access
+- `approved` flags are untouched
+- new tables still get RLS automatically
+- account deletion still removes all of the user's rows
+- `slugify` and `check_roaster_similarity` return the same results
+
+**Other checks:**
+- Every migration can be applied twice without errors.
+- The query plan confirms `auth.uid()` and `check_is_admin()` are now evaluated once per query instead of once per row.
+
+**Not covered:** the test copy is Postgres 16 and production is 17; none of the features used differ between them. Supabase's internal roles (`authenticator`, `supabase_admin`) aren't modeled, and these migrations don't change their access.

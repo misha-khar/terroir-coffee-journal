@@ -10,6 +10,7 @@
 --   access always evaluated to false (auth.uid() is null and check_is_admin()
 --   returns null), so anonymous visitors lose nothing they had.
 --   Runs in one transaction, so there is no moment without policies.
+--   Safe to re-run: every policy is dropped (if present) before it is created.
 -- =============================================================================
 
 begin;
@@ -20,6 +21,7 @@ drop policy if exists "Users can manage their own insights" on public.ai_insight
 drop policy if exists "Users can upsert own insight"        on public.ai_insights;
 drop policy if exists "Users can view own insight"          on public.ai_insights;
 
+drop policy if exists ai_insights_owner_all on public.ai_insights;
 create policy ai_insights_owner_all on public.ai_insights
   for all to authenticated
   using      ((select auth.uid()) = user_id)
@@ -28,6 +30,7 @@ create policy ai_insights_owner_all on public.ai_insights
 -- -------------------------------------------------------- brewing_comparisons
 drop policy if exists "Users can manage their own comparisons" on public.brewing_comparisons;
 
+drop policy if exists brewing_comparisons_owner_all on public.brewing_comparisons;
 create policy brewing_comparisons_owner_all on public.brewing_comparisons
   for all to authenticated
   using      ((select auth.uid()) = user_id)
@@ -44,6 +47,7 @@ drop policy if exists "Users can only see their own coffee logs"    on public.co
 drop policy if exists "Users can view their own entries"            on public.coffee_entries;
 drop policy if exists "Users can only edit their own coffee logs"   on public.coffee_entries;
 
+drop policy if exists coffee_entries_select on public.coffee_entries;
 create policy coffee_entries_select on public.coffee_entries
   for select to authenticated
   using (
@@ -59,28 +63,31 @@ create policy coffee_entries_select on public.coffee_entries
     )
   );
 
+drop policy if exists coffee_entries_insert on public.coffee_entries;
 create policy coffee_entries_insert on public.coffee_entries
   for insert to authenticated
   with check ((select public.check_is_admin()) is true or (select auth.uid()) = user_id);
 
+drop policy if exists coffee_entries_update on public.coffee_entries;
 create policy coffee_entries_update on public.coffee_entries
   for update to authenticated
   using      ((select public.check_is_admin()) is true or (select auth.uid()) = user_id)
   with check ((select public.check_is_admin()) is true or (select auth.uid()) = user_id);
 
+drop policy if exists coffee_entries_delete on public.coffee_entries;
 create policy coffee_entries_delete on public.coffee_entries
   for delete to authenticated
   using ((select public.check_is_admin()) is true or (select auth.uid()) = user_id);
 
 -- --------------------------------------------------- flavor_training_sessions
-drop policy if exists flavor_training_sessions_select on public.flavor_training_sessions;
-drop policy if exists flavor_training_sessions_insert on public.flavor_training_sessions;
-drop policy if exists flavor_training_sessions_delete on public.flavor_training_sessions;
 
+drop policy if exists flavor_training_sessions_select on public.flavor_training_sessions;
 create policy flavor_training_sessions_select on public.flavor_training_sessions
   for select to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists flavor_training_sessions_insert on public.flavor_training_sessions;
 create policy flavor_training_sessions_insert on public.flavor_training_sessions
   for insert to authenticated with check ((select auth.uid()) = user_id);
+drop policy if exists flavor_training_sessions_delete on public.flavor_training_sessions;
 create policy flavor_training_sessions_delete on public.flavor_training_sessions
   for delete to authenticated using ((select auth.uid()) = user_id);
 
@@ -88,8 +95,10 @@ create policy flavor_training_sessions_delete on public.flavor_training_sessions
 drop policy if exists "Users can insert own extract logs" on public.image_extract_log;
 drop policy if exists "Users can read own extract logs"   on public.image_extract_log;
 
+drop policy if exists image_extract_log_insert on public.image_extract_log;
 create policy image_extract_log_insert on public.image_extract_log
   for insert to authenticated with check ((select auth.uid()) = user_id);
+drop policy if exists image_extract_log_select on public.image_extract_log;
 create policy image_extract_log_select on public.image_extract_log
   for select to authenticated using ((select auth.uid()) = user_id);
 
@@ -97,14 +106,18 @@ create policy image_extract_log_select on public.image_extract_log
 drop policy if exists "Admins can manage logs"                      on public.normalization_logs;
 drop policy if exists "Users can log normalization for own entries" on public.normalization_logs;
 
+drop policy if exists normalization_logs_admin_select on public.normalization_logs;
 create policy normalization_logs_admin_select on public.normalization_logs
   for select to authenticated using ((select public.check_is_admin()) is true);
+drop policy if exists normalization_logs_admin_update on public.normalization_logs;
 create policy normalization_logs_admin_update on public.normalization_logs
   for update to authenticated
   using      ((select public.check_is_admin()) is true)
   with check ((select public.check_is_admin()) is true);
+drop policy if exists normalization_logs_admin_delete on public.normalization_logs;
 create policy normalization_logs_admin_delete on public.normalization_logs
   for delete to authenticated using ((select public.check_is_admin()) is true);
+drop policy if exists normalization_logs_insert on public.normalization_logs;
 create policy normalization_logs_insert on public.normalization_logs
   for insert to authenticated
   with check (
@@ -123,6 +136,7 @@ drop policy if exists "Public archive profiles are viewable" on public.profiles;
 drop policy if exists "Users can view own profile"           on public.profiles;
 drop policy if exists "Users can update own profile"         on public.profiles;
 
+drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles
   for select to authenticated
   using (
@@ -131,9 +145,11 @@ create policy profiles_select on public.profiles
     or is_public_archive = true
   );
 
+drop policy if exists profiles_insert_own on public.profiles;
 create policy profiles_insert_own on public.profiles
   for insert to authenticated with check ((select auth.uid()) = id);
 
+drop policy if exists profiles_update_own on public.profiles;
 create policy profiles_update_own on public.profiles
   for update to authenticated
   using      ((select auth.uid()) = id)
@@ -142,6 +158,7 @@ create policy profiles_update_own on public.profiles
 -- ------------------------------------------------------------------- roasters
 drop policy if exists "Admins can delete roasters" on public.roasters;
 
+drop policy if exists roasters_admin_delete on public.roasters;
 create policy roasters_admin_delete on public.roasters
   for delete to authenticated
   using ((select auth.uid()) in (select p.id from public.profiles p where p.is_admin = true));

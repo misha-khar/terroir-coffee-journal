@@ -12,9 +12,9 @@ begin
   perform set_config('request.jwt.claim.sub', coalesce(uid, ''), true);
   execute format('set local role %I', case when uid is null then 'anon' else 'authenticated' end);
 
-  foreach t in array array['profiles','coffee_entries','ai_insights','brewing_comparisons','flavor_training_sessions','image_extract_log','normalization_logs','roasters','train_sessions','prompts'] loop
+  foreach t in array array['profiles','coffee_entries','ai_insights','brewing_comparisons','flavor_training_sessions','image_extract_log','normalization_logs','roasters','train_sessions','prompts','global_coffee_catalog'] loop
     begin
-      execute format('select string_agg(x, %L order by x) from (select (to_jsonb(q) - %L - %L)::text x from public.%I q) s', ' | ', 'updated_at', 'created_at', t) into r;
+      execute format('select string_agg(x, %L order by x) from (select (to_jsonb(q) - %L - %L - %L)::text x from public.%I q) s', ' | ', 'id', 'updated_at', 'created_at', t) into r;
       return next format('%s SELECT %s: %s', who, t, coalesce(r, '<none>'));
     exception when others then return next format('%s SELECT %s: ERROR %s', who, t, sqlerrm);
     end;
@@ -76,6 +76,17 @@ select pg_temp.try('A(admin)', 'aaaaaaaa-0000-0000-0000-000000000001', 'delete r
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'rpc delete_user_account', $$select public.delete_user_account()$$);
 select pg_temp.try('anon', null, 'rpc delete_user_account', $$select public.delete_user_account()$$);
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'rpc check_is_admin', $$select public.check_is_admin()$$);
+select pg_temp.try('A(admin)', 'aaaaaaaa-0000-0000-0000-000000000001', 'admin user stats (profiles + entry counts)', $$select p.id, p.email, p.is_tester, p.approved, p.waitlist_ignored, (select count(*) from public.coffee_entries ce where ce.user_id = p.id) from public.profiles p$$);
+select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'non-admin user stats (profiles + entry counts)', $$select p.id, (select count(*) from public.coffee_entries ce where ce.user_id = p.id) from public.profiles p$$);
+select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'settings page select(*) own profile', $$select * from public.profiles where id = 'bbbbbbbb-0000-0000-0000-000000000002'$$);
+select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'update settings + read back (returning)', $$update public.profiles set theme='vault' where id='bbbbbbbb-0000-0000-0000-000000000002' returning *$$);
+select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'search own coffees', $$select id, coffee_name, roaster_name from public.coffee_entries where user_id='bbbbbbbb-0000-0000-0000-000000000002' and (coffee_name ilike '%b%' or roaster_name ilike '%b%') limit 5$$);
+select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'roaster suggestions', $$select name from public.roasters where name ilike '%on%' limit 8$$);
+select pg_temp.try('A(admin)', 'aaaaaaaa-0000-0000-0000-000000000001', 'admin catalog view', $$select * from public.global_coffee_catalog order by total_logs desc limit 50$$);
+select pg_temp.try('A(admin)', 'aaaaaaaa-0000-0000-0000-000000000001', 'admin normalization feed', $$select * from public.normalization_logs limit 10$$);
+select pg_temp.try('A(admin)', 'aaaaaaaa-0000-0000-0000-000000000001', 'admin undo normalization (update entry)', $$update public.coffee_entries set roaster_name='orig' where id='e0000000-0000-0000-0000-00000000000b'$$);
+select pg_temp.try('A(admin)', 'aaaaaaaa-0000-0000-0000-000000000001', 'admin recent roasters', $$select id, name from public.roasters limit 50$$);
+select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'read prompts', $$select slug, content from public.prompts$$);
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'share-code lookup (join)', $$select ce.coffee_name from public.coffee_entries ce join public.profiles p on p.id = ce.user_id where ce.share_code = 'SHAREB' and p.is_public_archive$$);
 
 -- Security fixes (these SHOULD change)
