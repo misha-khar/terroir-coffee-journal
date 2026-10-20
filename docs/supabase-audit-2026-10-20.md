@@ -22,6 +22,24 @@ Verified on production after applying:
 - All 8 new indexes are valid. All 32 access rules are untouched.
 - User data is unchanged: 1 admin, 8 testers, 20 approved users, 10 screen names.
 
+Regression check on production (2026-10-20 19:40 UTC). These ran as a real non-admin user and the real admin, inside read-only transactions; writes were checked with `EXPLAIN`, which runs permission checks without executing.
+- **Non-admin:**
+  - sees their own profile and entries, prompts and roasters
+  - gets 0 rows from the admin catalog
+  - `check_is_admin()` returns false
+- **Admin:** sees all 20 profiles, every entry, the normalization logs and the catalog.
+- **Writes:**
+  - The settings save (all 6 columns, with `returning *`) and new journal entries still pass.
+  - Updating `is_admin`, `approved` or `is_tester` is refused with "permission denied".
+  - Anonymous `get_global_suggestions` is refused with "permission denied".
+- **Sign-up/sign-in trigger:**
+  - Its exact upsert statement plans cleanly under `search_path=''`.
+  - Both triggers are enabled, run as `postgres`, and `postgres` can write `profiles`.
+  - `supabase_auth_admin` no longer has EXECUTE on them. That's fine: Postgres only checks EXECUTE when a trigger is created, which the production-style test copy confirmed.
+- **Logs:** no errors or "permission denied" in the Postgres, PostgREST or pooler logs since the change. Nobody has signed in or written data since, so the next real sign-in is the first live use of the new trigger.
+
+Unrelated bug found during this check, not caused by these migrations: `app/layout.tsx` reads the theme from `user.user_metadata.theme`, but the settings page saves it to `profiles.theme`. The app never writes the metadata value, so a chosen theme likely reverts to the default on the next page load. Fix: read `profiles.theme` in the layout.
+
 Advisors after applying:
 - **Security warnings: 24 → 6.** The 6 left are expected:
   - `pg_trgm` and `pg_net` are still in `public` (#10)
