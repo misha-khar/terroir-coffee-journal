@@ -1,6 +1,9 @@
 -- =============================================================================
--- Indexes for unindexed foreign keys + drop one duplicate index.
--- Status: PROPOSED, not yet applied to production. See docs/supabase-audit-2026-10-20.md
+-- Indexes for unindexed foreign keys.
+-- Status: APPLIED to production 2026-10-20 (version 20261020193031).
+-- The duplicate-index drop originally in this file is now its own pending
+-- migration (20261020200100_drop_duplicate_share_code_index.sql), because the
+-- Supabase connector needs a confirmation for DROP statements.
 --
 -- Backwards compatibility: indexes do not change query results. The tables are
 -- small (< 200 rows), so building them takes milliseconds.
@@ -19,8 +22,5 @@ create index if not exists idx_normalization_logs_entry_id on public.normalizati
 
 create index if not exists idx_train_sessions_coffee_a_id on public.train_sessions (coffee_a_id);
 create index if not exists idx_train_sessions_coffee_b_id on public.train_sessions (coffee_b_id);
-
--- Exact duplicate of the unique-constraint index coffee_entries_share_code_key.
-drop index if exists public.idx_coffee_entries_share_code;
 
 commit;

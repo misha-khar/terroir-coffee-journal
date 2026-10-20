@@ -4,7 +4,41 @@ Project: `terroir-coffee-journal` (`elcyorpkanwwynezfpdu`), Postgres 17. 20 user
 
 Sources: the Supabase security and performance advisors (111 findings), plus a manual review of every RLS policy, function, trigger, grant and index, checked against how the app calls them.
 
-**Status: nothing has been applied to production.** Three fix scripts are in `supabase/migrations/`. They were tested against a local copy of the schema (see `supabase/tests/`). Every action the app performs gives the same result before and after. Only the security holes below change.
+The fix scripts in `supabase/migrations/` were tested against a local copy of the schema (see `supabase/tests/`). Every action the app performs gives the same result before and after. Only the security holes below change.
+
+## Status (updated 2026-10-20)
+
+| Migration | Covers | Status |
+|---|---|---|
+| `20261020190856_lock_down_profile_privileges_and_functions.sql` | #1, #2, #3, #6, #7 | **Applied** |
+| `20261020193031_foreign_key_indexes.sql` | #9 (new indexes) | **Applied** |
+| `20261020200000_consolidate_rls_policies.sql` | #8, plus revoking `check_is_admin` from anon (#7) | Pending (rank 8: wait about a week) |
+| `20261020200100_drop_duplicate_share_code_index.sql` | #9 (duplicate index) | Pending. The connector's confirmation prompt for `DROP` timed out, so run it in the SQL editor. |
+
+Verified on production after applying:
+- Signed-in users can no longer update `is_admin`, `approved` or `is_tester`, or insert profiles. The six settings columns are still writable.
+- `get_global_suggestions`, `search_global_roasters` and the trigger functions can no longer be called over the API. `delete_user_account` works for signed-in users only.
+- Both auth triggers are enabled, and neither reads `is_admin` or `is_tester` from metadata any more.
+- All 8 new indexes are valid. All 32 access rules are untouched.
+- User data is unchanged: 1 admin, 8 testers, 20 approved users, 10 screen names.
+
+Advisors after applying:
+- **Security warnings: 24 → 6.** The 6 left are expected:
+  - `pg_trgm` and `pg_net` are still in `public` (#10)
+  - `check_is_admin` is still callable by anon until migration `20261020200000` runs
+  - `check_is_admin` and `delete_user_account` are callable by signed-in users (intended)
+  - leaked-password protection is off (#11)
+- **Unindexed foreign keys: 9 → 0.**
+- The RLS performance warnings remain until `20261020200000` runs.
+- The new indexes show as "unused" until traffic hits them. That's expected.
+
+Names used in the rest of this report:
+
+| Name | File |
+|---|---|
+| **Migration 1** | `20261020190856_…` |
+| **Migration 2** | `20261020200000_…` |
+| **Migration 3** | `20261020193031_…` plus `20261020200100_…` |
 
 ---
 
@@ -193,7 +227,7 @@ With 165 entries, Postgres prefers sequential scans, so these indexes show zero 
 4. Then the follow-up code change for #4 and #5, the `pg_trgm` move, and the leaked-password setting.
 
 To apply, use one of these. Afterwards, re-run the advisors.
-- **Supabase CLI:** `supabase db push`. The migration production already ran on 2026-07-03 (`20260703184345_security_harden_rls_policies.sql`) is now in the repo, so local and remote history match and the CLI applies only the three new files.
+- **Supabase CLI:** `supabase db push`. The migration production already ran on 2026-07-03 (`20260703184345_security_harden_rls_policies.sql`) is now in the repo, and the applied files are named with the versions production recorded. Local and remote history match, so the CLI applies only the pending files.
 - **SQL editor:** paste each file in order.
 - **Supabase connector:** ask Claude to apply them.
 

@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Security lockdown: privileged profile flags + exposed database functions
--- Status: PROPOSED, not yet applied to production. See docs/supabase-audit-2026-10-20.md
+-- Status: APPLIED to production 2026-10-20 (version 20261020190856). See docs/supabase-audit-2026-10-20.md
 --
 -- Backwards compatibility:
 --   * Existing profile rows are not modified (current admins/testers keep their flags).
