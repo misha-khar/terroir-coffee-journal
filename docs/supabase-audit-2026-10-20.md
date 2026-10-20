@@ -1,0 +1,173 @@
+# Supabase audit: terroir-coffee-journal (2026-10-20)
+
+Project: `terroir-coffee-journal` (`elcyorpkanwwynezfpdu`), Postgres 17. 20 users, 165 coffee entries.
+
+Sources: the Supabase security and performance advisors (111 findings), plus a manual review of every RLS policy, function, trigger, grant and index, checked against how the app calls them.
+
+**Status: nothing has been applied to production.** Three fix scripts are in `supabase/migrations/`. They were tested against a local copy of the schema (see `supabase/tests/`). Every action the app performs gives the same result before and after. Only the security holes below change.
+
+---
+
+## Summary
+
+| # | Severity | Issue | Source | Fix |
+|---|---|---|---|---|
+| 1 | **Critical** | Any signed-in user can make themselves admin (or approved, or tester) | Manual (not flagged by the advisors) | Migration 1 |
+| 2 | **Critical** | Anyone, signed in or not, can read every user's coffee entries, including private notes, via `rpc/get_global_suggestions` | Advisor 0028 | Migration 1 |
+| 3 | **High** | Testers granted in the admin panel lose tester access at their next sign-in, and screen names are wiped at sign-in | Manual (bug) | Migration 1 |
+| 4 | **High** | Any signed-in user can read nearly every other user's full journal, including notes, through the share-code policy | Manual | Recommendation (needs app change) |
+| 5 | Medium | Any signed-in user can read every other user's email address | Manual | Recommendation (needs app change) |
+| 6 | Medium | 7 functions have no fixed `search_path`; 3 of them are `SECURITY DEFINER` | Advisor 0011 | Migration 1 |
+| 7 | Low | Trigger functions and `delete_user_account` can be called over the API | Advisors 0028/0029 | Migration 1 |
+| 8 | Perf | 25 policies re-run `auth.uid()` for every row; 46 duplicate-policy warnings | Advisors 0003/0006 | Migration 2 |
+| 9 | Perf | 9 foreign keys without an index; 1 duplicate index | Advisor 0001 | Migration 3 |
+| 10 | Low | `pg_trgm` and `pg_net` are installed in the `public` schema | Advisor 0014 | Recommendation |
+| 11 | Low | Leaked-password protection is off | Advisor | Dashboard setting |
+| 12 | Info | 6 indexes have never been used | Advisor 0005 | Keep (explained below) |
+
+---
+
+## Details
+
+### 1. Anyone signed in can become admin (Critical)
+
+There are two separate ways to do it:
+
+1. **Direct table update.** The policy `Users can update own profile` lets a user update their own row, and the `authenticated` role can write every column. From the browser console, with the public anon key:
+   ```js
+   supabase.from('profiles').update({ is_admin: true, approved: true }).eq('id', myId)
+   ```
+   This succeeds. The same works for `approved`, which bypasses the waitlist, and for `is_tester`.
+2. **User metadata.** The `handle_new_user` and `handle_user_sync` triggers copy `is_admin` and `is_tester` from `raw_user_meta_data` into `profiles`. Users control that metadata, through `supabase.auth.signUp({ options: { data: { is_admin: true } } })` or `supabase.auth.updateUser({ data: { is_admin: true } })`.
+
+The admin panel trusts `profiles.is_admin` (`ensureAdmin` in `app/actions.ts`), so either route gives full admin access, including approving users and deleting roasters. RLS also lets admins read and edit every coffee entry.
+
+Both routes were reproduced on the test copy (see "How this was verified").
+
+**Fix (migration 1):**
+- Remove table-wide `INSERT` and `UPDATE` on `profiles` for `anon` and `authenticated`. Allow updates only to the six columns the settings page writes: `screen_name`, `experience_level`, `theme`, `global_roaster_search`, `is_public_archive` and `updated_at`.
+- Rewrite both triggers so they never read privileged flags from metadata. New users get the column defaults (`false`).
+
+**Compatibility:** `approved`, `is_tester` and `waitlist_ignored` are changed through `createAdminClient()` (the service role), which these grants don't affect. Profiles are created by the trigger, never by the app. Existing rows are untouched, so the current admin keeps admin access. After this change, grant admin with SQL or the table editor, not through user metadata.
+
+### 2. Anonymous access to all journal data (Critical)
+
+`get_global_suggestions(search_term, target_column)` is `SECURITY DEFINER`, which means it runs with the owner's rights and skips RLS. It builds its query from any column name it's given, and `anon` can call it. So `POST /rest/v1/rpc/get_global_suggestions {"search_term":"", "target_column":"notes"}` returns notes from every user's entries. The same works for `user_id`, `share_code` and any other column. `search_global_roasters` similarly leaks roaster names across all users.
+
+The app calls neither function. Roaster suggestions come from the `roasters` table.
+
+**Fix:** revoke `EXECUTE` from `public`, `anon` and `authenticated`. The functions are kept, so the change can be undone. Drop them later once you're sure nothing external uses them.
+
+### 3. Sign-in resets tester flags and screen names (High, bug)
+
+`handle_user_sync` runs on every `UPDATE` of `auth.users`, and Supabase updates that table at every sign-in (`last_sign_in_at`). On each run it overwrites:
+- `is_tester` with the metadata value, which is `false` for users made testers in the admin panel
+- `screen_name` with the metadata value, which is usually `null`
+
+Production data matches this. All 4 testers who were granted in the admin panel got the flag after their last sign-in, so they will lose tester access the next time they sign in. 10 of 20 profiles have no screen name.
+
+**Fix:** on sign-in, sync only `email`. `screen_name` is filled from metadata only if the profile has none. Privileged flags are never touched.
+
+### 4. The share policy exposes full journals (High, recommendation)
+
+The `coffee_entries` select policy (`Secure Code Discovery`, which is also duplicated as `Sovereignty-Safe Share Code Access`) allows:
+```sql
+share_code is not null and owner.is_public_archive = true
+```
+It doesn't require the share code to match anything, so any signed-in user can run `select * from coffee_entries` and get every shared entry. That is 162 of 165 entries today, because all 20 profiles default to `is_public_archive = true`. Those rows include `notes`, `map_data` and `metadata`.
+
+The share-code lookup (`app/actions.ts` around line 455) only needs `coffee_name`, `roaster_name`, `origin_country`, `flavor_notes` and `metadata` for one code.
+
+**Recommendation (separate change: SQL plus app code):**
+1. Add `get_shared_entry(code text)`. It is `SECURITY DEFINER` with `search_path` set, and returns only those five columns for a single matching code where the owner's archive is public.
+2. Switch the lookup in `app/actions.ts` to `supabase.rpc('get_shared_entry', { code })`.
+3. Then remove the `share_code is not null and exists(...)` branch from the `coffee_entries_select` policy.
+
+This isn't in the migrations, because removing the branch before the app change would break share links.
+
+### 5. Email addresses are visible to every user (Medium, recommendation)
+
+The policy `Public archive profiles are viewable` lets any signed-in user read every column of public-archive profiles, including `email`, `is_admin` and `approved`.
+
+**Recommendation:** move the admin user list (`app/actions.ts` around line 780) to `createAdminClient()`. Change `select('*')` in `app/(journal)/settings/page.tsx` to an explicit column list. Then revoke `SELECT (email)` on `profiles` from `authenticated`. Changing the code first keeps both pages working.
+
+### 6. Functions without a fixed `search_path` (Medium)
+
+Affected: `handle_user_sync`, `handle_new_user` and `get_global_suggestions` (all `SECURITY DEFINER`), plus `search_global_roasters`, `slugify`, `update_updated_at_column` and `check_roaster_similarity`.
+
+**Fix:** set `search_path` on each one. It's `''` where the body only uses built-ins or fully qualified names, `public` for functions that query app tables, and `public, extensions` for `check_roaster_similarity`, so `similarity()` still resolves if `pg_trgm` is moved later. Function bodies are unchanged.
+
+[Lint 0011 docs](https://supabase.com/docs/guides/database/database-linter?lint=0011_function_search_path_mutable)
+
+### 7. Functions callable over the API (Low)
+
+- `handle_new_user`, `handle_user_sync` and `rls_auto_enable` are trigger functions. Calling them errors anyway, but they shouldn't be exposed. **Fix:** revoke `EXECUTE`. Postgres doesn't check `EXECUTE` when a trigger fires, and this was tested.
+- `delete_user_account`: **fix:** revoke from `anon`. The settings page only calls it for signed-in users.
+- `check_is_admin`: **fix:** revoke from `anon` after migration 2. It has to stay callable by signed-in users because RLS policies call it as them, and it only reveals the caller's own flag. The advisor will keep listing it for `authenticated`. That listing is expected.
+
+[Lint 0028 docs](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable) · [Lint 0029 docs](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable)
+
+### 8. RLS performance (Perf)
+
+- Policies call `auth.uid()` directly, so it runs once per row. Wrapped as `(select auth.uid())`, it runs once per query. [Lint 0003 docs](https://supabase.com/docs/guides/database/database-linter?lint=0003_auth_rls_initplan)
+- Several tables have overlapping policies. `coffee_entries` has 9, with 6 of them for `SELECT`. `ai_insights` has 4 that are effectively identical. Many target the `public` role, which includes `anon`, so Postgres evaluates them for every role. [Lint 0006 docs](https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies)
+
+**Fix (migration 2):** one policy per table and action, targeted at `authenticated`. Each new policy is the logical OR of the ones it replaces. The anon access that was dropped always evaluated to false (`auth.uid()` is null for anon), so anonymous visitors lose nothing.
+
+### 9. Indexes (Perf)
+
+**Fix (migration 3):** add indexes for 8 foreign-key columns on `brewing_comparisons`, `flavor_training_sessions`, `normalization_logs` and `train_sessions`. These speed up the `ON DELETE CASCADE` and `SET NULL` work when an account or entry is deleted. Also drop `idx_coffee_entries_share_code`, which exactly duplicates the unique-constraint index `coffee_entries_share_code_key`.
+
+[Lint 0001 docs](https://supabase.com/docs/guides/database/database-linter?lint=0001_unindexed_foreign_keys)
+
+### 10. Extensions in `public` (Low, recommendation)
+
+- `pg_trgm`: `alter extension pg_trgm set schema extensions;` is safe once migration 1 is in. The Supabase API roles already have `extensions` on their search path, and the trigram index on `roasters.name` keeps working.
+- `pg_net`: it can't be moved with `SET SCHEMA`. Nothing uses it: the queue is empty and no triggers or webhooks reference it. Either leave it, or disable it and re-enable it into `extensions` from Dashboard → Database → Extensions.
+
+[Lint 0014 docs](https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public)
+
+### 11. Leaked-password protection (Low)
+
+Turn it on in Dashboard → Authentication → Attack Protection. It checks new passwords against HaveIBeenPwned and is available on Pro plans and above. [Docs](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
+
+### 12. Unused indexes (Info): no action
+
+With 165 entries, Postgres prefers sequential scans, so these indexes show zero use. `idx_train_sessions_user_id`, `idx_train_sessions_created` and `idx_image_extract_log` back features in progress (train history) and the image-extraction rate limit, and they'll be used as the data grows. Revisit when tables reach thousands of rows.
+
+---
+
+## Rollout plan
+
+1. **Migration 1 (security lockdown).** Apply first. It closes #1, #2, #3, #6 and #7.
+2. **Migration 2 (RLS consolidation).** Can go in at the same time or after.
+3. **Migration 3 (indexes).** Any time.
+4. Then the follow-up code change for #4 and #5, the `pg_trgm` move, and the leaked-password setting.
+
+To apply, use the Supabase SQL editor, `supabase db push`, or ask Claude to apply them through the Supabase connector. Afterwards, re-run the advisors. Expected remaining advisor warnings:
+- `check_is_admin` executable by `authenticated` (intended)
+- `pg_net` in public (until handled)
+- leaked-password protection (until enabled)
+- the unused-index notes
+
+### Rollback
+
+All changes are grants, policies, function bodies and indexes. No data is changed. To roll back:
+- Migration 1: re-grant `insert, update on public.profiles to authenticated`, and restore the old function bodies from `supabase/tests/prod_schema_replica.sql`.
+- Migration 2: re-create the old policies from the same file.
+- Migration 3: drop the new indexes.
+
+## How this was verified
+
+- Production was inspected read-only: advisors, `pg_policies`, function definitions and ACLs, triggers, column grants, foreign keys, index usage, and aggregate data counts.
+- A replica of the production schema (`supabase/tests/prod_schema_replica.sql`) was built in a local Postgres 16, and every app read and write was run as anon, an admin, a public-archive user and a private-archive user. Results were compared before and after the three migrations (`supabase/tests/access_matrix.sql`):
+  - **Same:** all 40 read checks, and 30 of the 31 app write and RPC checks. The 31st, `delete_user_account` called without signing in, is now refused; it did nothing before.
+  - **Changed (intended):**
+    - self-granting `is_admin`, `approved` or `is_tester` → permission denied
+    - anonymous `get_global_suggestions`, `search_global_roasters`, `handle_user_sync` and `check_is_admin` calls → permission denied
+- Trigger checks on the same replica:
+  - sign-up with `is_admin` in metadata gives `false` (was `true`)
+  - `updateUser({ data: { is_admin: true } })` gives `false` (was `true`)
+  - after sign-in, an admin-granted tester stays a tester (was reset) and the screen name is kept (was wiped)
+  - email change still syncs; the existing admin keeps admin access
+  - new tables still get RLS automatically; account deletion still cascades
