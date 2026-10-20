@@ -572,7 +572,7 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
 
     // 4. Generate Content with Gemini
     const { text } = await generateText({
-      model: google("gemini-2.5-flash"),
+      model: google("gemini-3.8-flash"),
       prompt: finalPrompt,
       maxRetries: 0,
     });
