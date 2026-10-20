@@ -4,7 +4,10 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import SupportModal from "@/components/SupportModal";
 import { createClient } from "@/lib/supabase/server";
-import InstallPrompt from "@/components/InstallPrompt"; 
+import InstallPrompt from "@/components/InstallPrompt";
+import { ARCHIVE_THEMES } from "@/lib/themes";
+
+const VALID_THEME_IDS = new Set(ARCHIVE_THEMES.map(t => t.id));
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -43,7 +46,12 @@ export default async function RootLayout({
 }>) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const theme = user?.user_metadata?.theme || 'default';
+  // The settings page saves the theme to profiles.theme, so read it from there.
+  // Unknown or missing values fall back to the default theme.
+  const savedTheme = user
+    ? (await supabase.from('profiles').select('theme').eq('id', user.id).maybeSingle()).data?.theme
+    : null;
+  const theme = savedTheme && VALID_THEME_IDS.has(savedTheme) ? savedTheme : 'default';
 
   return (
     <html lang="en" data-theme={theme}>
