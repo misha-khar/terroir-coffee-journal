@@ -137,6 +137,54 @@ With 165 entries, Postgres prefers sequential scans, so these indexes show zero 
 
 ---
 
+## Triage by implementation risk (lowest first)
+
+"Risk" means the chance the change breaks something that works today. Each tier's risks are listed under the table.
+
+| Rank | Fix | Issue | Risk | Value | Needs app change? |
+|---|---|---|---|---|---|
+| 1 | Add FK indexes, drop the duplicate share-code index | #9 | **None** | Low | No |
+| 2 | Revoke API access to trigger functions; revoke anon on `delete_user_account` | #7 | **None** | Low | No |
+| 3 | Pin `search_path` on 7 functions | #6 | **Very low** | Medium | No |
+| 4 | Revoke the unused leaky RPCs `get_global_suggestions` and `search_global_roasters` | #2 | **Very low** | **Critical** | No |
+| 5 | Turn on leaked-password protection | #11 | Very low | Low | No (dashboard) |
+| 6 | Stop the sign-in trigger copying admin/tester flags and wiping screen names | #1b, #3 | Low | **Critical** + bug fix | No |
+| 7 | Limit profile updates to the 6 settings columns | #1a | Low | **Critical** | No |
+| 8 | Consolidate RLS policies and wrap `auth.uid()` | #8 | Low–medium | Low today | No |
+| 9 | Move `pg_trgm` to the `extensions` schema | #10 | Low–medium | Low | No |
+| 10 | Hide emails from other users | #5 | Medium | Medium | **Yes** |
+| 11 | Replace the share-code policy with a single-code lookup function | #4 | Medium–high | High | **Yes** |
+| — | `pg_net` in `public`, unused indexes | #10, #12 | — | — | Leave as is |
+
+**Tier 1, ranks 1–2 (nothing in the app depends on these).**
+- Indexes are purely additive. The dropped index has an identical unique index next to it.
+- Trigger functions already error if called directly.
+- Calling `delete_user_account` without signing in already did nothing.
+
+**Tier 2, ranks 3–5 (the app is unaffected; something outside the app could be).**
+- `search_path` only changes how names are looked up. The function bodies are the same, and their outputs were tested identical.
+- The two RPCs aren't called anywhere in the app. The only risk is a script or tool outside this repo calling them.
+- Leaked-password protection only affects sign-ups and password changes, which could now reject a known-breached password.
+- **Rank 4 is the best risk-to-value trade in the whole list:** it closes a critical leak and needs no code.
+
+**Tier 3, ranks 6–7 (intended behavior changes; small, known blast radius).**
+- After rank 6, admin and tester access can't be granted through user metadata any more. Use the admin panel for testers, and SQL or the table editor for admins.
+- Rank 7 breaks any write to `profiles` with a user's session outside the six settings columns. The code was traced: there are none (the admin actions use the service role).
+- Both are in migration 1 and close the critical self-promote-to-admin hole.
+
+**Tier 4, ranks 8–9 (wide surface, little benefit at today's scale).**
+- Rank 8 rewrites every RLS policy in the app. It was tested equivalent, but it has the largest blast radius of the SQL-only fixes. With under 200 rows per table, the speed gain isn't noticeable yet. It can wait until after ranks 1–7 have been live for a while.
+- Rank 9 moves an extension other code relies on. It's safe in testing, but the payoff is just a cleaner advisor report.
+
+**Tier 5, ranks 10–11 (need a coordinated database + app deploy).** Order matters. Ship the app change first, then the SQL. Doing it the other way round breaks the admin user list (rank 10) or share links (rank 11). Both need their own tested PR.
+
+### Suggested sequence
+
+1. Apply ranks 1–7 together. They are migration 1 plus migration 3, and there is no app deploy.
+2. Turn on leaked-password protection (rank 5) in the dashboard.
+3. After about a week with no issues, apply migration 2 (rank 8).
+4. Plan ranks 10–11 as a separate feature PR. Do rank 9 opportunistically.
+
 ## Rollout plan
 
 1. **Migration 1 (security lockdown).** Apply first. It closes #1, #2, #3, #6 and #7.
