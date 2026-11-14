@@ -1,7 +1,8 @@
 -- =============================================================================
 -- Stop signed-in users reading other users' journals and profiles
 -- (audit #4 step 2 of 2, and #5).
--- Status: PENDING. See docs/supabase-audit-2026-10-20.md
+-- Status: APPLIED to production 2026-11-14 (version 20261114194555), after the
+-- app deploy that uses get_shared_entry() went live. See docs/supabase-audit-2026-10-20.md
 --
 -- Before: any signed-in user could `select *` from coffee_entries and get every
 -- shared entry of every public-archive user (notes, map_data, metadata), and

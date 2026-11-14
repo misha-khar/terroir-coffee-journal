@@ -14,7 +14,7 @@ Shows that a migration changes database access only where intended.
 PGHOST=localhost PGPORT=5432 PGUSER=postgres ./run_checks.sh
 ```
 
-Expected output with every migration through `20261114210100`:
+Expected output with every migration through `20261114194555`:
 - **Access differences:**
   - the `SEC …` lines: privileged self-grants and leaky RPCs are refused, and reading another user's entries or email returns 0 rows
   - the `SHARE …` lines: `get_shared_entry` exists and behaves as described below
