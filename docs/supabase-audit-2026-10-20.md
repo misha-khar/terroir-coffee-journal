@@ -6,16 +6,65 @@ Sources: the Supabase security and performance advisors (111 findings), plus a m
 
 The fix scripts in `supabase/migrations/` were tested against a local copy of the schema (see `supabase/tests/`). Every action the app performs gives the same result before and after. Only the security holes below change.
 
-## Status (updated 2026-10-20)
+## Status (updated 2026-11-14)
 
 | Migration | Covers | Status |
 |---|---|---|
-| `20261020190856_lock_down_profile_privileges_and_functions.sql` | #1, #2, #3, #6, #7 | **Applied** |
-| `20261020193031_foreign_key_indexes.sql` | #9 (new indexes) | **Applied** |
-| `20261020200000_consolidate_rls_policies.sql` | #8, plus revoking `check_is_admin` from anon (#7) | Pending (rank 8: wait about a week) |
-| `20261020200100_drop_duplicate_share_code_index.sql` | #9 (duplicate index) | Pending. The connector's confirmation prompt for `DROP` timed out, so run it in the SQL editor. |
+| `20261020190856_lock_down_profile_privileges_and_functions.sql` | #1, #2, #3, #6, #7 | **Applied** 2026-10-20 |
+| `20261020193031_foreign_key_indexes.sql` | #9 (new indexes) | **Applied** 2026-10-20 |
+| `20261114192733_consolidate_rls_policies.sql` | #8, plus revoking `check_is_admin` from anon (#7) | **Applied** 2026-11-14 |
+| `20261114192908_consolidate_train_sessions_policies.sql` | #8 for `train_sessions`, which the file above missed | **Applied** 2026-11-14 |
+| `20261114192924_drop_duplicate_share_code_index.sql` | #9 (duplicate index) | **Applied** 2026-11-14 |
+
+Every SQL fix in this report is now live. The remaining items are a dashboard setting (#11), app code changes (#4, #5), and the low-value extension move (#10).
+
+## 2026-11-14 update
+
+### Collation version mismatch (new, fixed)
+
+Supabase upgraded the database from Postgres 17.6 to 17.11. The upgrade moved the ICU text-sorting library from collation version 153.120 to 153.121, but the database still recorded the old version. Postgres then logged a "collation version mismatch" warning on almost every connection: 8,873 of the 8,876 log lines in the 24 hours before the fix.
+
+The risk was that indexes on text columns might be stored in an order the new library disagrees with. That can make lookups miss rows or let duplicates past unique constraints. Before the fix there were no duplicate share codes, roaster names or prompt slugs.
+
+Fix, run as the database owner (`postgres`):
+1. `reindex table` on `ai_insights`, `coffee_entries`, `prompts` and `roasters`: the four app tables with text indexes, 10 indexes in all. All came back valid.
+2. `alter database postgres refresh collation version;`. The recorded version is now 153.121, matching the library.
+
+No collation warnings have been logged since; before, there were about six a minute. This is database maintenance rather than a schema change, so it isn't a migration file. If a future Postgres upgrade brings the warning back, repeat both steps.
+
+Not covered: text indexes in Supabase's own `auth` and `storage` schemas are owned by Supabase's service roles and can't be rebuilt from this account. Risk is low:
+- Storage holds no files.
+- `auth` has no duplicate emails or identities, and its unique text indexes are mostly random tokens.
+- This was a patch-level library update.
+
+If it ever matters, Supabase support can rebuild those.
+
+`template1` (Supabase's internal template for new databases) still records 153.120. The app never connects to it, and it wasn't the source of the warnings.
+
+### Access-rule cleanup (applied)
+
+Before applying, the test copy was re-checked against production: all 32 rule definitions, all 10 functions' settings and permissions, and the two trigger bodies matched exactly. The cleanup was then tested in isolation, comparing today's production state with production plus the cleanup alone. The only difference was the intended one: visitors who aren't signed in can no longer call `check_is_admin`.
+
+That isolated test also exposed a gap: the original script never covered `train_sessions`. Its 2 rules were unchanged, so nothing broke, but they still re-checked the user on every row. The new file `20261114192908_consolidate_train_sessions_policies.sql` covers them. It was tested equivalent too, including that users still can't insert or read other users' training sessions.
 
 Verified on production after applying:
+- **Data unchanged:** row counts and content checksums of all 11 tables (10 app tables plus `auth.users`) are identical before and after.
+- **Rules:** all 24 live rules are byte-identical to the tested versions.
+- **What each role sees:** calculated straight from the data, then compared with what each role actually gets through the rules:
+  - **Regular user:** exact match in all 11 categories.
+  - **Admin:** exact match in all 11 categories. That includes every profile and entry, the 147 normalization-log rows and the 157-row catalog.
+  - **Visitor not signed in:** still sees only the public roaster list.
+- **Writes (checked with `EXPLAIN`):**
+  - The settings save and adding a journal entry still pass.
+  - Self-granting `is_admin` or `approved` is still refused.
+  - Anonymous `check_is_admin` is now refused.
+- **Query plans:** `auth.uid()` and `check_is_admin()` now show as `InitPlan`, meaning they're evaluated once per query.
+
+Advisors after the 2026-11-14 changes:
+- **Security: 6 → 4**, all expected: `pg_trgm` and `pg_net` in `public`; `check_is_admin` and `delete_user_account` callable by signed-in users (intended); leaked-password protection off.
+- **Performance: 87 → 14.** All 71 slow-rule and duplicate-rule warnings are gone. The 14 left are informational "unused index" notes: the upgrade reset the usage counters, and nobody has signed in since.
+
+## Verified on production after the 2026-10-20 changes
 - Signed-in users can no longer update `is_admin`, `approved` or `is_tester`, or insert profiles. The six settings columns are still writable.
 - `get_global_suggestions`, `search_global_roasters` and the trigger functions can no longer be called over the API. `delete_user_account` works for signed-in users only.
 - Both auth triggers are enabled, and neither reads `is_admin` or `is_tester` from metadata any more.
@@ -43,11 +92,11 @@ Unrelated bug found during this check, not caused by these migrations: `app/layo
 Advisors after applying:
 - **Security warnings: 24 → 6.** The 6 left are expected:
   - `pg_trgm` and `pg_net` are still in `public` (#10)
-  - `check_is_admin` is still callable by anon until migration `20261020200000` runs
+  - `check_is_admin` is still callable by anon (fixed 2026-11-14)
   - `check_is_admin` and `delete_user_account` are callable by signed-in users (intended)
   - leaked-password protection is off (#11)
 - **Unindexed foreign keys: 9 → 0.**
-- The RLS performance warnings remain until `20261020200000` runs.
+- The RLS performance warnings remained until the 2026-11-14 cleanup.
 - The new indexes show as "unused" until traffic hits them. That's expected.
 
 Names used in the rest of this report:
@@ -55,8 +104,8 @@ Names used in the rest of this report:
 | Name | File |
 |---|---|
 | **Migration 1** | `20261020190856_…` |
-| **Migration 2** | `20261020200000_…` |
-| **Migration 3** | `20261020193031_…` plus `20261020200100_…` |
+| **Migration 2** | `20261114192733_…` plus `20261114192908_…` (`train_sessions`) |
+| **Migration 3** | `20261020193031_…` plus `20261114192924_…` |
 
 ---
 
@@ -245,7 +294,7 @@ With 165 entries, Postgres prefers sequential scans, so these indexes show zero 
 4. Then the follow-up code change for #4 and #5, the `pg_trgm` move, and the leaked-password setting.
 
 To apply, use one of these. Afterwards, re-run the advisors.
-- **Supabase CLI:** `supabase db push`. The migration production already ran on 2026-07-03 (`20260703184345_security_harden_rls_policies.sql`) is now in the repo, and the applied files are named with the versions production recorded. Local and remote history match, so the CLI applies only the pending files.
+- **Supabase CLI:** `supabase db push`. The migration production already ran on 2026-07-03 (`20260703184345_security_harden_rls_policies.sql`) is now in the repo, and the applied files are named with the versions production recorded. Local and remote history match. As of 2026-11-14 every file is applied, so the CLI has nothing left to apply.
 - **SQL editor:** paste each file in order.
 - **Supabase connector:** ask Claude to apply them.
 

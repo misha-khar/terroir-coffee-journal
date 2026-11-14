@@ -1,7 +1,7 @@
 -- =============================================================================
 -- RLS performance cleanup: one policy per table/action, auth calls wrapped in
 -- (select ...) so they run once per query instead of once per row.
--- Status: PENDING, not yet applied to production. See docs/supabase-audit-2026-10-20.md
+-- Status: APPLIED to production 2026-11-14 (version 20261114192733). See docs/supabase-audit-2026-10-20.md
 --
 -- Backwards compatibility:
 --   Each new policy is the OR of the policies it replaces, so every signed-in

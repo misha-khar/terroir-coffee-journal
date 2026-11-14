@@ -14,7 +14,7 @@ Shows that a migration changes database access only where intended.
 PGHOST=localhost PGPORT=5432 PGUSER=postgres ./run_checks.sh
 ```
 
-Expected output for the 2026-10-20 migrations:
+Expected output for all migrations through 2026-11-14 (the result is the same as for 2026-10-20, because the 2026-11-14 files change performance only, apart from revoking anonymous access to `check_is_admin`, which is one of the `SEC` lines):
 - **Access differences:** only the `SEC …` lines, plus `anon rpc delete_user_account`. That call is now refused; before, it did nothing.
 - **Trigger behaviour** changes only in four places:
   - sign-up with admin metadata no longer grants admin or tester
