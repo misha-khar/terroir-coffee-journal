@@ -17,9 +17,9 @@ The fix scripts in `supabase/migrations/` were tested against a local copy of th
 | `20261114192924_drop_duplicate_share_code_index.sql` | #9 (duplicate index) | **Applied** 2026-11-14 |
 | `20261114193939_add_get_shared_entry.sql` | #4 step 1: narrow share-code lookup function | **Applied** 2026-11-14 |
 | `20261114194135_get_shared_entry_exact_metadata.sql` | #4 step 1: metadata returned exactly as stored | **Applied** 2026-11-14 |
-| `20261114210100_restrict_cross_user_reads.sql` | #4 step 2 and #5: users read only their own entries and profile | **Pending: apply only after the app change below is live in production** |
+| `20261114194555_restrict_cross_user_reads.sql` | #4 step 2 and #5: users read only their own entries and profile | **Applied** 2026-11-14, after the app deploy went live |
 
-The remaining items are this last migration, a dashboard setting (#11), and the low-value extension move (#10).
+Every fix in this report is now live except a dashboard setting (#11) and the low-value extension move (#10).
 
 ## Share links and email exposure (#4, #5)
 
@@ -34,7 +34,7 @@ The remaining items are this last migration, a dashboard setting (#11), and the 
    - It returns `coffee_name`, `roaster_name`, `origin_country`, `flavor_notes`, plus only the `process`, `variety`, `elevation` and `caffeine` metadata keys, for one exact code, and only when the owner's archive is public.
    - It is additive and changes no existing access.
 2. **App (this branch):** `fetchCoffeeByCode` calls `supabase.rpc('get_shared_entry', { code })` instead of reading `coffee_entries` joined to `profiles`. The input validation, error messages and returned shape are unchanged.
-3. **Database (pending):** `20261114210100_restrict_cross_user_reads.sql`.
+3. **Database (applied 2026-11-14):** `20261114194555_restrict_cross_user_reads.sql`.
    - `coffee_entries_select` becomes "admin, or own rows".
    - `profiles_select` becomes "admin, or own row".
    - **Apply only after step 2 is deployed to production.** Before that, the live app still reads shared entries directly, so its import would stop finding coffees.
@@ -57,6 +57,18 @@ The remaining items are this last migration, a dashboard setting (#11), and the 
   - **Step 2** narrowed only what regular users can read: they now see their own profile and entries, and reading another user's entries or email returns 0 rows. Every admin read and write check, the triggers, and the share import were unchanged.
   - Both migrations can be re-run safely, and replaying every migration from the October snapshot ends in the same state.
 - **App:** `tsc --noEmit` passes. ESLint reports the same 10 existing findings as `main` and none in the changed lines.
+
+**Production check after step 3** (deploy `dpl_6fj1gEk1e55xsLznf4JUQmYxM6Di`, commit `92cf572`, live on `the-coffee-journal.com`, then the migration). All read-only, as a real non-admin user and the real admin:
+- **Share import:** the non-admin user looked up all 164 share codes, 163 of them owned by other users. All 164 were found, and the payload was identical to the expected one computed from the raw data.
+- **Non-admin user:**
+  - sees exactly their own profile and entry
+  - sees 0 other profiles, 0 other emails and 0 other users' entries
+  - prompts and roasters are unchanged, and the catalog is still empty for them
+- **Admin:** still sees all 20 profiles with emails, all 167 entries, the 147 normalization-log rows and the 157-row catalog. The admin user list's per-user entry counts total 167.
+- **Writes:** the settings save (with `returning *`) and new journal entries (with the app's read-back columns) still pass. Self-granting `is_admin` is still refused.
+- **Anon:** no profiles or entries, can't call `get_shared_entry`, and still sees roasters.
+- **Data and logs:** content checksums are unchanged. The only "permission denied" in the logs is the deliberate test above.
+- **Advisors:** one new finding, `get_shared_entry` callable by signed-in users (lint 0029). That's intended; it's the share lookup, and it exposes only what owners chose to share.
 
 **Residual risk:** share codes are 5 characters from a 31-character alphabet (about 28.6 million combinations). Someone who guesses a valid code sees only the five fields its owner chose to share. Rate limiting the lookup would be a further hardening step, not needed now.
 
