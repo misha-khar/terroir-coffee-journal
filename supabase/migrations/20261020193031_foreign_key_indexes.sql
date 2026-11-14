@@ -2,7 +2,7 @@
 -- Indexes for unindexed foreign keys.
 -- Status: APPLIED to production 2026-10-20 (version 20261020193031).
 -- The duplicate-index drop originally in this file is now its own pending
--- migration (20261020200100_drop_duplicate_share_code_index.sql), because the
+-- migration (20261114192924_drop_duplicate_share_code_index.sql), because the
 -- Supabase connector needs a confirmation for DROP statements.
 --
 -- Backwards compatibility: indexes do not change query results. The tables are
