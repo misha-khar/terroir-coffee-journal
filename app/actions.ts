@@ -450,23 +450,18 @@ export async function fetchCoffeeByCode(code: string) {
   }
 
   // 2. The Secure Query
-  // By moving the 'is_public_archive' check INTO the !inner join filter, 
-  // Postgres handles the "Sovereignty Gate" before any data leaves the DB.
+  // get_shared_entry() returns only the fields below, for this one code, and
+  // only when the owner's archive is public. Reading coffee_entries directly
+  // would need an RLS rule that exposes every shared entry to every user.
   const { data, error } = await supabase
-    .from('coffee_entries')
-    .select(`
-      coffee_name, 
-      roaster_name, 
-      origin_country, 
-      flavor_notes,
-      metadata,
-      profiles!inner (
-        is_public_archive
-      )
-    `)
-    .eq('share_code', sanitizedCode)
-    .eq('profiles.is_public_archive', true) // Secondary filter for redundancy
-    .maybeSingle();
+    .rpc('get_shared_entry', { code: sanitizedCode })
+    .maybeSingle<{
+      coffee_name: string | null;
+      roaster_name: string | null;
+      origin_country: string | null;
+      flavor_notes: unknown;
+      metadata: Record<string, string> | null;
+    }>();
 
   // 3. Error Handling
   if (error) {

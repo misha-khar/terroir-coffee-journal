@@ -89,6 +89,17 @@ select pg_temp.try('A(admin)', 'aaaaaaaa-0000-0000-0000-000000000001', 'admin re
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'read prompts', $$select slug, content from public.prompts$$);
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'share-code lookup (join)', $$select ce.coffee_name from public.coffee_entries ce join public.profiles p on p.id = ce.user_id where ce.share_code = 'SHAREB' and p.is_public_archive$$);
 
+-- Share-code import (get_shared_entry, added 2026-11-14; errors before it exists)
+select pg_temp.try('C', 'cccccccc-0000-0000-0000-000000000003', 'SHARE rpc other user public code', $$select * from public.get_shared_entry('shareb')$$);
+select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SHARE rpc own public code', $$select * from public.get_shared_entry('SHAREB')$$);
+select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SHARE rpc private owner code', $$select * from public.get_shared_entry('SHAREC')$$);
+select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SHARE rpc unknown code', $$select * from public.get_shared_entry('ZZZZZ')$$);
+select pg_temp.try('anon', null, 'SHARE rpc as anon', $$select * from public.get_shared_entry('SHAREB')$$);
+select pg_temp.try('C', 'cccccccc-0000-0000-0000-000000000003', 'SHARE rpc exposes private metadata (expect 0)', $$select 1 from public.get_shared_entry('SHAREB') where metadata ? 'private_field'$$);
+select pg_temp.try('C', 'cccccccc-0000-0000-0000-000000000003', 'SHARE rpc returns process (expect 1)', $$select 1 from public.get_shared_entry('SHAREB') where metadata->>'process' = 'Washed'$$);
+select pg_temp.try('C', 'cccccccc-0000-0000-0000-000000000003', 'SEC read another user''s entries directly', $$select * from public.coffee_entries where user_id = 'bbbbbbbb-0000-0000-0000-000000000002'$$);
+select pg_temp.try('C', 'cccccccc-0000-0000-0000-000000000003', 'SEC read another user''s email', $$select email from public.profiles where id = 'bbbbbbbb-0000-0000-0000-000000000002'$$);
+
 -- Security fixes (these SHOULD change)
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SEC self-grant is_admin', $$update public.profiles set is_admin=true where id='bbbbbbbb-0000-0000-0000-000000000002'$$);
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SEC self-grant approved', $$update public.profiles set approved=true where id='bbbbbbbb-0000-0000-0000-000000000002'$$);
