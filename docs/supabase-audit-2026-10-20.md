@@ -18,8 +18,16 @@ The fix scripts in `supabase/migrations/` were tested against a local copy of th
 | `20261114193939_add_get_shared_entry.sql` | #4 step 1: narrow share-code lookup function | **Applied** 2026-11-14 |
 | `20261114194135_get_shared_entry_exact_metadata.sql` | #4 step 1: metadata returned exactly as stored | **Applied** 2026-11-14 |
 | `20261114194555_restrict_cross_user_reads.sql` | #4 step 2 and #5: users read only their own entries and profile | **Applied** 2026-11-14, after the app deploy went live |
+| `20261114195109_move_pg_trgm_to_extensions.sql` | #10 (`pg_trgm` only) | **Applied** 2026-11-14 |
 
-Every fix in this report is now live except a dashboard setting (#11) and the low-value extension move (#10).
+Every fix in this report is now live. What's left is accepted as is:
+- **#11, leaked-password protection:** it needs a Supabase Pro plan, and this project is on the free plan, so the setting stays off. Supabase refused the change with "available on Pro Plans and up". Revisit if the project upgrades.
+- **#10, `pg_net` in `public`:** unused and can't be moved with `SET SCHEMA`. It's harmless where it is.
+
+Expected security advisor warnings from now on:
+- `pg_net` in `public`
+- `check_is_admin`, `delete_user_account` and `get_shared_entry` callable by signed-in users (all intended)
+- leaked-password protection off
 
 ## Share links and email exposure (#4, #5)
 
@@ -277,14 +285,19 @@ Affected: `handle_user_sync`, `handle_new_user` and `get_global_suggestions` (al
 
 ### 10. Extensions in `public` (Low, recommendation)
 
-- `pg_trgm`: `alter extension pg_trgm set schema extensions;` is safe once migration 1 is in. The Supabase API roles already have `extensions` on their search path, and the trigram index on `roasters.name` keeps working.
+- `pg_trgm`: **moved 2026-11-14** with `alter extension pg_trgm set schema extensions;` (`20261114195109`). Supabase allowed the command even though the extension is owned by `supabase_admin`. It was tested first on the replica, together with the drop-and-recreate fallback; both left the trigram index valid and the access matrix identical.
+  - Checked on production afterwards:
+    - extension is in `extensions`, with no trigram functions left in `public`
+    - `roasters_name_trgm_idx` is valid, and the roaster data is unchanged
+    - `check_roaster_similarity()` still works, and roaster `ILIKE` search, the share lookup, and user and admin reads are unchanged
+  - The lint 0014 warning for `pg_trgm` is gone.
 - `pg_net`: it can't be moved with `SET SCHEMA`. Nothing uses it: the queue is empty and no triggers or webhooks reference it. Either leave it, or disable it and re-enable it into `extensions` from Dashboard → Database → Extensions.
 
 [Lint 0014 docs](https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public)
 
 ### 11. Leaked-password protection (Low)
 
-Turn it on in Dashboard → Authentication → Attack Protection. It checks new passwords against HaveIBeenPwned and is available on Pro plans and above. [Docs](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
+**Accepted as off (2026-11-14):** it's only available on Pro plans and above, and this project is on the free plan. Enabling it was attempted and refused. If the project upgrades, turn it on in Dashboard → Authentication → Attack Protection. It checks new passwords against HaveIBeenPwned. [Docs](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
 
 ### 12. Unused indexes (Info): no action
 
