@@ -15,8 +15,50 @@ The fix scripts in `supabase/migrations/` were tested against a local copy of th
 | `20261114192733_consolidate_rls_policies.sql` | #8, plus revoking `check_is_admin` from anon (#7) | **Applied** 2026-11-14 |
 | `20261114192908_consolidate_train_sessions_policies.sql` | #8 for `train_sessions`, which the file above missed | **Applied** 2026-11-14 |
 | `20261114192924_drop_duplicate_share_code_index.sql` | #9 (duplicate index) | **Applied** 2026-11-14 |
+| `20261114193939_add_get_shared_entry.sql` | #4 step 1: narrow share-code lookup function | **Applied** 2026-11-14 |
+| `20261114194135_get_shared_entry_exact_metadata.sql` | #4 step 1: metadata returned exactly as stored | **Applied** 2026-11-14 |
+| `20261114210100_restrict_cross_user_reads.sql` | #4 step 2 and #5: users read only their own entries and profile | **Pending: apply only after the app change below is live in production** |
 
-Every SQL fix in this report is now live. The remaining items are a dashboard setting (#11), app code changes (#4, #5), and the low-value extension move (#10).
+The remaining items are this last migration, a dashboard setting (#11), and the low-value extension move (#10).
+
+## Share links and email exposure (#4, #5)
+
+**Problem:**
+- Any signed-in user could `select *` from `coffee_entries` and get 164 of 167 entries (every shared entry of every public-archive user), including `notes`, `map_data` and all `metadata`.
+- They could also read all 20 profiles in full, including `email` and `is_admin`.
+- The only feature that needed any cross-user read was the share-code import (`fetchCoffeeByCode` in `app/actions.ts`, called from `components/LogEntryForm.tsx`).
+
+**Fix, in three steps whose order keeps share links working throughout:**
+1. **Database (applied):** add `public.get_shared_entry(code)`.
+   - It is `SECURITY DEFINER` with `search_path = ''`, and only signed-in users can call it.
+   - It returns `coffee_name`, `roaster_name`, `origin_country`, `flavor_notes`, plus only the `process`, `variety`, `elevation` and `caffeine` metadata keys, for one exact code, and only when the owner's archive is public.
+   - It is additive and changes no existing access.
+2. **App (this branch):** `fetchCoffeeByCode` calls `supabase.rpc('get_shared_entry', { code })` instead of reading `coffee_entries` joined to `profiles`. The input validation, error messages and returned shape are unchanged.
+3. **Database (pending):** `20261114210100_restrict_cross_user_reads.sql`.
+   - `coffee_entries_select` becomes "admin, or own rows".
+   - `profiles_select` becomes "admin, or own row".
+   - **Apply only after step 2 is deployed to production.** Before that, the live app still reads shared entries directly, so its import would stop finding coffees.
+
+**Why nothing else breaks:** every other `coffee_entries` and `profiles` query in the app filters to the caller's own id. The only exceptions are the admin tools, which keep full access through `check_is_admin()`. `global_coffee_catalog` reads only the caller's own profile row.
+
+**Verification:**
+- **Function on production, before switching the app:**
+  - For all 164 share codes, running as a real non-admin user, the function returned field-for-field identical results to the old query (`coffee_name`, `roaster_name`, `origin_country`, `flavor_notes`, and the metadata restricted to the four keys).
+  - Unknown codes return nothing, and visitors who aren't signed in are refused.
+  - A first version used `jsonb_strip_nulls`, which dropped keys stored as JSON null. The app shows "N/A" either way, but 57 codes weren't byte-identical, so `20261114194135` replaced it with an exact copy of the stored keys.
+- **Both steps on the test copy, each compared with the state before it:**
+  - **Step 1** only added the `SHARE` checks:
+    - other user's public code: 1 row
+    - own code: 1 row
+    - private owner's code: 0 rows
+    - unknown code: 0 rows
+    - anon: refused
+    - private metadata key: never returned
+  - **Step 2** narrowed only what regular users can read: they now see their own profile and entries, and reading another user's entries or email returns 0 rows. Every admin read and write check, the triggers, and the share import were unchanged.
+  - Both migrations can be re-run safely, and replaying every migration from the October snapshot ends in the same state.
+- **App:** `tsc --noEmit` passes. ESLint reports the same 10 existing findings as `main` and none in the changed lines.
+
+**Residual risk:** share codes are 5 characters from a 31-character alphabet (about 28.6 million combinations). Someone who guesses a valid code sees only the five fields its owner chose to share. Rate limiting the lookup would be a further hardening step, not needed now.
 
 ## 2026-11-14 update
 

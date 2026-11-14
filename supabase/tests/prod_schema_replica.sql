@@ -244,4 +244,6 @@ insert into public.normalization_logs (entry_id, original_name, normalized_name,
 insert into public.roasters (name) values ('Onyx'), ('Sey');
 insert into public.prompts (slug, content) values ('general-instructions', 'p');
 update public.coffee_entries set canonical_slug = 'r:onyx|c:' || lower(coffee_name) || '|o:x', rating = 8, flavor_notes = '["cherry"]';
+-- Metadata with a key the share lookup must not expose.
+update public.coffee_entries set metadata = '{"process":"Washed","variety":"Gesha","elevation":"1900","private_field":"do-not-share"}' where id = 'e0000000-0000-0000-0000-00000000000b';
 reset role;

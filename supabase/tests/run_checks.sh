@@ -32,7 +32,7 @@ done
 norm() { sed -E 's/"id": "[0-9a-f-]{36}"/"id": X/g' "$1"; }
 
 echo
-echo "=== Access differences (expected: only SEC lines + anon delete_user_account) ==="
+echo "=== Access differences (expected: SEC and SHARE lines, anon delete_user_account, and users B/C seeing only their own profile and entries) ==="
 diff <(norm "$OUT/qa_before.access.txt") <(norm "$OUT/qa_after.access.txt") || true
 echo
 echo "=== Trigger behaviour: before | after ==="
