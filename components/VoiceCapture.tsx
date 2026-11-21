@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Mic, Square, X, Loader2, Wand2 } from 'lucide-react'
 import { extractCoffeeFromVoice, getVoiceLogAccess } from '@/app/actions/voice-extract'
 import {
+  assembleTranscript,
   VOICE_AUDIO_MAX_SECONDS,
   VOICE_TRANSCRIPT_MAX_CHARS,
   type VoiceExtractedData,
@@ -67,7 +68,7 @@ function blobToBase64(blob: Blob): Promise<string> {
   })
 }
 
-type Phase = 'idle' | 'listening' | 'recording' | 'review' | 'processing'
+type Phase = 'idle' | 'starting' | 'listening' | 'recording' | 'review' | 'processing'
 type Engine = 'on-device' | 'browser' | 'recorded'
 
 const ENGINE_LABEL: Record<Engine, string> = {
@@ -97,6 +98,10 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const stopTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastCallRef = useRef(0)
+  // Every start, close and unmount bumps the session. Anything that finishes
+  // under an older session (an awaited permission prompt, a late "end" event,
+  // a server reply) cleans up after itself and changes nothing else.
+  const sessionRef = useRef(0)
 
   // Admin-only while testing. The server re-checks on every extraction.
   useEffect(() => {
@@ -112,35 +117,50 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
     stopTimeoutRef.current = null
   }, [])
 
+  /** Stop the mic and every listener. Handlers are detached first so nothing fires afterwards. */
   const releaseMedia = useCallback(() => {
     clearTimers()
-    recognitionRef.current?.abort()
+    const rec = recognitionRef.current
     recognitionRef.current = null
-    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-      recorderRef.current.onstop = null
-      recorderRef.current.stop()
+    if (rec) {
+      rec.onresult = null
+      rec.onerror = null
+      rec.onend = null
+      try { rec.abort() } catch { /* already stopped */ }
     }
+    const recorder = recorderRef.current
     recorderRef.current = null
+    if (recorder) {
+      recorder.ondataavailable = null
+      recorder.onstop = null
+      if (recorder.state !== 'inactive') {
+        try { recorder.stop() } catch { /* already stopped */ }
+      }
+    }
     streamRef.current?.getTracks().forEach(t => t.stop())
     streamRef.current = null
   }, [clearTimers])
 
-  useEffect(() => () => releaseMedia(), [releaseMedia])
+  // Unmount: invalidate the session and release the mic.
+  useEffect(() => () => { sessionRef.current++; releaseMedia() }, [releaseMedia])
 
   const startTimer = useCallback((maxMs: number, onLimit: () => void) => {
+    clearTimers()
     const startedAt = Date.now()
     setElapsed(0)
     timerRef.current = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 250)
     stopTimeoutRef.current = setTimeout(onLimit, maxMs)
-  }, [])
+  }, [clearTimers])
 
   // ── Extraction ─────────────────────────────────────────────────────────────
 
   const runExtraction = useCallback(async (input: Parameters<typeof extractCoffeeFromVoice>[0]) => {
+    const session = sessionRef.current
+    const backTo: Phase = input.kind === 'transcript' ? 'review' : 'idle'
     const now = Date.now()
     if (now - lastCallRef.current < COOLDOWN_MS) {
       setError('One moment — try again in a few seconds.')
-      setPhase(input.kind === 'transcript' ? 'review' : 'idle')
+      setPhase(backTo)
       return
     }
     lastCallRef.current = now
@@ -148,39 +168,43 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
     setPhase('processing')
     try {
       const result = await extractCoffeeFromVoice(input)
+      if (session !== sessionRef.current) return   // closed while waiting: don't touch the form
       if (result.error || !result.data) {
         setError(result.error ?? "Couldn't read that — try again.")
-        setPhase(input.kind === 'transcript' ? 'review' : 'idle')
+        setPhase(backTo)
         return
       }
       onExtracted(result.data)
+      sessionRef.current++
       setOpen(false)
       setPhase('idle')
       setTranscript('')
     } catch {
+      if (session !== sessionRef.current) return
       setError('Something went wrong — try again.')
-      setPhase(input.kind === 'transcript' ? 'review' : 'idle')
+      setPhase(backTo)
     }
   }, [onExtracted])
 
   // ── Speech recognition path ────────────────────────────────────────────────
 
-  const startListening = useCallback(async (Ctor: SpeechRecognitionCtor) => {
+  const startListening = useCallback(async (Ctor: SpeechRecognitionCtor, session: number) => {
     const lang = navigator.language || 'en-US'
     const onDevice = await canRecognizeOnDevice(Ctor, lang)
+    if (session !== sessionRef.current) return   // closed while checking: never start the mic
+
     const rec = new Ctor()
     rec.lang = lang
     rec.continuous = true
     rec.interimResults = true
     if (onDevice) rec.processLocally = true
-    setEngine(onDevice ? 'on-device' : 'browser')
 
     rec.onresult = (e) => {
-      const text = Array.from(e.results).map(r => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim()
-      setTranscript(text.slice(0, VOICE_TRANSCRIPT_MAX_CHARS))
+      if (session !== sessionRef.current) return
+      setTranscript(assembleTranscript(e.results).slice(0, VOICE_TRANSCRIPT_MAX_CHARS))
     }
     rec.onerror = (e) => {
-      if (e.error === 'aborted') return
+      if (session !== sessionRef.current || e.error === 'aborted') return
       const messages: Record<string, string> = {
         'not-allowed': 'Microphone access was denied — allow it in your browser settings.',
         'service-not-allowed': 'Speech recognition is blocked in this browser.',
@@ -193,33 +217,49 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
       if (['service-not-allowed', 'network', 'language-not-supported'].includes(e.error)) setCanRecordInstead(true)
     }
     rec.onend = () => {
+      if (session !== sessionRef.current) return
       clearTimers()
       recognitionRef.current = null
       setPhase('review')
     }
 
     recognitionRef.current = rec
+    setEngine(onDevice ? 'on-device' : 'browser')
     setTranscript('')
     setPhase('listening')
     startTimer(LISTEN_MAX_MS, () => recognitionRef.current?.stop())
     try {
       rec.start()
     } catch {
-      clearTimers()
+      releaseMedia()
       setError('Could not start listening — try again.')
       setPhase('idle')
     }
-  }, [clearTimers, startTimer])
+  }, [clearTimers, releaseMedia, startTimer])
 
   // ── Recorded-audio fallback ────────────────────────────────────────────────
 
-  const startRecording = useCallback(async () => {
+  const startRecording = useCallback(async (session: number) => {
     if (!navigator?.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setError("Voice input isn't supported in this browser.")
+      setPhase('idle')
       return
     }
+    let stream: MediaStream
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    } catch (err) {
+      if (session !== sessionRef.current) return
+      setError(err instanceof Error && err.name === 'NotAllowedError'
+        ? 'Microphone access was denied — allow it in your browser settings.'
+        : 'Could not open the microphone.')
+      setPhase('idle')
+      return
+    }
+    // Closed while the permission prompt was open: release the mic we were just given.
+    if (session !== sessionRef.current) { stream.getTracks().forEach(t => t.stop()); return }
+
+    try {
       streamRef.current = stream
       const mimeType = AUDIO_TYPES.find(t => MediaRecorder.isTypeSupported(t))
       const recorder = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32_000 })
@@ -227,16 +267,19 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
       recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data) }
       recorder.onstop = async () => {
         clearTimers()
-        streamRef.current?.getTracks().forEach(t => t.stop())
-        streamRef.current = null
-        recorderRef.current = null
+        stream.getTracks().forEach(t => t.stop())
+        if (streamRef.current === stream) streamRef.current = null
+        if (recorderRef.current === recorder) recorderRef.current = null
+        if (session !== sessionRef.current) return
         const type = recorder.mimeType || mimeType || 'audio/webm'
         const blob = new Blob(chunks, { type })
         if (blob.size === 0) { setError("Didn't catch anything — try again."); setPhase('idle'); return }
         try {
           const audio = await blobToBase64(blob)
+          if (session !== sessionRef.current) return
           await runExtraction({ kind: 'audio', audio, mediaType: type })
         } catch {
+          if (session !== sessionRef.current) return
           setError('Could not process the recording.')
           setPhase('idle')
         }
@@ -248,24 +291,36 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
       startTimer(VOICE_AUDIO_MAX_SECONDS * 1000, () => {
         if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
       })
-    } catch (err) {
+    } catch {
       releaseMedia()
-      setError(err instanceof Error && err.name === 'NotAllowedError'
-        ? 'Microphone access was denied — allow it in your browser settings.'
-        : 'Could not open the microphone.')
+      setError('Could not start recording.')
       setPhase('idle')
     }
   }, [clearTimers, releaseMedia, runExtraction, startTimer])
 
   // ── Controls ───────────────────────────────────────────────────────────────
 
-  const start = useCallback(() => {
+  const beginSession = useCallback(() => {
+    releaseMedia()
+    sessionRef.current++
     setError(null)
     setCanRecordInstead(false)
+    setPhase('starting')   // hides the start buttons, so a double tap can't open two sessions
+    return sessionRef.current
+  }, [releaseMedia])
+
+  const start = useCallback(() => {
+    if (phase !== 'idle' && phase !== 'review') return
+    const session = beginSession()
     const Ctor = getRecognitionCtor()
-    if (Ctor) startListening(Ctor)
-    else startRecording()
-  }, [startListening, startRecording])
+    if (Ctor) startListening(Ctor, session)
+    else startRecording(session)
+  }, [phase, beginSession, startListening, startRecording])
+
+  const recordInstead = useCallback(() => {
+    if (phase !== 'review') return
+    startRecording(beginSession())
+  }, [phase, beginSession, startRecording])
 
   const stop = useCallback(() => {
     if (phase === 'listening') recognitionRef.current?.stop()
@@ -273,12 +328,14 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
   }, [phase])
 
   const close = useCallback(() => {
+    sessionRef.current++
     releaseMedia()
     setCanRecordInstead(false)
     setOpen(false)
     setPhase('idle')
     setTranscript('')
     setError(null)
+    setEngine(null)
   }, [releaseMedia])
 
   if (!allowed) return null
@@ -304,7 +361,7 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic flex items-center gap-2">
                 <Mic size={14} /> Voice log <span className="text-primary/70">· admin test</span>
               </p>
-              <button type="button" onClick={close} className="h-10 w-10 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 hover:text-foreground"><X size={18} /></button>
+              <button type="button" onClick={close} aria-label="Close voice log" className="h-10 w-10 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 hover:text-foreground"><X size={18} /></button>
             </div>
 
             {phase === 'idle' && (
@@ -349,7 +406,7 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
                 </button>
               )}
               {phase === 'review' && canRecordInstead && transcript.trim().length < 3 && (
-                <button type="button" onClick={() => { setError(null); setCanRecordInstead(false); startRecording() }} className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground py-4 text-[11px] font-black uppercase tracking-[0.3em]">
+                <button type="button" onClick={recordInstead} className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground py-4 text-[11px] font-black uppercase tracking-[0.3em]">
                   <Mic size={16} /> Record audio instead
                 </button>
               )}
@@ -367,6 +424,11 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
                     <Wand2 size={16} /> Fill the form
                   </button>
                 </>
+              )}
+              {phase === 'starting' && (
+                <div className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-muted py-4 text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+                  <Loader2 size={16} className="animate-spin" /> Starting…
+                </div>
               )}
               {phase === 'processing' && (
                 <div className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-muted py-4 text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">

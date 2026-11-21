@@ -33,6 +33,23 @@ export interface VoiceExtractedData {
   transcript:     string | null
 }
 
+/**
+ * Join recognition results into one transcript. Chrome on Android returns
+ * cumulative results in continuous mode ("hello", "hello world"), so a result
+ * that extends the previous one replaces it instead of being appended.
+ */
+export function assembleTranscript(results: ArrayLike<{ 0?: { transcript?: string } }>): string {
+  const parts: string[] = []
+  for (const r of Array.from(results)) {
+    const text = (r[0]?.transcript ?? '').trim()
+    if (!text) continue
+    const prev = parts[parts.length - 1]
+    if (prev && text.toLowerCase().startsWith(prev.toLowerCase())) parts[parts.length - 1] = text
+    else parts.push(text)
+  }
+  return parts.join(' ').replace(/\s+/g, ' ').trim()
+}
+
 /** Pull the first {...} object out of a model reply, tolerating fences and prose. */
 export function extractJson(text: string): string {
   const stripped = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim()
