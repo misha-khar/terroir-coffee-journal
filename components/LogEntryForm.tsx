@@ -19,6 +19,8 @@ import {
 } from 'lucide-react'
 import ImageCapture from '@/components/ImageCapture'
 import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
+import VoiceCapture from '@/components/VoiceCapture'
+import type { VoiceExtractedData } from '@/lib/coffee-extract'
 
 interface CoffeeLog {
   id: string;
@@ -95,6 +97,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
   // --- Image Extraction ---
   const [extractionApplied, setExtractionApplied] = useState(false)
+  const [extractionSource, setExtractionSource] = useState<'image' | 'voice'>('image')
 
   const applyExtraction = (data: ExtractedCoffeeData) => {
     if (data.coffee_name)              setCoffeeName(data.coffee_name)
@@ -105,6 +108,27 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
     if (data.flavor_notes?.length)     setFlavorNotes(data.flavor_notes)
     if (data.notes)                    setNotes(prev => prev ? prev : data.notes!)
     if (data.variety?.length || data.process?.length) setShowAdvanced(true)
+    setExtractionSource('image')
+    setExtractionApplied(true)
+  }
+
+  // Voice fills the same fields as a photo, plus what only speech carries.
+  // Only fields the speaker actually mentioned are changed.
+  const applyVoiceExtraction = (data: VoiceExtractedData) => {
+    if (data.coffee_name)              setCoffeeName(data.coffee_name)
+    if (data.roaster_name)             setRoasterName(data.roaster_name)
+    if (data.origin_country?.length)   setOriginCountries(data.origin_country)
+    if (data.variety?.length)          setVarieties(data.variety)
+    if (data.process?.length)          setProcesses(data.process)
+    if (data.flavor_notes?.length)     setFlavorNotes(data.flavor_notes)
+    if (data.notes)                    setNotes(prev => prev ? `${prev}\n${data.notes}` : data.notes!)
+    if (data.rating !== null)          { setRating(data.rating); setRatingText(String(data.rating)) }
+    if (data.brewing_type)             setBrewMethod(data.brewing_type)
+    if (data.entry_type)               setEntryType(data.entry_type)
+    if (data.cafe_name)                setCafeName(data.cafe_name)
+    if (data.buy_again)                setBuyAgain(data.buy_again)
+    if (data.variety?.length || data.process?.length) setShowAdvanced(true)
+    setExtractionSource('voice')
     setExtractionApplied(true)
   }
 
@@ -225,6 +249,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
           {isImporting && <Loader2 size={18} className="animate-spin text-muted-foreground/40" />}
         </h2>
         <div className="flex items-center gap-2">
+          {!initialData && <VoiceCapture onExtracted={applyVoiceExtraction} />}
           {!initialData && <ImageCapture onExtracted={applyExtraction} />}
           <button type="button" onClick={onClose} className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 active:text-foreground transition-colors"><X size={24} /></button>
         </div>
@@ -250,7 +275,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
           {extractionApplied && (
             <div className="flex items-center gap-2.5 rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3">
               <ScanLine size={14} className="text-primary shrink-0" />
-              <p className="text-[9px] font-black uppercase tracking-[0.15em] text-primary/80">Fields auto-filled from image — please review before saving</p>
+              <p className="text-[9px] font-black uppercase tracking-[0.15em] text-primary/80">Fields auto-filled from {extractionSource === 'voice' ? 'voice' : 'image'} — please review before saving</p>
               <button type="button" onClick={() => setExtractionApplied(false)} className="ml-auto text-muted-foreground/40 hover:text-foreground transition-colors shrink-0"><X size={12} /></button>
             </div>
           )}
