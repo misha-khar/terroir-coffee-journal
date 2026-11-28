@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { canUse } from '@/lib/access'
 import Link from 'next/link'
 import { ArrowLeft, Wand2 } from 'lucide-react'
 import RecommendationEngine from '@/components/RecommendationEngine'
@@ -16,7 +17,7 @@ export default async function RecsPage() {
       .eq('user_id', user.id),
     supabase
       .from('profiles')
-      .select('is_tester')
+      .select('access_tier, is_admin')
       .eq('id', user.id)
       .single(),
   ])
@@ -54,7 +55,7 @@ export default async function RecsPage() {
         </header>
 
         <RecommendationEngine
-          isTester={profile?.is_tester === true}
+          canUseAI={canUse(profile, 'aiInsights')}
           initialInsights={initialInsights}
         />
       </main>

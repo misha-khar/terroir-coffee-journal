@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { google } from '@ai-sdk/google'
 import { generateText } from 'ai'
+import { canUse } from '@/lib/access'
 import { VARIETIES, PROCESSES, BREW_METHODS } from '@/lib/coffee-data'
 import {
   extractJson,
@@ -14,8 +15,8 @@ import {
   type VoiceExtractedData,
 } from '@/lib/coffee-extract'
 
-// Voice logging is admin-only while it's being tested. Every entry point
-// re-checks on the server; hiding the button in the UI is not the gate.
+// Voice logging is a beta feature (Beta Tester tier and admins). Every entry
+// point re-checks on the server; hiding the button in the UI is not the gate.
 async function getVoiceUser() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -23,12 +24,12 @@ async function getVoiceUser() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('approved, is_admin')
+    .select('approved, is_admin, access_tier')
     .eq('id', user.id)
     .single()
 
   if (!profile?.approved) return { supabase, user: null, error: 'Account pending approval.' }
-  if (profile.is_admin !== true) return { supabase, user: null, error: 'Voice logging is not available yet.' }
+  if (!canUse(profile, 'voiceLogging')) return { supabase, user: null, error: 'Voice logging is not available yet.' }
   return { supabase, user, error: null }
 }
 

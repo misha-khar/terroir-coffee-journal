@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { canUse } from '@/lib/access'
 import { redirect } from 'next/navigation'
 
 export interface TrainSideData {
@@ -54,12 +55,12 @@ export async function getTrainHistory(): Promise<TrainHistoryData> {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('is_tester, approved')
+    .select('access_tier, is_admin, approved')
     .eq('id', user.id)
     .single()
 
   if (profile?.approved !== true) redirect('/pending')
-  if (profile?.is_tester !== true) redirect('/dashboard?error=Access+Restricted')
+  if (!canUse(profile, 'train')) redirect('/dashboard?error=Access+Restricted')
 
   // Every query below is explicitly scoped to this user's own id — not just
   // relying on RLS — matching the defense-in-depth convention used across the
