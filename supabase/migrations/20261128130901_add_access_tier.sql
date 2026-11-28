@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Access tiers: replace the is_tester flag with an ordered access level.
--- Status: PENDING.
+-- Status: APPLIED to production 2026-11-28 (version 20261128130901).
 --
 --   0 = Standard              basic logging, past entries, stats, settings
 --   1 = AI & Advanced Logging + AI insights & recs, Train
