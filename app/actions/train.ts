@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { canUse } from '@/lib/access'
 import { redirect } from 'next/navigation'
 
 const SCORE_ATTRS = ['aroma', 'flavor', 'aftertaste', 'acidity', 'body', 'balance', 'sweetness', 'mouthfeel', 'overall'] as const
@@ -63,14 +64,14 @@ export async function saveTrainSession(formData: FormData) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('is_tester, approved')
+    .select('access_tier, is_admin, approved')
     .eq('id', user.id)
     .single()
 
   if (profile?.approved !== true) {
     redirect('/pending')
   }
-  if (profile?.is_tester !== true) {
+  if (!canUse(profile, 'train')) {
     redirect('/dashboard?error=Access+Restricted')
   }
 

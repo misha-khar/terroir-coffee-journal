@@ -76,7 +76,7 @@ select pg_temp.try('A(admin)', 'aaaaaaaa-0000-0000-0000-000000000001', 'delete r
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'rpc delete_user_account', $$select public.delete_user_account()$$);
 select pg_temp.try('anon', null, 'rpc delete_user_account', $$select public.delete_user_account()$$);
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'rpc check_is_admin', $$select public.check_is_admin()$$);
-select pg_temp.try('A(admin)', 'aaaaaaaa-0000-0000-0000-000000000001', 'admin user stats (profiles + entry counts)', $$select p.id, p.email, p.is_tester, p.approved, p.waitlist_ignored, (select count(*) from public.coffee_entries ce where ce.user_id = p.id) from public.profiles p$$);
+select pg_temp.try('A(admin)', 'aaaaaaaa-0000-0000-0000-000000000001', 'admin user stats (profiles + entry counts)', $$select p.id, p.email, p.approved, p.waitlist_ignored, (select count(*) from public.coffee_entries ce where ce.user_id = p.id) from public.profiles p$$);
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'non-admin user stats (profiles + entry counts)', $$select p.id, (select count(*) from public.coffee_entries ce where ce.user_id = p.id) from public.profiles p$$);
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'settings page select(*) own profile', $$select * from public.profiles where id = 'bbbbbbbb-0000-0000-0000-000000000002'$$);
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'update settings + read back (returning)', $$update public.profiles set theme='vault' where id='bbbbbbbb-0000-0000-0000-000000000002' returning *$$);
@@ -104,6 +104,7 @@ select pg_temp.try('C', 'cccccccc-0000-0000-0000-000000000003', 'SEC read anothe
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SEC self-grant is_admin', $$update public.profiles set is_admin=true where id='bbbbbbbb-0000-0000-0000-000000000002'$$);
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SEC self-grant approved', $$update public.profiles set approved=true where id='bbbbbbbb-0000-0000-0000-000000000002'$$);
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SEC self-grant is_tester', $$update public.profiles set is_tester=true where id='bbbbbbbb-0000-0000-0000-000000000002'$$);
+select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SEC self-grant access_tier', $$update public.profiles set access_tier=2 where id='bbbbbbbb-0000-0000-0000-000000000002'$$);
 select pg_temp.try('anon', null, 'SEC rpc get_global_suggestions(notes)', $$select * from public.get_global_suggestions('', 'notes')$$);
 select pg_temp.try('anon', null, 'SEC rpc search_global_roasters', $$select * from public.search_global_roasters('')$$);
 select pg_temp.try('anon', null, 'SEC rpc handle_user_sync', $$select public.handle_user_sync()$$);

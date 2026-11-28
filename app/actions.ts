@@ -11,6 +11,7 @@ import { google } from "@ai-sdk/google";
 import { generateText, tool } from "ai";
 import { User } from '@supabase/supabase-js';
 import { generateCleanCode } from '@/lib/utils';
+import { canUse, parseAccessTier, toAccessTier } from '@/lib/access';
 import { waitUntil } from '@vercel/functions';
 import { ghostClerkNormalize } from './actions/normalization';
 
@@ -512,15 +513,15 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
     // SECURE CHECK: Fetch cohort status and level from profiles table
     const { data: profile } = await supabase
       .from('profiles')
-      .select('is_tester, experience_level, approved')
+      .select('access_tier, is_admin, experience_level, approved')
       .eq('id', user.id)
       .single();
 
     if (profile?.approved !== true) {
       return { error: "Access Restricted: Account pending approval." };
     }
-    if (profile?.is_tester !== true) {
-      return { error: "Access Restricted: You are not currently in the testing cohort." };
+    if (!canUse(profile, 'aiInsights')) {
+      return { error: "Access Restricted: AI insights aren't enabled for your account." };
     }
 
     const experienceLevel = profile?.experience_level || 'Beginner';
@@ -773,13 +774,13 @@ export async function getAdminUserStats() {
   type Row = Record<string, unknown>
   const primary = await supabase
     .from('profiles')
-    .select(`id, email, screen_name, is_tester, approved, waitlist_ignored, coffee_entries:coffee_entries(count)`)
+    .select(`id, email, screen_name, access_tier, is_admin, approved, waitlist_ignored, coffee_entries:coffee_entries(count)`)
     .order('created_at', { ascending: false })
 
   const fallback = primary.error
     ? await supabase
         .from('profiles')
-        .select(`id, email, screen_name, is_tester, approved, coffee_entries:coffee_entries(count)`)
+        .select(`id, email, screen_name, access_tier, is_admin, approved, coffee_entries:coffee_entries(count)`)
         .order('created_at', { ascending: false })
     : null
 
@@ -790,7 +791,8 @@ export async function getAdminUserStats() {
     id: p.id as string,
     email: p.email as string,
     name: (p.screen_name as string | null) || 'Anonymous Explorer',
-    isTester: p.is_tester as boolean ?? false,
+    accessTier: toAccessTier(p.access_tier),
+    isAdmin: p.is_admin === true,
     approved: p.approved as boolean ?? false,
     waitlistIgnored: p.waitlist_ignored as boolean ?? false,
     entryCount: ((p.coffee_entries as { count: number }[] | null)?.[0]?.count) ?? 0,
@@ -845,7 +847,7 @@ export async function dismissWaitlistUser(formData: FormData): Promise<void> {
   revalidatePath('/admin');
 }
 
-export async function setUserTesterFlag(formData: FormData): Promise<{ error?: string }> {
+export async function setUserAccessTier(formData: FormData): Promise<{ error?: string }> {
   const supabase = await createClient();
   const user = await getAuthUser();
   await ensureAdmin(user);
@@ -855,9 +857,11 @@ export async function setUserTesterFlag(formData: FormData): Promise<{ error?: s
     return { error: 'Invalid user ID.' };
   }
 
-  const isTester = formData.get('is_tester') === 'true';
+  const tier = parseAccessTier(formData.get('access_tier'));
+  if (tier === null) return { error: 'Invalid access level.' };
+
   const adminClient = createAdminClient();
-  const { error } = await adminClient.from('profiles').update({ is_tester: isTester }).eq('id', targetId);
+  const { error } = await adminClient.from('profiles').update({ access_tier: tier }).eq('id', targetId);
   if (error) return { error: error.message };
 
   revalidatePath('/admin');

@@ -13,10 +13,10 @@ interface DashboardHubProps {
   user: User | null
   experienceLevel: string
   isAdmin: boolean // Verified admin status passed from server
-  isTester: boolean // Verified tester status passed from server
+  canTrain: boolean // Verified on the server: AI & Advanced Logging or above
 }
 
-export default function DashboardHub({ user, experienceLevel, isAdmin, isTester }: DashboardHubProps) {
+export default function DashboardHub({ user, experienceLevel, isAdmin, canTrain }: DashboardHubProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [isLogging, setIsLogging] = useState(false)
@@ -52,8 +52,8 @@ export default function DashboardHub({ user, experienceLevel, isAdmin, isTester 
         </div>
       </button>
 
-      {/* Action: Train (Verified Tester Only) */}
-      {isTester && (
+      {/* Action: Train (AI & Advanced Logging and above) */}
+      {canTrain && (
         <Link
           href="/train"
           className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-primary p-8 text-primary-foreground shadow-2xl transition-all hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"

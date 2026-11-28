@@ -2,14 +2,22 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { X, Zap } from 'lucide-react'
-import { setUserTesterFlag } from '@/app/actions'
+import { X, Zap, FlaskConical, ShieldCheck, Check } from 'lucide-react'
+import { setUserAccessTier } from '@/app/actions'
+import { ACCESS_TIER, ACCESS_TIERS, ACCESS_TIER_LABEL, type AccessTier } from '@/lib/access'
+
+const TIER_DESCRIPTION: Record<AccessTier, string> = {
+  0: 'Logging, photo scan, share codes, past entries, stats',
+  1: 'Adds AI insights & recs and the Train section',
+  2: 'Adds features in testing, like voice logging',
+}
 
 interface UserStat {
   id: string
   email: string
   name: string
-  isTester: boolean
+  accessTier: AccessTier
+  isAdmin: boolean
   entryCount: number
 }
 
@@ -20,13 +28,13 @@ interface Props {
 export default function AdminUsersPanel({ users }: Props) {
   const router = useRouter()
   const [selected, setSelected] = useState<UserStat | null>(null)
-  const [localTester, setLocalTester] = useState(false)
+  const [localTier, setLocalTier] = useState<AccessTier>(ACCESS_TIER.GLOBAL)
   const [isPending, setIsPending] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
   function openModal(u: UserStat) {
     setSelected(u)
-    setLocalTester(u.isTester)
+    setLocalTier(u.accessTier)
     setSaveError(null)
   }
 
@@ -43,9 +51,9 @@ export default function AdminUsersPanel({ users }: Props) {
 
     const fd = new FormData()
     fd.append('user_id', selected.id)
-    fd.append('is_tester', String(localTester))
+    fd.append('access_tier', String(localTier))
 
-    const result = await setUserTesterFlag(fd)
+    const result = await setUserAccessTier(fd)
 
     if (result?.error) {
       setSaveError('Failed to save. Please try again.')
@@ -58,7 +66,7 @@ export default function AdminUsersPanel({ users }: Props) {
     setIsPending(false)
   }
 
-  const isDirty = selected !== null && localTester !== selected.isTester
+  const isDirty = selected !== null && localTier !== selected.accessTier
 
   return (
     <>
@@ -73,9 +81,19 @@ export default function AdminUsersPanel({ users }: Props) {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-black uppercase italic tracking-tight text-zinc-900">{u.name}</span>
-                  {u.isTester && (
+                  {u.isAdmin && (
+                    <span className="bg-zinc-900 text-white text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
+                      <ShieldCheck size={8} /> Admin
+                    </span>
+                  )}
+                  {u.accessTier === ACCESS_TIER.ADVANCED && (
                     <span className="bg-zinc-900 text-white text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
                       <Zap size={8} className="fill-white" /> AI
+                    </span>
+                  )}
+                  {u.accessTier === ACCESS_TIER.BETA && (
+                    <span className="bg-zinc-900 text-white text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
+                      <FlaskConical size={8} /> Beta
                     </span>
                   )}
                 </div>
@@ -122,30 +140,36 @@ export default function AdminUsersPanel({ users }: Props) {
                 <p className="text-[9px] font-bold text-zinc-300 uppercase tracking-widest">{selected.entryCount} entries</p>
               </div>
 
-              {/* AI access toggle */}
-              <div className="p-6 rounded-[1.5rem] border border-zinc-100 bg-zinc-50 flex items-center justify-between gap-4">
-                <div className="space-y-0.5">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-zinc-900 flex items-center gap-1.5">
-                    <Zap size={11} /> AI Access
+              {/* Access level */}
+              <div className="space-y-2" role="radiogroup" aria-label="Access level">
+                <p className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400 italic">Access level</p>
+                {ACCESS_TIERS.map((tier) => {
+                  const active = localTier === tier
+                  return (
+                    <button
+                      key={tier}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      disabled={isPending}
+                      onClick={() => setLocalTier(tier)}
+                      className={`w-full p-4 rounded-[1.25rem] border text-left flex items-start justify-between gap-3 transition-colors disabled:opacity-50 ${
+                        active ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-100 bg-zinc-50 text-zinc-900 hover:border-zinc-300'
+                      }`}
+                    >
+                      <span className="space-y-0.5">
+                        <span className="block text-[10px] font-black uppercase tracking-widest">{ACCESS_TIER_LABEL[tier]}</span>
+                        <span className={`block text-[9px] font-bold ${active ? 'text-white/60' : 'text-zinc-400'}`}>{TIER_DESCRIPTION[tier]}</span>
+                      </span>
+                      {active && <Check size={14} className="shrink-0 mt-0.5" />}
+                    </button>
+                  )
+                })}
+                {selected.isAdmin && (
+                  <p className="text-[9px] font-bold text-zinc-400 flex items-center gap-1.5 pt-1">
+                    <ShieldCheck size={11} /> Admins have every feature, whatever their level.
                   </p>
-                  <p className="text-[9px] text-zinc-400 font-bold">
-                    {localTester ? 'Access granted' : 'No access'}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setLocalTester(v => !v)}
-                  disabled={isPending}
-                  aria-label={localTester ? 'Revoke AI access' : 'Grant AI access'}
-                  className={`relative h-7 w-12 rounded-full transition-colors duration-200 focus:outline-none disabled:opacity-50 ${
-                    localTester ? 'bg-zinc-900' : 'bg-zinc-200'
-                  }`}
-                >
-                  <span
-                    className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                      localTester ? 'translate-x-5' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
+                )}
               </div>
 
               {/* Error */}

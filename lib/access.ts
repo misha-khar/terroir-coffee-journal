@@ -1,0 +1,60 @@
+// Access levels. Stored as profiles.access_tier (0–2); admins (profiles.is_admin)
+// get every feature regardless of tier.
+//
+// Tier numbers are internal. Users only ever see the labels below.
+
+export const ACCESS_TIER = {
+  GLOBAL: 0,     // basic logging, past entries, stats, settings
+  ADVANCED: 1,   // + AI insights & recs, the Train section
+  BETA: 2,       // + features being tested first (e.g. voice logging)
+} as const
+
+export type AccessTier = (typeof ACCESS_TIER)[keyof typeof ACCESS_TIER]
+
+export const ACCESS_TIERS: readonly AccessTier[] = [ACCESS_TIER.GLOBAL, ACCESS_TIER.ADVANCED, ACCESS_TIER.BETA]
+
+export const ACCESS_TIER_LABEL: Record<AccessTier, string> = {
+  0: 'Standard',
+  1: 'AI & Advanced Logging',
+  2: 'Beta Tester',
+}
+
+/**
+ * Minimum tier per gated feature. To put a new feature in beta, add it here
+ * with ACCESS_TIER.BETA and check canUse(profile, 'thatFeature') on the server.
+ */
+export const FEATURE_TIER = {
+  aiInsights: ACCESS_TIER.ADVANCED,
+  train: ACCESS_TIER.ADVANCED,
+  voiceLogging: ACCESS_TIER.BETA,
+} as const satisfies Record<string, AccessTier>
+
+export type Feature = keyof typeof FEATURE_TIER
+
+export interface AccessProfile {
+  access_tier?: unknown
+  is_admin?: unknown
+}
+
+/** Coerce a stored or submitted value to a valid tier; anything else is Standard. */
+export function toAccessTier(value: unknown): AccessTier {
+  const n = typeof value === 'number' ? value : typeof value === 'string' && /^\d$/.test(value) ? Number(value) : NaN
+  return (ACCESS_TIERS as readonly number[]).includes(n) ? (n as AccessTier) : ACCESS_TIER.GLOBAL
+}
+
+/** Strict parse for admin input: returns null for anything that isn't exactly a tier. */
+export function parseAccessTier(value: unknown): AccessTier | null {
+  if (typeof value !== 'string' || !/^\d$/.test(value)) return null
+  const n = Number(value)
+  return (ACCESS_TIERS as readonly number[]).includes(n) ? (n as AccessTier) : null
+}
+
+export function isAdmin(profile: AccessProfile | null | undefined): boolean {
+  return profile?.is_admin === true
+}
+
+export function canUse(profile: AccessProfile | null | undefined, feature: Feature): boolean {
+  if (!profile) return false
+  if (isAdmin(profile)) return true
+  return toAccessTier(profile.access_tier) >= FEATURE_TIER[feature]
+}

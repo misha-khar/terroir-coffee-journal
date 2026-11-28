@@ -31,11 +31,11 @@ type InsightEntry = { content: string; generated_at: string }
 type InsightMap = Record<string, InsightEntry>
 
 interface RecommendationEngineProps {
-  isTester: boolean
+  canUseAI: boolean
   initialInsights: InsightMap
 }
 
-export default function RecommendationEngine({ isTester, initialInsights }: RecommendationEngineProps) {
+export default function RecommendationEngine({ canUseAI, initialInsights }: RecommendationEngineProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [requestSent, setRequestSent] = useState(false)
@@ -60,7 +60,7 @@ export default function RecommendationEngine({ isTester, initialInsights }: Reco
     setLoading(false)
   }
 
-  if (!isTester) {
+  if (!canUseAI) {
     return (
       <div className="p-12 bg-muted border border-border border-dashed rounded-[3rem] text-center space-y-6">
         <Lock className="mx-auto text-muted-foreground/20" size={48} />

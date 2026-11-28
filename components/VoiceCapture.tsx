@@ -103,7 +103,7 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
   // a server reply) cleans up after itself and changes nothing else.
   const sessionRef = useRef(0)
 
-  // Admin-only while testing. The server re-checks on every extraction.
+  // Beta feature. The server re-checks access on every extraction.
   useEffect(() => {
     let cancelled = false
     getVoiceLogAccess().then(ok => { if (!cancelled) setAllowed(ok) }).catch(() => {})
@@ -348,7 +348,7 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
       <button
         type="button"
         onClick={() => { setOpen(true); setError(null) }}
-        title="Describe the coffee by voice (admin test)"
+        title="Describe the coffee by voice (beta)"
         className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 hover:text-foreground active:scale-95 transition-all"
       >
         <Mic size={20} />
@@ -359,7 +359,7 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
           <div className="w-full max-w-xl rounded-t-[2rem] md:rounded-[2rem] bg-card border border-border p-6 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between">
               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic flex items-center gap-2">
-                <Mic size={14} /> Voice log <span className="text-primary/70">· admin test</span>
+                <Mic size={14} /> Voice log <span className="text-primary/70">· beta</span>
               </p>
               <button type="button" onClick={close} aria-label="Close voice log" className="h-10 w-10 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 hover:text-foreground"><X size={18} /></button>
             </div>

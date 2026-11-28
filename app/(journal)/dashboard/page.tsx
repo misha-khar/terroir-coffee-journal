@@ -1,5 +1,6 @@
 // app/(journal)/dashboard/page.tsx
 import { createClient } from '@/lib/supabase/server'
+import { canUse } from '@/lib/access'
 import { signOut } from '@/app/actions'
 import DashboardHub from '@/components/DashboardHub'
 import { Settings, LogOut } from 'lucide-react'
@@ -18,7 +19,7 @@ export default async function DashboardPage() {
   // This resolves the Supabase warning by avoiding client-editable user_metadata
   const { data: profile } = await supabase
     .from('profiles')
-    .select('screen_name, experience_level, is_admin, is_tester')
+    .select('screen_name, experience_level, is_admin, access_tier')
     .eq('id', user.id)
     .single()
 
@@ -26,7 +27,7 @@ export default async function DashboardPage() {
   const displayName = profile?.screen_name || 'Taster'
   const experienceLevel = profile?.experience_level || 'Casual'
   const isAdmin = profile?.is_admin === true
-  const isTester = profile?.is_tester === true
+  const canTrain = canUse(profile, 'train')
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans selection:bg-zinc-900 selection:text-white flex flex-col">
@@ -66,7 +67,7 @@ export default async function DashboardPage() {
           user={user}
           experienceLevel={experienceLevel}
           isAdmin={isAdmin}
-          isTester={isTester}
+          canTrain={canTrain}
         />
       </main>
     </div>
