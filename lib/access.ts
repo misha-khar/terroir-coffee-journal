@@ -26,8 +26,12 @@ export const ACCESS_TIER_LABEL: Record<AccessTier, string> = {
 export const FEATURE_TIER = {
   aiInsights: ACCESS_TIER.ADVANCED,
   train: ACCESS_TIER.ADVANCED,
+  comparison: ACCESS_TIER.ADVANCED,
   voiceLogging: ACCESS_TIER.BETA,
 } as const satisfies Record<string, AccessTier>
+
+/** Coffees a Standard user must log before they can request AI access. */
+export const AI_ACCESS_MIN_ENTRIES = 5
 
 export type Feature = keyof typeof FEATURE_TIER
 

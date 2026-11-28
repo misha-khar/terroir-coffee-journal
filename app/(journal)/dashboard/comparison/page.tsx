@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { canUse } from '@/lib/access'
 import { redirect } from 'next/navigation'
 import ComparisonForm from '@/components/ComparisonForm'
 
@@ -8,16 +9,19 @@ export default async function ComparisonPage() {
 
   if (!user) redirect('/')
 
-  // This is a per-user tool (compares the caller's own coffees, enforced by
-  // ownership checks in saveComparisonAction) — gate on approval, not admin status.
+  // Compares the caller's own coffees (ownership enforced in saveComparisonAction).
+  // Available from AI & Advanced Logging up.
   const { data: profile } = await supabase
     .from('profiles')
-    .select('approved')
+    .select('approved, access_tier, is_admin')
     .eq('id', user.id)
     .single()
 
   if (profile?.approved !== true) {
     redirect('/pending')
+  }
+  if (!canUse(profile, 'comparison')) {
+    redirect('/dashboard?error=Access+Restricted')
   }
 
   return (

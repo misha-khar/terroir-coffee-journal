@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { formatDistanceToNow } from 'date-fns'
-import { executeAIRequest, submitSupportRequest } from '@/app/actions'
-import { Sparkles, Loader2, Wand2, Lock, Clock, ChevronDown, Coffee, Beaker, BarChart } from 'lucide-react'
+import Link from 'next/link'
+import { executeAIRequest, requestAIAccess } from '@/app/actions'
+import { AI_ACCESS_MIN_ENTRIES } from '@/lib/access'
+import { Sparkles, Loader2, Wand2, Lock, Clock, ChevronDown, Coffee, Beaker, BarChart, Check, Plus } from 'lucide-react'
 
 const CURATION_MODES = [
   {
@@ -33,12 +35,13 @@ type InsightMap = Record<string, InsightEntry>
 interface RecommendationEngineProps {
   canUseAI: boolean
   initialInsights: InsightMap
+  entryCount: number
+  requestedAt: string | null
 }
 
-export default function RecommendationEngine({ canUseAI, initialInsights }: RecommendationEngineProps) {
+export default function RecommendationEngine({ canUseAI, initialInsights, entryCount, requestedAt }: RecommendationEngineProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [requestSent, setRequestSent] = useState(false)
   const [selectedMode, setSelectedMode] = useState(CURATION_MODES[0].id)
   // Per-mode insight map — pre-seeded from server fetch
   const [insights, setInsights] = useState<InsightMap>(initialInsights)
@@ -61,30 +64,7 @@ export default function RecommendationEngine({ canUseAI, initialInsights }: Reco
   }
 
   if (!canUseAI) {
-    return (
-      <div className="p-12 bg-muted border border-border border-dashed rounded-[3rem] text-center space-y-6">
-        <Lock className="mx-auto text-muted-foreground/20" size={48} />
-        <div className="space-y-1">
-          <h3 className="text-2xl font-black italic uppercase tracking-tighter text-muted-foreground/60">Restricted Access</h3>
-          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40 max-w-xs mx-auto">AI Curation is currently in private beta.</p>
-        </div>
-        <button
-          onClick={async () => {
-            setLoading(true)
-            const fd = new FormData()
-            fd.append('type', 'Access Request: My Recs')
-            fd.append('description', 'User is requesting AI access.')
-            await submitSupportRequest(fd)
-            setRequestSent(true)
-            setLoading(false)
-          }}
-          disabled={loading || requestSent}
-          className="flex items-center gap-3 mx-auto px-10 py-4 bg-card border border-border rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all disabled:opacity-50"
-        >
-          {loading ? 'Transmitting...' : requestSent ? 'Request Logged' : 'Request Access'}
-        </button>
-      </div>
-    )
+    return <LockedAIAccess entryCount={entryCount} requestedAt={requestedAt} />
   }
 
   return (
@@ -164,6 +144,103 @@ export default function RecommendationEngine({ canUseAI, initialInsights }: Reco
 
       {error && (
         <p className="text-center text-[10px] font-black uppercase text-red-400 animate-pulse">{error}</p>
+      )}
+    </div>
+  )
+}
+
+// ── Locked view: log 5+ coffees, then request access (granted by hand) ──────
+
+function LockedAIAccess({ entryCount, requestedAt }: { entryCount: number; requestedAt: string | null }) {
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [requested, setRequested] = useState<string | null>(requestedAt)
+  const [count, setCount] = useState(entryCount)
+
+  const logged = Math.min(count, AI_ACCESS_MIN_ENTRIES)
+  const remaining = Math.max(0, AI_ACCESS_MIN_ENTRIES - count)
+  const eligible = remaining === 0
+
+  async function handleRequest() {
+    if (pending || requested || !eligible) return
+    setPending(true)
+    setError(null)
+    try {
+      const res = await requestAIAccess()
+      if ('error' in res) {
+        setError(res.error)
+        if (typeof res.entryCount === 'number') setCount(res.entryCount)
+      } else if (res.status === 'has_access') {
+        window.location.reload()
+      } else {
+        setRequested(res.requestedAt)
+      }
+    } catch {
+      setError('Something went wrong — try again.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="p-10 md:p-12 bg-muted border border-border border-dashed rounded-[3rem] text-center space-y-8">
+      <Lock className="mx-auto text-muted-foreground/20" size={48} />
+      <div className="space-y-2">
+        <h3 className="text-2xl font-black italic uppercase tracking-tighter text-muted-foreground/60">AI Insights are locked</h3>
+        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40 max-w-sm mx-auto leading-relaxed">
+          Log {AI_ACCESS_MIN_ENTRIES} or more coffees, then request access. Requests are reviewed by hand.
+        </p>
+      </div>
+
+      {/* Progress toward the minimum */}
+      <div className="max-w-xs mx-auto space-y-3" aria-label="Coffees logged">
+        <div className="flex justify-center gap-2" aria-hidden>
+          {Array.from({ length: AI_ACCESS_MIN_ENTRIES }, (_, i) => (
+            <span
+              key={i}
+              className={`h-3 w-3 rounded-full ${i < logged ? 'bg-primary' : 'bg-border'}`}
+            />
+          ))}
+        </div>
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+          {logged} of {AI_ACCESS_MIN_ENTRIES} coffees logged
+        </p>
+      </div>
+
+      {requested ? (
+        <div className="space-y-2" role="status">
+          <p className="flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-foreground">
+            <Check size={14} /> Request received
+          </p>
+          <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/50">
+            Requested {formatDistanceToNow(new Date(requested))} ago · you&apos;ll get access once it&apos;s approved
+          </p>
+        </div>
+      ) : eligible ? (
+        <button
+          type="button"
+          onClick={handleRequest}
+          disabled={pending}
+          className="flex items-center gap-3 mx-auto px-10 py-4 bg-card border border-border rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all disabled:opacity-50"
+        >
+          {pending ? <><Loader2 size={14} className="animate-spin" /> Sending…</> : 'Request Access'}
+        </button>
+      ) : (
+        <div className="space-y-4">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">
+            Log {remaining} more {remaining === 1 ? 'coffee' : 'coffees'} to request access
+          </p>
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-2 px-8 py-4 bg-card border border-border rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all"
+          >
+            <Plus size={14} /> Log a coffee
+          </Link>
+        </div>
+      )}
+
+      {error && (
+        <p className="text-[10px] font-black uppercase tracking-wider text-red-400" role="alert">{error}</p>
       )}
     </div>
   )
