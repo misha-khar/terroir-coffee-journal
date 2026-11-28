@@ -1,7 +1,8 @@
 -- =============================================================================
 -- Access tiers, step 2 of 2: drop the old is_tester flag.
--- Status: PENDING. Apply only after the app version that reads access_tier
--- is live in production; older app versions still select is_tester.
+-- Status: APPLIED to production 2026-11-28 (version 20261128131214), after the
+-- access-tier app deploy went live. Originally gated on that deploy, because
+-- older app versions still selected is_tester.
 --
 -- Nothing in the database (policies, functions, views, triggers) references
 -- is_tester. Before dropping, catch anyone whose tester flag was switched on
