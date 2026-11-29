@@ -97,7 +97,9 @@ const SCORING_EXPLAINER = `How to read the numbers:
 - Group "score" is already adjusted for how many coffees it's based on; "n" is how many. Treat groups with n under 3 as hints, not patterns.
 - Where a method is "compared_within_method", relative scores compare against that method only (some people rate espresso or milk drinks differently overall).
 - Home brews with "recipe" set may have been held back by the recipe rather than the coffee; they already count for less. Don't treat them as dislikes of the bean.
-- "same_coffee_different_methods" is direct evidence of a coffee suiting one method more than another; there may be very little of it.`
+- "same_coffee_different_methods" is direct evidence of a coffee suiting one method more than another; there may be very little of it.
+- The relative numbers ("rel", "score", percentiles) are for your reasoning only. NEVER show them to the drinker or mention "rel", "score", "relative score" or percentages of their range. Say it in words ("near the top of your range", "below your usual", "your least favourite") and quote their actual ratings or averages instead ("you rated it 6", "your Kenyans average 8.1").
+- Only state what the data shows. Don't add general coffee knowledge, explanations of why something tastes the way it does, or details that aren't in the data (such as altitude, unless it's in their notes).`
 
 export function buildProfilePrompt(opts: {
   general: string
@@ -118,7 +120,8 @@ ${SCORING_EXPLAINER}
 
 Write "summary_markdown" for the drinker (speak to them as "you"):
 - Open with one line that sums up their palate. No greeting or preamble.
-- Then short sections with bullet points: what they consistently rate highly (origins, processes, varieties, roasters, flavour families), what they rate lower, and how brew method changes things if the data shows it.
+- Then short sections with bullet points: what they consistently rate highly (origins, processes, varieties, roasters, flavour families) and what they rate lower.
+- Only include a brew method section if by_method or same_coffee_different_methods shows a real difference, and cite the ratings that show it (e.g. "you rated Bleeding Hearts 7 as a milk drink but 5.5 as filter"). Otherwise leave it out and return "methods": [].
 - If there are home brews that look held back by the recipe, add a short "Worth another try" list with the coffee name and what to change.
 - Cite specifics from the data ("your Ethiopian naturals average 8.1"). Keep it under about 250 words.
 - If low_data is true, say plainly that it's an early read.
@@ -129,7 +132,7 @@ Return ONLY valid JSON, no markdown fences:
   "headline": string,                         // the one-line sum-up
   "loves": string[],                          // up to 5 short, specific points
   "less_keen": string[],                      // up to 4
-  "methods": string[],                        // up to 3 method-specific points; [] if the data doesn't show any
+  "methods": string[],                        // up to 3 method points, each citing the ratings that show it; [] if the data doesn't show any
   "worth_revisiting": [{"id": number, "why": string}],  // up to 4 coffee ids from COFFEES with a recipe flag
   "confidence": "low" | "medium" | "high"
 }
