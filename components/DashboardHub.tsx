@@ -14,7 +14,7 @@ interface DashboardHubProps {
   experienceLevel: string
   isAdmin: boolean // Verified admin status passed from server
   canTrain: boolean // Verified on the server: AI & Advanced Logging or above
-  canCompare: boolean // Verified on the server: AI & Advanced Logging or above
+  canCompare: boolean // Verified on the server: Beta Tester or above
 }
 
 export default function DashboardHub({ user, experienceLevel, isAdmin, canTrain, canCompare }: DashboardHubProps) {
@@ -94,7 +94,7 @@ export default function DashboardHub({ user, experienceLevel, isAdmin, canTrain,
         </div>
       </Link>
 
-      {/* Action: Compare Coffees (AI & Advanced Logging and above) */}
+      {/* Action: Compare Coffees (Beta Tester and above) */}
       {canCompare && (
         <Link
           href="/dashboard/comparison"

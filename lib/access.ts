@@ -6,7 +6,7 @@
 export const ACCESS_TIER = {
   GLOBAL: 0,     // basic logging, past entries, stats, settings
   ADVANCED: 1,   // + AI insights & recs, the Train section
-  BETA: 2,       // + features being tested first (e.g. voice logging)
+  BETA: 2,       // + features being tested first (voice logging, comparisons)
 } as const
 
 export type AccessTier = (typeof ACCESS_TIER)[keyof typeof ACCESS_TIER]
@@ -26,7 +26,7 @@ export const ACCESS_TIER_LABEL: Record<AccessTier, string> = {
 export const FEATURE_TIER = {
   aiInsights: ACCESS_TIER.ADVANCED,
   train: ACCESS_TIER.ADVANCED,
-  comparison: ACCESS_TIER.ADVANCED,
+  comparison: ACCESS_TIER.BETA,
   voiceLogging: ACCESS_TIER.BETA,
 } as const satisfies Record<string, AccessTier>
 

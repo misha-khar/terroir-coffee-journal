@@ -1166,7 +1166,7 @@ export async function saveComparisonAction(formData: FormData) {
   if (!user) return redirect('/?error=Unauthorized');
 
   // Compares the caller's own coffees (ownership enforced below).
-  // Available from AI & Advanced Logging up.
+  // Beta Tester and up for now.
   const { data: profile } = await supabase
     .from('profiles')
     .select('approved, access_tier, is_admin')
