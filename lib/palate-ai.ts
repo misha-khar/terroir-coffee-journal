@@ -124,6 +124,9 @@ Write "summary_markdown" for the drinker (speak to them as "you"):
 - Only include a brew method section if by_method or same_coffee_different_methods shows a real difference, and cite the ratings that show it (e.g. "you rated Bleeding Hearts 7 as a milk drink but 5.5 as filter"). Otherwise leave it out and return "methods": [].
 - If there are home brews that look held back by the recipe, add a short "Worth another try" list with the coffee name and what to change.
 - Cite specifics from the data ("your Ethiopian naturals average 8.1"). Keep it under about 250 words.
+- Every number must say exactly what it measures, using that group's own figure from STATS (e.g. "Colombia averages 7.0; your carbonic maceration lots average 7.8"). Never merge different groups into one figure or range, and never attach one group's average to another.
+- Make each point once: no repeated bullets or restated conclusions.
+- Match the vocabulary to the voice level, but technical language may only describe what the data shows. Don't characterise coffees with attributes (altitude, acidity, cleanliness, lot size) or explain causes ("better separation in milk") unless their notes or the data say so.
 - If low_data is true, say plainly that it's an early read.
 
 Return ONLY valid JSON, no markdown fences:
