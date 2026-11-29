@@ -120,15 +120,27 @@ export async function ensurePalateProfile(
       .in('slug', ['general-instructions', LEVEL_SLUG(level)])
     const promptMap = Object.fromEntries((promptRows ?? []).map(p => [p.slug, p.content as string]))
     const highlights = indexEntries(entries, tags, highlightIds(entries, tags)).filter(e => e.flavors !== undefined)
-    const { summary, data } = sanitizeProfile(
-      await ai(buildProfilePrompt({
-        general: promptMap['general-instructions'] ?? '',
-        voice: promptMap[LEVEL_SLUG(level)] ?? '',
-        stats,
-        highlights,
-      })),
+    const profilePrompt = buildProfilePrompt({
+      general: promptMap['general-instructions'] ?? '',
+      voice: promptMap[LEVEL_SLUG(level)] ?? '',
+      stats,
       highlights,
-    )
+    })
+    // One retry if the reply is unusable (bad JSON or a summary with no
+    // sections). If that fails too, the catch below keeps the old profile.
+    let built: ReturnType<typeof sanitizeProfile> | null = null
+    let lastErr: unknown = null
+    for (let attempt = 0; attempt < 2 && !built; attempt++) {
+      try {
+        built = sanitizeProfile(await ai(profilePrompt), highlights, { lowData: stats.lowData })
+      } catch (err) {
+        lastErr = err
+        const msg = err instanceof Error ? err.message : String(err)
+        if (msg.includes('429') || /resource.?exhausted|rate.?limit/i.test(msg)) break
+      }
+    }
+    if (!built) throw lastErr ?? new Error('Profile build failed')
+    const { summary, data } = built
 
     const profile: SavedProfile = {
       summary: `${summaryHeader(stats)}\n\n${summary}`,
