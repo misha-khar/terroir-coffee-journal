@@ -77,10 +77,9 @@ export default function CoffeeMatch() {
   const details = c ? [c.origin_country?.join(', '), c.process?.join(', '), c.variety?.join(', ')].filter(Boolean).join(' · ') : ''
 
   return (
-    <section className="p-8 md:p-10 bg-card border border-border rounded-[3rem] shadow-sm space-y-6" aria-labelledby="coffee-match-title">
+    <section className="p-8 md:p-10 bg-card border border-border rounded-[3rem] shadow-sm space-y-6" aria-label="Will I like it?">
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
-          <h3 id="coffee-match-title" className="text-2xl font-black italic uppercase tracking-tighter text-foreground">Will I like it?</h3>
           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50 leading-relaxed">
             Snap or describe a coffee you&apos;re thinking of buying. We&apos;ll check it against your journal.
           </p>

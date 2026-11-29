@@ -28,7 +28,7 @@ export const FEATURE_TIER = {
   train: ACCESS_TIER.ADVANCED,
   comparison: ACCESS_TIER.BETA,
   voiceLogging: ACCESS_TIER.BETA,
-  coffeeMatch: ACCESS_TIER.BETA,   // "Will I like it?" bag photo on AI Insights
+  coffeeMatch: ACCESS_TIER.BETA,   // "Will I like it?" (/match), its own dashboard tile
 } as const satisfies Record<string, AccessTier>
 
 /** Coffees a Standard user must log before they can request AI access. */
