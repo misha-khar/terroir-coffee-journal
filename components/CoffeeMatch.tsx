@@ -1,10 +1,10 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { Camera, Loader2, RotateCcw, ThumbsUp, ThumbsDown, Scale, Star } from 'lucide-react'
-import { predictCoffeeMatch } from '@/app/actions/coffee-match'
+import { Camera, Loader2, RotateCcw, ThumbsUp, ThumbsDown, Scale, Star, ArrowRight } from 'lucide-react'
+import { predictCoffeeMatch, type CoffeeMatchInput } from '@/app/actions/coffee-match'
 import { compressImageFile } from '@/lib/image-compress'
-import { MATCH_MAX_IMAGES, type CoffeeMatchResult, type MatchVerdict } from '@/lib/coffee-match'
+import { MATCH_MAX_IMAGES, MATCH_DESCRIPTION_MIN, MATCH_DESCRIPTION_MAX, type CoffeeMatchResult, type MatchVerdict } from '@/lib/coffee-match'
 
 const VERDICT: Record<MatchVerdict, { label: string; icon: React.ReactNode; tone: string; bar: string }> = {
   likely:   { label: "You'll likely love it",   icon: <ThumbsUp size={16} />,   tone: 'text-emerald-700 bg-emerald-50 border-emerald-200', bar: 'bg-emerald-500' },
@@ -21,10 +21,34 @@ export default function CoffeeMatch() {
   const [previews, setPreviews] = useState<string[]>([])
   const [result, setResult] = useState<CoffeeMatchResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [description, setDescription] = useState('')
+  // The description actually sent, shown above the result.
+  const [asked, setAsked] = useState<string | null>(null)
 
   function reset() {
     attemptRef.current++
-    setPhase('idle'); setPreviews([]); setResult(null); setError(null)
+    setPhase('idle'); setPreviews([]); setResult(null); setError(null); setAsked(null)
+  }
+
+  async function run(input: CoffeeMatchInput, attempt: number) {
+    try {
+      const res = await predictCoffeeMatch(input)
+      if (attempt !== attemptRef.current) return
+      if (res.error !== undefined) { setError(res.error); setPhase('idle'); setPreviews([]); setAsked(null) }
+      else { setResult(res.result); setPhase('done') }
+    } catch {
+      if (attempt !== attemptRef.current) return
+      setError('Something went wrong — try again.'); setPhase('idle'); setPreviews([]); setAsked(null)
+    }
+  }
+
+  function handleDescribe(e: React.FormEvent) {
+    e.preventDefault()
+    const text = description.trim()
+    if (text.length < MATCH_DESCRIPTION_MIN || phase === 'loading') return
+    const attempt = ++attemptRef.current
+    setError(null); setResult(null); setPreviews([]); setAsked(text); setPhase('loading')
+    run({ description: text }, attempt)
   }
 
   async function handleFiles(files: FileList | null) {
@@ -32,7 +56,7 @@ export default function CoffeeMatch() {
     const picked = Array.from(files).slice(0, MATCH_MAX_IMAGES)
     if (inputRef.current) inputRef.current.value = ''
     const attempt = ++attemptRef.current
-    setError(null); setResult(null); setPhase('loading')
+    setError(null); setResult(null); setAsked(null); setPhase('loading')
 
     let images: string[]
     try {
@@ -45,16 +69,7 @@ export default function CoffeeMatch() {
     }
     if (attempt !== attemptRef.current) return
     setPreviews(images.map(b64 => `data:image/jpeg;base64,${b64}`))
-
-    try {
-      const res = await predictCoffeeMatch(images)
-      if (attempt !== attemptRef.current) return
-      if (res.error !== undefined) { setError(res.error); setPhase('idle') }
-      else { setResult(res.result); setPhase('done') }
-    } catch {
-      if (attempt !== attemptRef.current) return
-      setError('Something went wrong — try again.'); setPhase('idle')
-    }
+    await run({ images }, attempt)
   }
 
   const v = result ? VERDICT[result.verdict] : null
@@ -67,7 +82,7 @@ export default function CoffeeMatch() {
         <div className="space-y-1">
           <h3 id="coffee-match-title" className="text-2xl font-black italic uppercase tracking-tighter text-foreground">Will I like it?</h3>
           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50 leading-relaxed">
-            Snap a bag you&apos;re thinking of buying. We&apos;ll check it against your journal.
+            Snap or describe a coffee you&apos;re thinking of buying. We&apos;ll check it against your journal.
           </p>
         </div>
         <span className="shrink-0 bg-muted text-muted-foreground text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border border-border">Beta</span>
@@ -91,6 +106,39 @@ export default function CoffeeMatch() {
         >
           <Camera size={18} /> Photo of the bag
         </button>
+      )}
+
+      {phase === 'idle' && (
+        <form onSubmit={handleDescribe} className="space-y-3" aria-label="Describe a coffee">
+          <div className="flex items-center gap-3" aria-hidden>
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/50 italic">or describe it</span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <textarea
+            value={description}
+            onChange={e => setDescription(e.target.value)}
+            maxLength={MATCH_DESCRIPTION_MAX}
+            rows={3}
+            aria-label="Describe the coffee"
+            placeholder="e.g. Onyx Kayon Mountain, Ethiopia natural — strawberry, jasmine, cacao nib"
+            className="w-full resize-none rounded-[1.5rem] border border-border bg-muted/40 p-4 text-sm font-medium text-foreground placeholder:text-muted-foreground/40 outline-none focus:border-primary transition-colors"
+          />
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/40">{description.length}/{MATCH_DESCRIPTION_MAX}</span>
+            <button
+              type="submit"
+              disabled={description.trim().length < MATCH_DESCRIPTION_MIN}
+              className="flex items-center gap-2 px-6 py-3 bg-card border border-border rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all disabled:opacity-40 disabled:pointer-events-none"
+            >
+              Check it <ArrowRight size={12} />
+            </button>
+          </div>
+        </form>
+      )}
+
+      {asked && phase !== 'idle' && (
+        <p className="text-sm italic text-muted-foreground border-l-2 border-border pl-3 break-words">&ldquo;{asked}&rdquo;</p>
       )}
 
       {previews.length > 0 && phase !== 'idle' && (

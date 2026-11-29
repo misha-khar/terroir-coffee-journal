@@ -8,6 +8,7 @@ import { extractJson, checkExtractionRateLimit } from '@/lib/coffee-extract'
 import {
   buildHistory,
   buildMatchPrompt,
+  cleanDescription,
   countRated,
   sanitizeMatch,
   NotACoffeeError,
@@ -15,6 +16,7 @@ import {
   MATCH_MAX_IMAGES,
   MATCH_MAX_IMAGE_CHARS,
   MATCH_MIN_RATED_ENTRIES,
+  MATCH_DESCRIPTION_MAX,
   type CoffeeMatchResult,
   type JournalRow,
 } from '@/lib/coffee-match'
@@ -25,12 +27,17 @@ export type CoffeeMatchResponse =
 
 const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/
 
+export type CoffeeMatchInput =
+  | { images: string[]; description?: undefined }
+  | { description: string; images?: undefined }
+
 /**
- * "Will I like it?" — read a coffee bag photo and predict, from the caller's
- * own journal, whether they'll enjoy it. Beta feature: re-checked here, the
- * UI hiding it is not the gate. Shares the photo-scan rate limit.
+ * "Will I like it?" — read a coffee bag photo (or a typed description) and
+ * predict, from the caller's own journal, whether they'll enjoy it. Beta
+ * feature: re-checked here, the UI hiding it is not the gate. Shares the
+ * photo-scan rate limit.
  */
-export async function predictCoffeeMatch(images: string[]): Promise<CoffeeMatchResponse> {
+export async function predictCoffeeMatch(input: CoffeeMatchInput): Promise<CoffeeMatchResponse> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated.' }
@@ -43,13 +50,28 @@ export async function predictCoffeeMatch(images: string[]): Promise<CoffeeMatchR
   if (!profile?.approved) return { error: 'Account pending approval.' }
   if (!canUse(profile, 'coffeeMatch')) return { error: "This feature isn't enabled for your account." }
 
-  if (!Array.isArray(images) || images.length === 0 || images.length > MATCH_MAX_IMAGES) {
-    return { error: 'Add one or two photos of the bag.' }
-  }
-  for (const img of images) {
-    if (typeof img !== 'string' || img.length === 0 || img.length > MATCH_MAX_IMAGE_CHARS || !BASE64_RE.test(img)) {
-      return { error: 'That photo is too large or unreadable — try another.' }
+  // Exactly one of: 1–2 photos, or a typed description.
+  const raw = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
+  const hasImages = raw.images !== undefined
+  const hasText = raw.description !== undefined
+  if (hasImages === hasText) return { error: 'Add a photo of the bag or describe the coffee.' }
+
+  let images: string[] = []
+  let description: string | undefined
+  if (hasImages) {
+    if (!Array.isArray(raw.images) || raw.images.length === 0 || raw.images.length > MATCH_MAX_IMAGES) {
+      return { error: 'Add one or two photos of the bag.' }
     }
+    for (const img of raw.images) {
+      if (typeof img !== 'string' || img.length === 0 || img.length > MATCH_MAX_IMAGE_CHARS || !BASE64_RE.test(img)) {
+        return { error: 'That photo is too large or unreadable — try another.' }
+      }
+    }
+    images = raw.images as string[]
+  } else {
+    const cleaned = cleanDescription(raw.description)
+    if (!cleaned) return { error: `Describe the coffee in a few words (up to ${MATCH_DESCRIPTION_MAX} characters).` }
+    description = cleaned
   }
 
   const limited = await checkExtractionRateLimit(supabase, user.id)
@@ -79,7 +101,7 @@ export async function predictCoffeeMatch(images: string[]): Promise<CoffeeMatchR
         role: 'user',
         content: [
           ...images.map(b64 => ({ type: 'image' as const, image: b64, mimeType: 'image/jpeg' as const })),
-          { type: 'text' as const, text: buildMatchPrompt(history) },
+          { type: 'text' as const, text: buildMatchPrompt(history, description) },
         ],
       }],
     }))
@@ -99,8 +121,12 @@ export async function predictCoffeeMatch(images: string[]): Promise<CoffeeMatchR
     return { result: sanitizeMatch(JSON.parse(extractJson(text)), history) }
   } catch (err) {
     if (err instanceof NotACoffeeError) {
-      return { error: "Couldn't find a coffee bag in that photo — try a clear shot of the label." }
+      return { error: description
+        ? "Couldn't tell which coffee that is — add the roaster, origin or tasting notes."
+        : "Couldn't find a coffee bag in that photo — try a clear shot of the label." }
     }
-    return { error: 'Could not read the bag — try a clearer, well-lit photo.' }
+    return { error: description
+      ? 'Something went wrong reading that — try rewording it.'
+      : 'Could not read the bag — try a clearer, well-lit photo.' }
   }
 }
