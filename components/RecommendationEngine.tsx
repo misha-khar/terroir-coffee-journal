@@ -6,6 +6,7 @@ import { formatDistanceToNow } from 'date-fns'
 import Link from 'next/link'
 import { executeAIRequest, requestAIAccess } from '@/app/actions'
 import { AI_ACCESS_MIN_ENTRIES } from '@/lib/access'
+import CoffeeMatch from '@/components/CoffeeMatch'
 import { Sparkles, Loader2, Wand2, Lock, Clock, ChevronDown, Coffee, Beaker, BarChart, Check, Plus } from 'lucide-react'
 
 const CURATION_MODES = [
@@ -34,12 +35,13 @@ type InsightMap = Record<string, InsightEntry>
 
 interface RecommendationEngineProps {
   canUseAI: boolean
+  canMatch?: boolean // "Will I like it?" (beta), verified on the server
   initialInsights: InsightMap
   entryCount: number
   requestedAt: string | null
 }
 
-export default function RecommendationEngine({ canUseAI, initialInsights, entryCount, requestedAt }: RecommendationEngineProps) {
+export default function RecommendationEngine({ canUseAI, canMatch = false, initialInsights, entryCount, requestedAt }: RecommendationEngineProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedMode, setSelectedMode] = useState(CURATION_MODES[0].id)
@@ -145,6 +147,8 @@ export default function RecommendationEngine({ canUseAI, initialInsights, entryC
       {error && (
         <p className="text-center text-[10px] font-black uppercase text-red-400 animate-pulse">{error}</p>
       )}
+
+      {canMatch && <CoffeeMatch />}
     </div>
   )
 }

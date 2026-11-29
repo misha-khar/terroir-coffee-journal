@@ -60,6 +60,7 @@ export default async function RecsPage() {
 
         <RecommendationEngine
           canUseAI={canUse(profile, 'aiInsights')}
+          canMatch={canUse(profile, 'aiInsights') && canUse(profile, 'coffeeMatch')}
           entryCount={entryCount ?? 0}
           requestedAt={(profile?.ai_access_requested_at as string | null) ?? null}
           initialInsights={initialInsights}

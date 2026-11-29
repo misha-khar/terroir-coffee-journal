@@ -6,7 +6,7 @@
 export const ACCESS_TIER = {
   GLOBAL: 0,     // basic logging, past entries, stats, settings
   ADVANCED: 1,   // + AI insights & recs, the Train section
-  BETA: 2,       // + features being tested first (voice logging, comparisons)
+  BETA: 2,       // + features being tested first (voice logging, comparisons, bag match)
 } as const
 
 export type AccessTier = (typeof ACCESS_TIER)[keyof typeof ACCESS_TIER]
@@ -28,6 +28,7 @@ export const FEATURE_TIER = {
   train: ACCESS_TIER.ADVANCED,
   comparison: ACCESS_TIER.BETA,
   voiceLogging: ACCESS_TIER.BETA,
+  coffeeMatch: ACCESS_TIER.BETA,   // "Will I like it?" bag photo on AI Insights
 } as const satisfies Record<string, AccessTier>
 
 /** Coffees a Standard user must log before they can request AI access. */
