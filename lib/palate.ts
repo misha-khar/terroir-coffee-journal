@@ -21,6 +21,8 @@ export const METHOD_BASELINE_MIN = 5
 export const SHRINK_K = 3
 /** Weights for home brews whose notes point at a recipe problem. */
 export const RECIPE_WEIGHT = { none: 1, possible: 0.75, clear: 0.5 } as const
+/** Bump when the profile prompt or maths change; every saved profile then rebuilds on next use. */
+export const PROFILE_VERSION = 'v2'
 /** Most entries read for a profile. */
 export const PALATE_MAX_ENTRIES = 500
 
@@ -208,7 +210,8 @@ export function fingerprintSource(rows: PalateRow[], level: string): string {
       meta(r.metadata, 'process') ?? null, meta(r.metadata, 'variety') ?? null,
     ]))
     .sort()
-  return `v1|${level}|${parts.join('\n')}`
+  // Bump the version when the profile prompt changes, so saved profiles rebuild.
+  return `${PROFILE_VERSION}|${level}|${parts.join('\n')}`
 }
 
 // ── Recipe tags (home brews whose notes suggest the recipe wasn't right) ────
