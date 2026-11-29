@@ -1,4 +1,4 @@
--- Status: NOT YET APPLIED. Additive only; safe before the app deploy.
+-- Status: APPLIED to production 2026-11-29 (version 20261129233124). Additive; applied before the app deploy.
 -- One saved palate profile per user. Built on the server from the user's own
 -- journal; users can read their own row, only the service role writes it.
 create table if not exists public.palate_profiles (
