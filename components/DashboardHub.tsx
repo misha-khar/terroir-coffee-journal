@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { User } from '@supabase/supabase-js'
 import LogEntryForm from './LogEntryForm'
 import {
-  BarChart3, ShieldCheck, Plus, ArrowRight, Sparkles, FlaskConical
+  BarChart3, ShieldCheck, Plus, ArrowRight, Sparkles, FlaskConical, Scale
 } from 'lucide-react'
 
 interface DashboardHubProps {
@@ -14,9 +14,10 @@ interface DashboardHubProps {
   experienceLevel: string
   isAdmin: boolean // Verified admin status passed from server
   canTrain: boolean // Verified on the server: AI & Advanced Logging or above
+  canCompare: boolean // Verified on the server: AI & Advanced Logging or above
 }
 
-export default function DashboardHub({ user, experienceLevel, isAdmin, canTrain }: DashboardHubProps) {
+export default function DashboardHub({ user, experienceLevel, isAdmin, canTrain, canCompare }: DashboardHubProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [isLogging, setIsLogging] = useState(false)
@@ -92,6 +93,20 @@ export default function DashboardHub({ user, experienceLevel, isAdmin, canTrain 
           <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">View Past Entries</h2>
         </div>
       </Link>
+
+      {/* Action: Compare Coffees (AI & Advanced Logging and above) */}
+      {canCompare && (
+        <Link
+          href="/dashboard/comparison"
+          className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-card border border-border p-8 text-foreground shadow-sm transition-all hover:shadow-xl hover:border-primary/20 hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
+        >
+          <Scale className="absolute top-1/2 -translate-y-1/2 right-12 text-muted-foreground/20 group-hover:text-foreground transition-colors" size={40} strokeWidth={3} />
+          <div className="space-y-1">
+            <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">Compare Coffees</h2>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/50 italic">Two of your coffees, side by side</p>
+          </div>
+        </Link>
+      )}
 
       {/* Action 03: My Stats */}
       <Link
