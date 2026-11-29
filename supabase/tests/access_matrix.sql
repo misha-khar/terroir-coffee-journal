@@ -105,6 +105,7 @@ select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SEC self-grant 
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SEC self-grant approved', $$update public.profiles set approved=true where id='bbbbbbbb-0000-0000-0000-000000000002'$$);
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SEC self-grant is_tester', $$update public.profiles set is_tester=true where id='bbbbbbbb-0000-0000-0000-000000000002'$$);
 select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SEC self-grant access_tier', $$update public.profiles set access_tier=2 where id='bbbbbbbb-0000-0000-0000-000000000002'$$);
+select pg_temp.try('B', 'bbbbbbbb-0000-0000-0000-000000000002', 'SEC self-set ai_access_requested_at', $$update public.profiles set ai_access_requested_at=now() where id='bbbbbbbb-0000-0000-0000-000000000002'$$);
 select pg_temp.try('anon', null, 'SEC rpc get_global_suggestions(notes)', $$select * from public.get_global_suggestions('', 'notes')$$);
 select pg_temp.try('anon', null, 'SEC rpc search_global_roasters', $$select * from public.search_global_roasters('')$$);
 select pg_temp.try('anon', null, 'SEC rpc handle_user_sync', $$select public.handle_user_sync()$$);

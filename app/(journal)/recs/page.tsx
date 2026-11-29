@@ -10,16 +10,20 @@ export default async function RecsPage() {
 
   if (!user) return null;
 
-  const [{ data: insightRows }, { data: profile }] = await Promise.all([
+  const [{ data: insightRows }, { data: profile }, { count: entryCount }] = await Promise.all([
     supabase
       .from('ai_insights')
       .select('content, generated_at, request_type')
       .eq('user_id', user.id),
     supabase
       .from('profiles')
-      .select('access_tier, is_admin')
+      .select('access_tier, is_admin, ai_access_requested_at')
       .eq('id', user.id)
       .single(),
+    supabase
+      .from('coffee_entries')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id),
   ])
 
   // Build a per-mode map so the component can pre-populate each tab
@@ -56,6 +60,8 @@ export default async function RecsPage() {
 
         <RecommendationEngine
           canUseAI={canUse(profile, 'aiInsights')}
+          entryCount={entryCount ?? 0}
+          requestedAt={(profile?.ai_access_requested_at as string | null) ?? null}
           initialInsights={initialInsights}
         />
       </main>

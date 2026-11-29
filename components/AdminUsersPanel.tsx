@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { X, Zap, FlaskConical, ShieldCheck, Check } from 'lucide-react'
+import { X, Zap, FlaskConical, ShieldCheck, Check, Hand } from 'lucide-react'
 import { setUserAccessTier } from '@/app/actions'
 import { ACCESS_TIER, ACCESS_TIERS, ACCESS_TIER_LABEL, type AccessTier } from '@/lib/access'
 
@@ -18,6 +18,7 @@ interface UserStat {
   name: string
   accessTier: AccessTier
   isAdmin: boolean
+  aiRequestedAt: string | null
   entryCount: number
 }
 
@@ -81,6 +82,11 @@ export default function AdminUsersPanel({ users }: Props) {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-black uppercase italic tracking-tight text-zinc-900">{u.name}</span>
+                  {u.aiRequestedAt && u.accessTier === ACCESS_TIER.GLOBAL && !u.isAdmin && (
+                    <span className="bg-amber-100 text-amber-800 text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
+                      <Hand size={8} /> Requested AI
+                    </span>
+                  )}
                   {u.isAdmin && (
                     <span className="bg-zinc-900 text-white text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
                       <ShieldCheck size={8} /> Admin
@@ -165,6 +171,11 @@ export default function AdminUsersPanel({ users }: Props) {
                     </button>
                   )
                 })}
+                {selected.aiRequestedAt && selected.accessTier === ACCESS_TIER.GLOBAL && !selected.isAdmin && (
+                  <p className="text-[9px] font-bold text-amber-700 flex items-center gap-1.5 pt-1">
+                    <Hand size={11} /> Requested AI access on {new Date(selected.aiRequestedAt).toLocaleDateString()}. Choosing a higher level grants it.
+                  </p>
+                )}
                 {selected.isAdmin && (
                   <p className="text-[9px] font-bold text-zinc-400 flex items-center gap-1.5 pt-1">
                     <ShieldCheck size={11} /> Admins have every feature, whatever their level.

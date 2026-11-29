@@ -11,7 +11,7 @@ import { google } from "@ai-sdk/google";
 import { generateText, tool } from "ai";
 import { User } from '@supabase/supabase-js';
 import { generateCleanCode } from '@/lib/utils';
-import { canUse, parseAccessTier, toAccessTier } from '@/lib/access';
+import { canUse, parseAccessTier, toAccessTier, AI_ACCESS_MIN_ENTRIES } from '@/lib/access';
 import { waitUntil } from '@vercel/functions';
 import { ghostClerkNormalize } from './actions/normalization';
 
@@ -763,6 +763,87 @@ export async function submitSupportRequest(formData: FormData): Promise<ActionRe
   }
 }
 
+export type AIAccessRequestResult =
+  | { status: 'requested' | 'already_requested'; requestedAt: string }
+  | { status: 'has_access' }
+  | { error: string; entryCount?: number };
+
+/**
+ * A Standard user asks for AI & Advanced Logging. Eligible once they've logged
+ * AI_ACCESS_MIN_ENTRIES coffees; the admin grants access by hand on the admin page.
+ * Idempotent: a second request doesn't notify again.
+ */
+export async function requestAIAccess(): Promise<AIAccessRequestResult> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: 'Not signed in.' };
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('approved, access_tier, is_admin, ai_access_requested_at')
+    .eq('id', user.id)
+    .single();
+  if (!profile?.approved) return { error: 'Account pending approval.' };
+  if (canUse(profile, 'aiInsights')) return { status: 'has_access' };
+  if (profile.ai_access_requested_at) {
+    return { status: 'already_requested', requestedAt: profile.ai_access_requested_at as string };
+  }
+
+  // Count on the server; the client's number is only for display.
+  const { count, error: countError } = await supabase
+    .from('coffee_entries')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', user.id);
+  if (countError) return { error: "Couldn't check your logs — try again." };
+  const entryCount = count ?? 0;
+  if (entryCount < AI_ACCESS_MIN_ENTRIES) {
+    return { error: `Log at least ${AI_ACCESS_MIN_ENTRIES} coffees to request access.`, entryCount };
+  }
+
+  // Users can't write this column themselves; record it with the service role.
+  // Only set it if it's still empty, so a double tap can't notify twice.
+  const requestedAt = new Date().toISOString();
+  const adminClient = createAdminClient();
+  const { data: updated, error: updateError } = await adminClient
+    .from('profiles')
+    .update({ ai_access_requested_at: requestedAt })
+    .eq('id', user.id)
+    .is('ai_access_requested_at', null)
+    .select('id');
+  if (updateError) return { error: "Couldn't send your request — try again." };
+  if (!updated?.length) {
+    const { data: again } = await supabase.from('profiles').select('ai_access_requested_at').eq('id', user.id).single();
+    return { status: 'already_requested', requestedAt: (again?.ai_access_requested_at as string) ?? requestedAt };
+  }
+
+  // Best-effort heads-up. The request is already recorded and shows on the admin page.
+  const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
+  if (webhookUrl) {
+    try {
+      await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          embeds: [{
+            title: '🆕 Access Request: AI & Advanced Logging',
+            fields: [
+              { name: 'User', value: user.email ?? 'unknown' },
+              { name: 'Coffees logged', value: String(entryCount) },
+            ],
+            timestamp: requestedAt,
+          }],
+        }),
+      });
+    } catch {
+      // Ignore: the admin page still lists the request.
+    }
+  }
+
+  revalidatePath('/recs');
+  revalidatePath('/admin');
+  return { status: 'requested', requestedAt };
+}
+
 // --- ADMIN OVERSIGHT ACTIONS ---
 
 export async function getAdminUserStats() {
@@ -774,13 +855,13 @@ export async function getAdminUserStats() {
   type Row = Record<string, unknown>
   const primary = await supabase
     .from('profiles')
-    .select(`id, email, screen_name, access_tier, is_admin, approved, waitlist_ignored, coffee_entries:coffee_entries(count)`)
+    .select(`id, email, screen_name, access_tier, is_admin, approved, waitlist_ignored, ai_access_requested_at, coffee_entries:coffee_entries(count)`)
     .order('created_at', { ascending: false })
 
   const fallback = primary.error
     ? await supabase
         .from('profiles')
-        .select(`id, email, screen_name, access_tier, is_admin, approved, coffee_entries:coffee_entries(count)`)
+        .select(`id, email, screen_name, access_tier, is_admin, approved, ai_access_requested_at, coffee_entries:coffee_entries(count)`)
         .order('created_at', { ascending: false })
     : null
 
@@ -793,6 +874,7 @@ export async function getAdminUserStats() {
     name: (p.screen_name as string | null) || 'Anonymous Explorer',
     accessTier: toAccessTier(p.access_tier),
     isAdmin: p.is_admin === true,
+    aiRequestedAt: (p.ai_access_requested_at as string | null) ?? null,
     approved: p.approved as boolean ?? false,
     waitlistIgnored: p.waitlist_ignored as boolean ?? false,
     entryCount: ((p.coffee_entries as { count: number }[] | null)?.[0]?.count) ?? 0,
@@ -861,7 +943,11 @@ export async function setUserAccessTier(formData: FormData): Promise<{ error?: s
   if (tier === null) return { error: 'Invalid access level.' };
 
   const adminClient = createAdminClient();
-  const { error } = await adminClient.from('profiles').update({ access_tier: tier }).eq('id', targetId);
+  // Granting AI access (or more) settles any pending request.
+  const { error } = await adminClient
+    .from('profiles')
+    .update(tier >= 1 ? { access_tier: tier, ai_access_requested_at: null } : { access_tier: tier })
+    .eq('id', targetId);
   if (error) return { error: error.message };
 
   revalidatePath('/admin');
@@ -1079,16 +1165,19 @@ export async function saveComparisonAction(formData: FormData) {
 
   if (!user) return redirect('/?error=Unauthorized');
 
-  // This is a per-user tool (compares the caller's own coffees, enforced below
-  // by ownership checks) — gate on approval, not admin status.
+  // Compares the caller's own coffees (ownership enforced below).
+  // Available from AI & Advanced Logging up.
   const { data: profile } = await supabase
     .from('profiles')
-    .select('approved')
+    .select('approved, access_tier, is_admin')
     .eq('id', user.id)
     .single();
 
   if (profile?.approved !== true) {
     return redirect('/pending');
+  }
+  if (!canUse(profile, 'comparison')) {
+    return redirect('/dashboard?error=Access+Restricted');
   }
 
   const coffee_a_id = formData.get('coffee_a_id');
