@@ -14,6 +14,10 @@ import { generateCleanCode } from '@/lib/utils';
 import { canUse, parseAccessTier, toAccessTier, AI_ACCESS_MIN_ENTRIES } from '@/lib/access';
 import { waitUntil } from '@vercel/functions';
 import { ghostClerkNormalize } from './actions/normalization';
+import { ensurePalateProfile } from '@/lib/palate-server';
+import { indexEntries, highlightIds } from '@/lib/palate';
+import { profileContext } from '@/lib/palate-ai';
+import { BREW_METHODS } from '@/lib/coffee-data';
 
 
 // --- CONFIG & CONSTANTS ---
@@ -66,6 +70,14 @@ async function getAuthUser(): Promise<User> {
 /**
  * SECURE: Ensures the user has admin privileges by checking the database profile.
  */
+/** Trim, cap, and use the standard spelling when it matches a known method. Blank → null. */
+function normalizeBrewMethod(v: FormDataEntryValue | null): string | null {
+  if (typeof v !== 'string') return null
+  const s = v.replace(/\s+/g, ' ').trim().slice(0, 40)
+  if (!s) return null
+  return BREW_METHODS.find(m => m.toLowerCase() === s.toLowerCase()) ?? s
+}
+
 async function ensureAdmin(user: User): Promise<void> {
   const supabase = await createClient();
   const { data: profile } = await supabase
@@ -383,7 +395,7 @@ export async function upsertCoffeeLog(
     origin_country: originString,
     entry_type: formData.get('entry_type'),
     cafe_name: formData.get('cafe_name') || null,
-    brewing_type: formData.get('brewing_type') || null,
+    brewing_type: normalizeBrewMethod(formData.get('brewing_type')),
     buy_again: formData.get('buy_again') || null,
     rating: rating,
     notes: formData.get('notes'),
@@ -526,56 +538,64 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
 
     const experienceLevel = profile?.experience_level || 'Beginner';
 
-    // 1. Fetch User Coffee Logs for context
-    const { data: logs } = await supabase
-      .from('coffee_entries')
-      .select('origin_country, rating, flavor_notes, notes, metadata')
-      .eq('user_id', user.id);
-
-    if (!logs || logs.length < 3) {
-      return { error: "Calibration required: Document at least 3 coffees to begin curation." };
+    // 1. The saved palate profile, rebuilt only if the journal changed.
+    const ensured = await ensurePalateProfile(supabase, createAdminClient(), user.id, experienceLevel);
+    if (!ensured.ok) {
+      return { error: ensured.reason === 'not_enough'
+        ? "Calibration required: Document at least 3 coffees to begin curation."
+        : ensured.message };
     }
+    const { profile: palate, entries } = ensured.bundle;
 
-    // 2. Fetch all required prompt components in a single database call
-    const slugs = [
-      `level-${experienceLevel.toLowerCase().replace(' ', '-')}`,
-      `query-${requestType}`,
-      `general-instructions`
-    ];
+    let text: string;
+    let generatedAt: string;
 
-    const { data: promptParts } = await supabase
-      .from('prompts')
-      .select('slug, content')
-      .in('slug', slugs);
+    if (requestType === 'palate-analysis') {
+      // The Palate Analysis IS the profile: no extra AI call.
+      text = palate.summary;
+      generatedAt = palate.generated_at;
+    } else {
+      // 2. Recommendations work from the profile, the numbers and a selection of
+      //    coffees instead of every raw log.
+      const slugs = [
+        `level-${experienceLevel.toLowerCase().replace(' ', '-')}`,
+        `query-${requestType}`,
+        `general-instructions`
+      ];
+      const { data: promptParts } = await supabase
+        .from('prompts')
+        .select('slug, content')
+        .in('slug', slugs);
 
-    if (!promptParts || promptParts.length < slugs.length) {
-      throw new Error("Registry error: Failed to retrieve curation directives.");
-    }
+      if (!promptParts || promptParts.length < slugs.length) {
+        throw new Error("Registry error: Failed to retrieve curation directives.");
+      }
+      const promptMap = Object.fromEntries(promptParts.map(p => [p.slug, p.content]));
 
-    // Map content by slug for assembly
-    const promptMap = Object.fromEntries(promptParts.map(p => [p.slug, p.content]));
+      const coffees = indexEntries(entries, palate.note_tags, highlightIds(entries, palate.note_tags))
+        .filter(e => e.flavors !== undefined);
+      const context = JSON.stringify(profileContext(palate, coffees));
 
-    // 3. Assemble the combined prompt and inject the user's coffee logs
-    const finalPrompt = `
+      const finalPrompt = `
       ${promptMap['general-instructions']}
 
       VOICE/EXPERIENCE LEVEL:
-      ${promptMap[`level-${experienceLevel.toLowerCase().replace(' ', '-')}`]} 
-      
-      SPECIFIC TASK: 
+      ${promptMap[`level-${experienceLevel.toLowerCase().replace(' ', '-')}`]}
+
+      SPECIFIC TASK:
       ${promptMap[`query-${requestType}`]}
-    `.replace('{{coffee_logs}}', () => JSON.stringify(logs));
+    `.replace(/\{\{(coffee_logs|palate_profile)\}\}/g, () => context);
 
-    // 4. Generate Content with Gemini
-    const { text } = await generateText({
-      model: google("gemini-3.5-flash-lite"),
-      prompt: finalPrompt,
-      maxRetries: 0,
-    });
+      const result = await generateText({
+        model: google("gemini-3.5-flash-lite"),
+        prompt: finalPrompt,
+        maxRetries: 0,
+      });
+      text = result.text;
+      generatedAt = new Date().toISOString();
+    }
 
-    // 5. Upsert per (user_id, request_type) — one row per mode per user
-    const generatedAt = new Date().toISOString();
-
+    // 3. Upsert per (user_id, request_type) — one row per mode per user
     const { error: upsertError } = await supabase
       .from('ai_insights')
       .upsert({

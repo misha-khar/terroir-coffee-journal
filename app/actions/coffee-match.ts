@@ -17,9 +17,17 @@ import {
   MATCH_MAX_IMAGE_CHARS,
   MATCH_MIN_RATED_ENTRIES,
   MATCH_DESCRIPTION_MAX,
+  historyRefs,
+  parseMatchMethod,
   type CoffeeMatchResult,
   type JournalRow,
+  type MatchMethod,
+  type MatchRef,
 } from '@/lib/coffee-match'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { ensurePalateProfile } from '@/lib/palate-server'
+import { indexEntries, highlightIds, percentileOf, describeRelative, METHOD_BASELINE_MIN, type PalateEntry } from '@/lib/palate'
+import { profileContext } from '@/lib/palate-ai'
 
 export type CoffeeMatchResponse =
   | { result: CoffeeMatchResult; error?: undefined }
@@ -27,9 +35,25 @@ export type CoffeeMatchResponse =
 
 const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/
 
+const raw0 = (input: unknown) => (typeof input === 'object' && input !== null && !Array.isArray(input) ? input : {}) as Record<string, unknown>
+
+/** The ratings a prediction is compared against: same method if there's enough, else all. */
+function scaleFor(entries: PalateEntry[], method: MatchMethod | null) {
+  const rated = entries.filter(e => e.rating !== null)
+  const all = rated.map(e => e.rating!)
+  let same: number[] | null = null
+  if (method) {
+    same = rated.filter(e => method === 'cafe' ? e.setting === 'cafe' : e.family === method).map(e => e.rating!)
+    if (same.length < METHOD_BASELINE_MIN) same = null
+  }
+  const pool = [...(same ?? all)].sort((a, b) => a - b)
+  const mid = pool.length ? (pool.length % 2 ? pool[(pool.length - 1) / 2] : (pool[pool.length / 2 - 1] + pool[pool.length / 2]) / 2) : null
+  return { all, method: same, typical: mid === null ? null : Math.round(mid * 10) / 10 }
+}
+
 export type CoffeeMatchInput =
-  | { images: string[]; description?: undefined }
-  | { description: string; images?: undefined }
+  | { images: string[]; description?: undefined; method?: MatchMethod | null }
+  | { description: string; images?: undefined; method?: MatchMethod | null }
 
 /**
  * "Will I like it?" — read a coffee bag photo (or a typed description) and
@@ -44,11 +68,13 @@ export async function predictCoffeeMatch(input: CoffeeMatchInput): Promise<Coffe
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('approved, is_admin, access_tier')
+    .select('approved, is_admin, access_tier, experience_level')
     .eq('id', user.id)
     .single()
   if (!profile?.approved) return { error: 'Account pending approval.' }
   if (!canUse(profile, 'coffeeMatch')) return { error: "This feature isn't enabled for your account." }
+  const method = parseMatchMethod(raw0(input).method)
+  if (raw0(input).method !== undefined && raw0(input).method !== null && !method) return { error: 'Unknown brew method.' }
 
   // Exactly one of: 1–2 photos, or a typed description.
   const raw = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
@@ -77,20 +103,38 @@ export async function predictCoffeeMatch(input: CoffeeMatchInput): Promise<Coffe
   const limited = await checkExtractionRateLimit(supabase, user.id)
   if (limited) return { error: limited }
 
-  const { data: rows, error: rowsError } = await supabase
-    .from('coffee_entries')
-    .select('coffee_name, roaster_name, origin_country, rating, buy_again, flavor_notes, notes, brewing_type, metadata')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
-    .limit(MATCH_HISTORY_LIMIT)
-  if (rowsError) return { error: 'Could not load your journal — try again.' }
-
-  const journal = (rows ?? []) as JournalRow[]
-  if (countRated(journal) < MATCH_MIN_RATED_ENTRIES) {
+  // Prefer the saved palate profile (rebuilt if the journal changed); fall
+  // back to the raw journal if the profile can't be built right now.
+  const ensured = await ensurePalateProfile(supabase, createAdminClient(), user.id, profile.experience_level ?? null)
+  if (!ensured.ok && ensured.reason === 'not_enough') {
     return { error: `Rate at least ${MATCH_MIN_RATED_ENTRIES} coffees first so there's something to compare against.` }
   }
 
-  const history = buildHistory(journal)
+  let refs: MatchRef[]
+  let prompt: string
+  let ratingsForScale: { all: number[]; method: number[] | null; typical: number | null } | null = null
+  if (ensured.ok) {
+    const { profile: palate, entries } = ensured.bundle
+    const coffees = indexEntries(entries, palate.note_tags, highlightIds(entries, palate.note_tags))
+    refs = coffees.map(c => ({ id: c.id, name: c.name, roaster: c.roaster, rating: c.rating }))
+    prompt = buildMatchPrompt({ palate: profileContext(palate, coffees), description, method })
+    ratingsForScale = scaleFor(entries, method)
+  } else {
+    const { data: rows, error: rowsError } = await supabase
+      .from('coffee_entries')
+      .select('coffee_name, roaster_name, origin_country, rating, buy_again, flavor_notes, notes, brewing_type, metadata')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(MATCH_HISTORY_LIMIT)
+    if (rowsError) return { error: 'Could not load your journal — try again.' }
+    const journal = (rows ?? []) as JournalRow[]
+    if (countRated(journal) < MATCH_MIN_RATED_ENTRIES) {
+      return { error: `Rate at least ${MATCH_MIN_RATED_ENTRIES} coffees first so there's something to compare against.` }
+    }
+    const history = buildHistory(journal)
+    refs = historyRefs(history)
+    prompt = buildMatchPrompt({ history, description, method })
+  }
 
   let text: string
   try {
@@ -101,7 +145,7 @@ export async function predictCoffeeMatch(input: CoffeeMatchInput): Promise<Coffe
         role: 'user',
         content: [
           ...images.map(b64 => ({ type: 'image' as const, image: b64, mimeType: 'image/jpeg' as const })),
-          { type: 'text' as const, text: buildMatchPrompt(history, description) },
+          { type: 'text' as const, text: prompt },
         ],
       }],
     }))
@@ -118,7 +162,13 @@ export async function predictCoffeeMatch(input: CoffeeMatchInput): Promise<Coffe
   await supabase.from('image_extract_log').insert({ user_id: user.id })
 
   try {
-    return { result: sanitizeMatch(JSON.parse(extractJson(text)), history) }
+    const result = sanitizeMatch(JSON.parse(extractJson(text)), refs, method)
+    if (ratingsForScale && result.predicted_rating !== null) {
+      const scale = ratingsForScale.method ?? ratingsForScale.all
+      const pct = percentileOf(result.predicted_rating, scale)
+      result.relative = { pct, label: describeRelative(pct), typical: ratingsForScale.typical ?? NaN, byMethod: ratingsForScale.method !== null }
+    }
+    return { result }
   } catch (err) {
     if (err instanceof NotACoffeeError) {
       return { error: description

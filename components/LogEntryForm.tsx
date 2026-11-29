@@ -15,7 +15,7 @@ import { fuzzyMatch } from '@/lib/utils'
 import countries from 'world-countries'
 import {
   X, Plus, Tag, PencilLine, Trash2, Zap, Heart,
-  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, History, Hash, Check, AlertCircle, ScanLine, RotateCcw
+  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, History, Hash, Check, AlertCircle, ScanLine, RotateCcw, Coffee
 } from 'lucide-react'
 import ImageCapture from '@/components/ImageCapture'
 import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
@@ -88,6 +88,12 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   const [roasterName, setRoasterName] = useState(fillSource?.roaster_name || '')
   const [cafeName, setCafeName] = useState(fillSource?.cafe_name || '')
   const [brewMethod, setBrewMethod] = useState(fillSource?.brewing_type || '')
+  // "Other" shows a text box. It's open when chosen, or whenever the value
+  // isn't one of the buttons (e.g. an older entry, or a scan that read "V60").
+  const [otherChosen, setOtherChosen] = useState(false)
+  const otherRef = useRef<HTMLInputElement>(null)
+  const presetMethod = BREW_METHODS.find(m => m.toLowerCase() === brewMethod.trim().toLowerCase()) ?? null
+  const otherOpen = otherChosen || (brewMethod.trim() !== '' && !presetMethod)
   const [rating, setRating] = useState(fillSource?.rating || 5)
   const [ratingText, setRatingText] = useState(String(fillSource?.rating || 5))
   const [notes, setNotes] = useState(initialData?.notes || '')   // blank for relog — fresh session
@@ -350,6 +356,61 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
             <input type="hidden" name="entry_type" value={entryType} />
           )}
 
+          {/* BREW METHOD — near the top so it gets logged; never pre-filled */}
+          <div className="space-y-3 rounded-[1.75rem] border border-border bg-muted/30 p-5">
+            <p id="brew-method-label" className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/70 flex items-center gap-2">
+              <Coffee size={12} /> How was it brewed?
+            </p>
+            <div className="flex flex-wrap gap-2" role="group" aria-labelledby="brew-method-label">
+              {BREW_METHODS.map(m => {
+                const on = !otherOpen && presetMethod === m
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => { setOtherChosen(false); setBrewMethod(on ? '' : m) }}
+                    className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary/40'}`}
+                  >
+                    {m}
+                  </button>
+                )
+              })}
+              <button
+                type="button"
+                aria-pressed={otherOpen}
+                aria-expanded={otherOpen}
+                aria-controls="brewing_type_other"
+                onClick={() => {
+                  if (otherOpen) { setOtherChosen(false); setBrewMethod('') }
+                  else { setOtherChosen(true); setBrewMethod(''); setTimeout(() => otherRef.current?.focus(), 0) }
+                }}
+                className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${otherOpen ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary/40'}`}
+              >
+                Other
+              </button>
+            </div>
+            {otherOpen ? (
+              <input
+                ref={otherRef}
+                id="brewing_type_other"
+                name="brewing_type"
+                aria-label="Other brew method"
+                value={brewMethod}
+                maxLength={40}
+                onChange={(e) => setBrewMethod(e.target.value)}
+                onBlur={() => {
+                  // Typed one of the buttons? Snap to it so it's spelled consistently.
+                  if (presetMethod) { setBrewMethod(presetMethod); setOtherChosen(false) }
+                }}
+                placeholder="e.g. V60, Aeropress, Chemex…"
+                className="w-full text-base font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground placeholder:text-muted-foreground/30 animate-in fade-in slide-in-from-top-1 duration-200"
+              />
+            ) : (
+              <input type="hidden" name="brewing_type" value={presetMethod ?? brewMethod} />
+            )}
+          </div>
+
           {/* PRIMARY SECTION */}
           <section className="space-y-8">
             {/* Coffee Name with Autocomplete */}
@@ -411,13 +472,6 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                   <datalist id="origin-list">{COMBINED_ORIGINS.map(o => <option key={o} value={o} />)}</datalist>
                   <button type="button" onClick={() => handleAddOrigin(currentOriginInput)} className="h-10 w-10 flex items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus size={20}/></button>
                 </div>
-              </div>
-
-              {/* Brew Method */}
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">Brew Method</label>
-                <input name="brewing_type" value={brewMethod} onChange={(e) => setBrewMethod(e.target.value)} list="brewing-list" placeholder="V60, Aeropress..." className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground" />
-                <datalist id="brewing-list">{BREW_METHODS.map(p => <option key={p} value={p} />)}</datalist>
               </div>
 
               {/* Given Notes (formerly flavor notes) */}

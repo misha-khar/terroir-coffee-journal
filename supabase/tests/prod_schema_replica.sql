@@ -55,6 +55,7 @@ create table public.coffee_entries (
   coffee_name text, notes text, share_code text unique, canonical_slug text,
   metadata jsonb default '{}', updated_at timestamptz default now(),
   rating numeric check (rating >= 1 and rating <= 10), buy_again text, flavor_notes jsonb default '[]'::jsonb,
+  entry_type text, brew_method text, brewing_type text, cafe_name text, logged_at date, map_data jsonb, created_at timestamptz default now(),
   constraint fk_coffee_entries_profile foreign key (user_id) references public.profiles(id) on delete cascade
 );
 create index idx_coffee_entries_user_id on public.coffee_entries(user_id);

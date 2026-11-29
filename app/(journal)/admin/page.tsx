@@ -16,6 +16,10 @@ import RoasterManager from '@/components/RoasterManager'
 import AdminCatalogFilter from '@/components/AdminCatalogFilter'
 import AdminViewSelector from '@/components/AdminViewSelector'
 import AdminUsersPanel from '@/components/AdminUsersPanel'
+import AdminPalateBackfill from '@/components/AdminPalateBackfill'
+
+// Profile backfill makes AI calls; give its server action room to finish.
+export const maxDuration = 60
 
 const VALID_VIEWS = new Set(['requests', 'users', 'ai', 'roasters', 'catalog'])
 
@@ -140,6 +144,7 @@ export default async function AdminPage({
               </div>
               <span className="text-[10px] font-black text-zinc-300 uppercase tracking-widest">{activeUsers.length} Total</span>
             </header>
+            <AdminPalateBackfill />
             <AdminUsersPanel users={activeUsers} />
           </section>
         )}

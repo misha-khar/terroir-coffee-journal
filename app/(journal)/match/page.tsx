@@ -7,6 +7,11 @@ import CoffeeMatch from '@/components/CoffeeMatch'
 
 // "Will I like it?" — Beta Tester and up. predictCoffeeMatch re-checks the
 // same rule on every request; this redirect only keeps the page tidy.
+
+// The first request after new coffees are logged rebuilds the palate profile
+// (a few AI calls), so allow more than the default time.
+export const maxDuration = 60
+
 export default async function MatchPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

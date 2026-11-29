@@ -4,6 +4,11 @@ import Link from 'next/link'
 import { ArrowLeft, Wand2 } from 'lucide-react'
 import RecommendationEngine from '@/components/RecommendationEngine'
 
+
+// The first request after new coffees are logged rebuilds the palate profile
+// (a few AI calls), so allow more than the default time.
+export const maxDuration = 60
+
 export default async function RecsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
