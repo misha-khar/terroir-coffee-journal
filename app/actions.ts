@@ -17,6 +17,7 @@ import { ghostClerkNormalize } from './actions/normalization';
 import { ensurePalateProfile } from '@/lib/palate-server';
 import { indexEntries, highlightIds } from '@/lib/palate';
 import { profileContext } from '@/lib/palate-ai';
+import { BREW_METHODS } from '@/lib/coffee-data';
 
 
 // --- CONFIG & CONSTANTS ---
@@ -69,6 +70,14 @@ async function getAuthUser(): Promise<User> {
 /**
  * SECURE: Ensures the user has admin privileges by checking the database profile.
  */
+/** Trim, cap, and use the standard spelling when it matches a known method. Blank → null. */
+function normalizeBrewMethod(v: FormDataEntryValue | null): string | null {
+  if (typeof v !== 'string') return null
+  const s = v.replace(/\s+/g, ' ').trim().slice(0, 40)
+  if (!s) return null
+  return BREW_METHODS.find(m => m.toLowerCase() === s.toLowerCase()) ?? s
+}
+
 async function ensureAdmin(user: User): Promise<void> {
   const supabase = await createClient();
   const { data: profile } = await supabase
@@ -386,7 +395,7 @@ export async function upsertCoffeeLog(
     origin_country: originString,
     entry_type: formData.get('entry_type'),
     cafe_name: formData.get('cafe_name') || null,
-    brewing_type: formData.get('brewing_type') || null,
+    brewing_type: normalizeBrewMethod(formData.get('brewing_type')),
     buy_again: formData.get('buy_again') || null,
     rating: rating,
     notes: formData.get('notes'),

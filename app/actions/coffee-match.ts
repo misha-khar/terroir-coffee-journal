@@ -72,9 +72,9 @@ export async function predictCoffeeMatch(input: CoffeeMatchInput): Promise<Coffe
     .eq('id', user.id)
     .single()
   if (!profile?.approved) return { error: 'Account pending approval.' }
+  if (!canUse(profile, 'coffeeMatch')) return { error: "This feature isn't enabled for your account." }
   const method = parseMatchMethod(raw0(input).method)
   if (raw0(input).method !== undefined && raw0(input).method !== null && !method) return { error: 'Unknown brew method.' }
-  if (!canUse(profile, 'coffeeMatch')) return { error: "This feature isn't enabled for your account." }
 
   // Exactly one of: 1–2 photos, or a typed description.
   const raw = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>

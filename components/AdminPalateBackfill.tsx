@@ -15,9 +15,9 @@ export default function AdminPalateBackfill() {
     setRunning(true); setMessage(null); stopRef.current = false
     const sum = { built: 0, upToDate: 0, notEnough: 0, failed: 0 }
     setTotals(sum)
-    // Each call builds a couple of profiles; keep going until none remain.
+    // Each call builds one profile; keep going until none remain.
     // upToDate/notEnough are recounted every pass, so keep the latest pass's.
-    for (let pass = 0; pass < 50 && !stopRef.current; pass++) {
+    for (let pass = 0; pass < 200 && !stopRef.current; pass++) {
       let r: BackfillResult
       try { r = await backfillPalateProfiles() } catch { setMessage('Request failed — try again.'); break }
       if (r.error) { setMessage(r.error); break }

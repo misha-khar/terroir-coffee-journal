@@ -18,6 +18,10 @@ import {
 
 export const PALATE_MODEL = 'gemini-3.5-flash-lite'
 
+const PARTIAL = ':partial'
+/** How long a profile with unread notes is reused before trying again. */
+const PARTIAL_RETRY_MS = 60 * 60 * 1000
+
 export const PALATE_ENTRY_COLUMNS =
   'id, coffee_name, roaster_name, origin_country, rating, entry_type, brewing_type, flavor_notes, notes, metadata, created_at, logged_at'
 
@@ -84,20 +88,27 @@ export async function ensurePalateProfile(
   if (prev && prev.fingerprint === fingerprint) {
     return { ok: true, bundle: { profile: prev, entries, rebuilt: false, stale: false } }
   }
+  // Built from this same journal but some notes couldn't be read: reuse it for
+  // a while instead of paying for a rebuild on every request.
+  if (prev && prev.fingerprint === `${fingerprint}${PARTIAL}` &&
+      Date.now() - Date.parse(prev.generated_at) < PARTIAL_RETRY_MS) {
+    return { ok: true, bundle: { profile: prev, entries, rebuilt: false, stale: false } }
+  }
 
   try {
     // 1. Recipe tags: reuse cached ones that still match; tag only new/edited notes.
     const tags = carryTags(entries, prev?.note_tags ?? {})
     const todo = entriesToTag(entries, tags)
+    const batches: PalateEntry[][] = []
+    for (let i = 0; i < todo.length; i += TAG_BATCH) batches.push(todo.slice(i, i + TAG_BATCH))
+    const tagged = await Promise.allSettled(batches.map(async b => sanitizeTags(await ai(buildTagPrompt(b)), b)))
     let tagsComplete = true
-    for (let i = 0; i < todo.length; i += TAG_BATCH) {
-      const batch = todo.slice(i, i + TAG_BATCH)
-      try {
-        Object.assign(tags, sanitizeTags(await ai(buildTagPrompt(batch)), batch))
-      } catch (err) {
-        // Untagged notes just count at full weight; they're retried next rebuild.
+    for (const r of tagged) {
+      if (r.status === 'fulfilled') Object.assign(tags, r.value)
+      else {
+        // Untagged notes just count at full weight; they're retried later.
         tagsComplete = false
-        console.error('Palate tagging failed:', err instanceof Error ? err.message : err)
+        console.error('Palate tagging failed:', r.reason instanceof Error ? r.reason.message : r.reason)
       }
     }
 
@@ -126,7 +137,7 @@ export async function ensurePalateProfile(
       note_tags: tags,
       // If some notes couldn't be tagged, don't mark this as up to date, so the
       // next request tries again.
-      fingerprint: tagsComplete ? fingerprint : `${fingerprint}:partial`,
+      fingerprint: tagsComplete ? fingerprint : `${fingerprint}${PARTIAL}`,
       entry_count: entries.length,
       generated_at: new Date().toISOString(),
     }

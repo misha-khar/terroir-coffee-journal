@@ -407,7 +407,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                 className="w-full text-base font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground placeholder:text-muted-foreground/30 animate-in fade-in slide-in-from-top-1 duration-200"
               />
             ) : (
-              <input type="hidden" name="brewing_type" value={brewMethod} />
+              <input type="hidden" name="brewing_type" value={presetMethod ?? brewMethod} />
             )}
           </div>
 

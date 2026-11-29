@@ -14,7 +14,7 @@ export interface BackfillResult {
 }
 
 /** Most profiles (re)built per call, so one request stays well under the time limit. */
-const BUILDS_PER_CALL = 2
+const BUILDS_PER_CALL = 1
 
 /**
  * Admin only: build palate profiles for approved users who have enough rated
