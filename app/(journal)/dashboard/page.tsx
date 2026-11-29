@@ -28,6 +28,7 @@ export default async function DashboardPage() {
   const experienceLevel = profile?.experience_level || 'Casual'
   const isAdmin = profile?.is_admin === true
   const canTrain = canUse(profile, 'train')
+  const canCompare = canUse(profile, 'comparison')
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans selection:bg-zinc-900 selection:text-white flex flex-col">
@@ -68,6 +69,7 @@ export default async function DashboardPage() {
           experienceLevel={experienceLevel}
           isAdmin={isAdmin}
           canTrain={canTrain}
+          canCompare={canCompare}
         />
       </main>
     </div>
