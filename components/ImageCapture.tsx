@@ -3,50 +3,13 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
 import { Camera, Upload, X, Loader2 } from 'lucide-react'
 import { extractCoffeeFromImage, type ExtractedCoffeeData } from '@/app/actions/image-extract'
+import { canvasToBase64 as toBase64, scaleCanvas, compressImageFile as compressFile } from '@/lib/image-compress'
 
 interface ImageCaptureProps {
   onExtracted: (data: ExtractedCoffeeData) => void
 }
 
-const MAX_FILE_SIZE = 20 * 1024 * 1024
-const CANVAS_MAX_PX = 1024
 const COOLDOWN_MS   = 5_000
-
-function validateFile(file: File): void {
-  if (!file.type.startsWith('image/')) throw new Error('Not an image file')
-  if (file.size > MAX_FILE_SIZE) throw new Error('File too large — please use a photo under 20 MB')
-}
-
-function toBase64(canvas: HTMLCanvasElement): string {
-  return canvas.toDataURL('image/jpeg', 0.85).split(',')[1]
-}
-
-function scaleCanvas(src: HTMLImageElement | HTMLVideoElement): HTMLCanvasElement {
-  const w = src instanceof HTMLVideoElement ? src.videoWidth  : src.naturalWidth
-  const h = src instanceof HTMLVideoElement ? src.videoHeight : src.naturalHeight
-  const scale = Math.min(1, CANVAS_MAX_PX / Math.max(w, h))
-  const canvas = document.createElement('canvas')
-  canvas.width  = Math.round(w * scale)
-  canvas.height = Math.round(h * scale)
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Canvas 2D context unavailable in this browser')
-  ctx.drawImage(src, 0, 0, canvas.width, canvas.height)
-  return canvas
-}
-
-async function compressFile(file: File): Promise<string> {
-  validateFile(file)
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    const url = URL.createObjectURL(file)
-    img.onload = () => {
-      URL.revokeObjectURL(url)
-      try { resolve(toBase64(scaleCanvas(img))) } catch (e) { reject(e) }
-    }
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not decode image — file may be corrupted')) }
-    img.src = url
-  })
-}
 
 export default function ImageCapture({ onExtracted }: ImageCaptureProps) {
   const uploadRef   = useRef<HTMLInputElement>(null)
