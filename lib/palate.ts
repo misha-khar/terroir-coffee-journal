@@ -22,7 +22,7 @@ export const SHRINK_K = 3
 /** Weights for home brews whose notes point at a recipe problem. */
 export const RECIPE_WEIGHT = { none: 1, possible: 0.75, clear: 0.5 } as const
 /** Bump when the profile prompt or maths change; every saved profile then rebuilds on next use. */
-export const PROFILE_VERSION = 'v4'
+export const PROFILE_VERSION = 'v5'
 /** Most entries read for a profile. */
 export const PALATE_MAX_ENTRIES = 500
 

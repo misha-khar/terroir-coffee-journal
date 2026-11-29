@@ -13,7 +13,7 @@ import {
 } from '@/lib/palate'
 import {
   type PalateProfileData, TAG_BATCH,
-  buildTagPrompt, sanitizeTags, buildProfilePrompt, sanitizeProfile, summaryHeader,
+  buildTagPrompt, sanitizeTags, buildProfilePrompt, sanitizeProfile, summaryHeader, unsupportedTerms,
 } from '@/lib/palate-ai'
 
 export const PALATE_MODEL = 'gemini-3.5-flash-lite'
@@ -127,18 +127,25 @@ export async function ensurePalateProfile(
       highlights,
     })
     // One retry if the reply is unusable (bad JSON or a summary with no
-    // sections). If that fails too, the catch below keeps the old profile.
+    // sections) or uses descriptors the data doesn't support (e.g. altitude).
+    // An unusable reply twice → the catch below keeps the old profile; a usable
+    // one that still has an unsupported word is accepted rather than lost.
+    const allNotes = entries.map(e => e.notes ?? '').join('\n')
     let built: ReturnType<typeof sanitizeProfile> | null = null
+    let fallback: ReturnType<typeof sanitizeProfile> | null = null
     let lastErr: unknown = null
     for (let attempt = 0; attempt < 2 && !built; attempt++) {
       try {
-        built = sanitizeProfile(await ai(profilePrompt), highlights, { lowData: stats.lowData })
+        const candidate = sanitizeProfile(await ai(profilePrompt), highlights, { lowData: stats.lowData })
+        if (unsupportedTerms(candidate.summary, allNotes).length === 0) built = candidate
+        else fallback = candidate
       } catch (err) {
         lastErr = err
         const msg = err instanceof Error ? err.message : String(err)
         if (msg.includes('429') || /resource.?exhausted|rate.?limit/i.test(msg)) break
       }
     }
+    built ??= fallback
     if (!built) throw lastErr ?? new Error('Profile build failed')
     const { summary, data } = built
 

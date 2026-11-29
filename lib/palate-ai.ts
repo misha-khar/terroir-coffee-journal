@@ -165,10 +165,51 @@ export const countBullets = (md: string) => md.split('\n').filter(l => /^\s*[-*â
 
 export class ThinSummaryError extends Error {}
 
+const headingLevel = (line: string): number => {
+  const m = /^\s*(#{1,6})\s/.exec(line)
+  return m ? m[1].length : 0
+}
+
+/**
+ * Drop markdown headings with nothing under them: followed only by blank
+ * lines and then the end or a heading at the same or a higher level. A
+ * heading followed by its own sub-headings (## then ###) is kept.
+ */
+export function stripEmptySections(md: string): string {
+  const lines = md.split('\n')
+  const out: string[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const level = headingLevel(lines[i])
+    if (level) {
+      let j = i + 1
+      while (j < lines.length && lines[j].trim() === '') j++
+      const next = j < lines.length ? headingLevel(lines[j]) : -1
+      if (next === -1 || (next > 0 && next <= level)) { i = j - 1; continue }
+    }
+    out.push(lines[i])
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
+
+/** Descriptors the data never contains unless the person wrote them in their notes. */
+const OUTSIDE_TERMS = /\b(altitude|elevation|masl|high[- ]grown|acidity|acidic)\b/gi
+
+/** Outside terms used in the summary that don't appear in any of the person's notes. */
+export function unsupportedTerms(md: string, notes: string): string[] {
+  const inNotes = new Set((notes.match(OUTSIDE_TERMS) ?? []).map(t => t.toLowerCase().replace(/[- ]/, '-')))
+  const found = new Set<string>()
+  for (const t of md.match(OUTSIDE_TERMS) ?? []) {
+    const k = t.toLowerCase().replace(/[- ]/, '-')
+    if (!inNotes.has(k)) found.add(k)
+  }
+  return [...found]
+}
+
 export function sanitizeProfile(raw: unknown, highlights: IndexedEntry[], opts: { lowData?: boolean } = {}): { summary: string; data: PalateProfileData } {
   const r = asObj(raw)
-  const summary = clip(r.summary_markdown, 6000)
-  if (!summary) throw new Error('Missing summary')
+  const rawSummary = clip(r.summary_markdown, 6000)
+  if (!rawSummary) throw new Error('Missing summary')
+  const summary = stripEmptySections(rawSummary)
   // A one-line "summary" (just the headline) isn't a profile.
   if (countBullets(summary) < (opts.lowData ? 1 : 3)) throw new ThinSummaryError('Summary has no sections')
   const byId = new Map(highlights.map(h => [h.id, h]))
