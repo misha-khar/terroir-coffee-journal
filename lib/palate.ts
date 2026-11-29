@@ -22,7 +22,7 @@ export const SHRINK_K = 3
 /** Weights for home brews whose notes point at a recipe problem. */
 export const RECIPE_WEIGHT = { none: 1, possible: 0.75, clear: 0.5 } as const
 /** Bump when the profile prompt or maths change; every saved profile then rebuilds on next use. */
-export const PROFILE_VERSION = 'v3'
+export const PROFILE_VERSION = 'v4'
 /** Most entries read for a profile. */
 export const PALATE_MAX_ENTRIES = 500
 
@@ -114,7 +114,7 @@ export function splitList(v: unknown, max = 6): string[] {
   for (const x of raw) {
     if (typeof x !== 'string') continue
     const s = x.trim().slice(0, 60)
-    if (!s || /^(na|n\/a|unknown|unknown origin|none|-)$/i.test(s)) continue
+    if (!s || /^(na|n\/a|unknown|unknown origin|none|-|multiple|various|blend|mixed|multi|several|other)$/i.test(s)) continue
     if (!out.some(o => o.toLowerCase() === s.toLowerCase())) out.push(s)
     if (out.length >= max) break
   }
