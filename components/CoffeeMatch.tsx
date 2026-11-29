@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { Camera, Loader2, RotateCcw, ThumbsUp, ThumbsDown, Scale, Star, ArrowRight } from 'lucide-react'
 import { predictCoffeeMatch, type CoffeeMatchInput } from '@/app/actions/coffee-match'
 import { compressImageFile } from '@/lib/image-compress'
-import { MATCH_MAX_IMAGES, MATCH_DESCRIPTION_MIN, MATCH_DESCRIPTION_MAX, type CoffeeMatchResult, type MatchVerdict } from '@/lib/coffee-match'
+import { MATCH_MAX_IMAGES, MATCH_DESCRIPTION_MIN, MATCH_DESCRIPTION_MAX, MATCH_METHODS, type CoffeeMatchResult, type MatchVerdict, type MatchMethod } from '@/lib/coffee-match'
 
 const VERDICT: Record<MatchVerdict, { label: string; icon: React.ReactNode; tone: string; bar: string }> = {
   likely:   { label: "You'll likely love it",   icon: <ThumbsUp size={16} />,   tone: 'text-emerald-700 bg-emerald-50 border-emerald-200', bar: 'bg-emerald-500' },
@@ -22,6 +22,7 @@ export default function CoffeeMatch() {
   const [result, setResult] = useState<CoffeeMatchResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [description, setDescription] = useState('')
+  const [method, setMethod] = useState<MatchMethod | null>(null)
   // The description actually sent, shown above the result.
   const [asked, setAsked] = useState<string | null>(null)
 
@@ -48,7 +49,7 @@ export default function CoffeeMatch() {
     if (text.length < MATCH_DESCRIPTION_MIN || phase === 'loading') return
     const attempt = ++attemptRef.current
     setError(null); setResult(null); setPreviews([]); setAsked(text); setPhase('loading')
-    run({ description: text }, attempt)
+    run({ description: text, method }, attempt)
   }
 
   async function handleFiles(files: FileList | null) {
@@ -69,7 +70,7 @@ export default function CoffeeMatch() {
     }
     if (attempt !== attemptRef.current) return
     setPreviews(images.map(b64 => `data:image/jpeg;base64,${b64}`))
-    await run({ images }, attempt)
+    await run({ images, method }, attempt)
   }
 
   const v = result ? VERDICT[result.verdict] : null
@@ -96,6 +97,29 @@ export default function CoffeeMatch() {
         aria-label="Photo of a coffee bag"
         onChange={e => handleFiles(e.target.files)}
       />
+
+      {phase === 'idle' && (
+        <div className="space-y-2" role="radiogroup" aria-label="How will you brew it?">
+          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">How will you have it? <span className="normal-case tracking-normal font-bold not-italic text-muted-foreground/40">(optional)</span></p>
+          <div className="flex flex-wrap gap-2">
+            {MATCH_METHODS.map(m => {
+              const on = method === m.id
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setMethod(on ? null : m.id)}
+                  className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/40 text-muted-foreground border-border hover:border-primary/40'}`}
+                >
+                  {m.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {phase === 'idle' && (
         <button
@@ -185,6 +209,11 @@ export default function CoffeeMatch() {
               {result.predicted_rating !== null && <span>Predicted {result.predicted_rating}/10</span>}
               <span>{result.confidence} confidence</span>
             </p>
+            {result.relative && (
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-80" data-testid="match-relative">
+                {result.relative.label} · your typical{result.method && result.relative.byMethod ? ` ${MATCH_METHODS.find(m => m.id === result.method)?.label.toLowerCase()}` : ''} is {result.relative.typical}
+              </p>
+            )}
             {result.summary && <p className="text-sm font-medium leading-relaxed">{result.summary}</p>}
           </div>
 

@@ -15,7 +15,7 @@ import { fuzzyMatch } from '@/lib/utils'
 import countries from 'world-countries'
 import {
   X, Plus, Tag, PencilLine, Trash2, Zap, Heart,
-  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, History, Hash, Check, AlertCircle, ScanLine, RotateCcw
+  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, History, Hash, Check, AlertCircle, ScanLine, RotateCcw, Coffee
 } from 'lucide-react'
 import ImageCapture from '@/components/ImageCapture'
 import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
@@ -350,6 +350,31 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
             <input type="hidden" name="entry_type" value={entryType} />
           )}
 
+          {/* BREW METHOD — near the top so it gets logged; never pre-filled */}
+          <div className="space-y-3 rounded-[1.75rem] border border-border bg-muted/30 p-5">
+            <label htmlFor="brewing_type" className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/70 flex items-center gap-2">
+              <Coffee size={12} /> How was it brewed?
+            </label>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Brew method">
+              {BREW_METHODS.map(m => {
+                const on = brewMethod.trim().toLowerCase() === m.toLowerCase()
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setBrewMethod(on ? '' : m)}
+                    className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary/40'}`}
+                  >
+                    {m}
+                  </button>
+                )
+              })}
+            </div>
+            <input id="brewing_type" name="brewing_type" value={brewMethod} onChange={(e) => setBrewMethod(e.target.value)} list="brewing-list" placeholder="Or type it: V60, Aeropress, Chemex…" className="w-full text-base font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground placeholder:text-muted-foreground/30" />
+            <datalist id="brewing-list">{BREW_METHODS.map(p => <option key={p} value={p} />)}</datalist>
+          </div>
+
           {/* PRIMARY SECTION */}
           <section className="space-y-8">
             {/* Coffee Name with Autocomplete */}
@@ -411,13 +436,6 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                   <datalist id="origin-list">{COMBINED_ORIGINS.map(o => <option key={o} value={o} />)}</datalist>
                   <button type="button" onClick={() => handleAddOrigin(currentOriginInput)} className="h-10 w-10 flex items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus size={20}/></button>
                 </div>
-              </div>
-
-              {/* Brew Method */}
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">Brew Method</label>
-                <input name="brewing_type" value={brewMethod} onChange={(e) => setBrewMethod(e.target.value)} list="brewing-list" placeholder="V60, Aeropress..." className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground" />
-                <datalist id="brewing-list">{BREW_METHODS.map(p => <option key={p} value={p} />)}</datalist>
               </div>
 
               {/* Given Notes (formerly flavor notes) */}
