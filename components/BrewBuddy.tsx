@@ -1,10 +1,14 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
-import { Camera, Loader2, RotateCcw, Search, Wrench, X, Coffee } from 'lucide-react'
+import { Camera, Loader2, RotateCcw, Search, Wrench, X, Coffee, History } from 'lucide-react'
+import { formatDistanceToNow } from 'date-fns'
 import { suggestBrewRecipe, type BrewInput } from '@/app/actions/brew-buddy'
 import { compressImageFile } from '@/lib/image-compress'
+import {
+  BREW_HISTORY_MAX, historyKey, parseHistory, addToHistory, readHistoryRaw, saveHistory, subscribeHistory, type BrewHistoryItem,
+} from '@/lib/brew-history'
 import {
   BREW_DESCRIPTION_MIN, BREW_DESCRIPTION_MAX, BREW_MAX_IMAGES, CONDITIONS_MAX, type BrewRecipe,
 } from '@/lib/brew-buddy'
@@ -25,7 +29,13 @@ const SOURCES: { id: Source; label: string }[] = [
   { id: 'entry', label: 'From my journal' },
 ]
 
-export default function BrewBuddy({ equipment, entries }: { equipment: string | null; entries: JournalOption[] }) {
+export default function BrewBuddy({ equipment, entries, userId }: { equipment: string | null; entries: JournalOption[]; userId: string }) {
+  // Last two recipes, from this browser's storage (empty during server render).
+  const storageKey = historyKey(userId)
+  const historyRaw = useSyncExternalStore(subscribeHistory, () => readHistoryRaw(storageKey), () => null)
+  const history = useMemo(() => parseHistory(historyRaw), [historyRaw])
+  const topRef = useRef<HTMLDivElement>(null)
+
   const [source, setSource] = useState<Source>('text')
   const [description, setDescription] = useState('')
   const [images, setImages] = useState<string[]>([])
@@ -79,11 +89,21 @@ export default function BrewBuddy({ equipment, entries }: { equipment: string | 
       const res = await suggestBrewRecipe(input)
       if (attempt !== attemptRef.current) return
       if (res.error !== undefined) { setError(res.error); setPhase('idle') }
-      else { setRecipe(res.recipe); setPhase('done') }
+      else {
+        setRecipe(res.recipe); setPhase('done')
+        const item: BrewHistoryItem = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, at: new Date().toISOString(), conditions: cond ?? null, recipe: res.recipe }
+        saveHistory(storageKey, addToHistory(parseHistory(readHistoryRaw(storageKey)), item))
+      }
     } catch {
       if (attempt !== attemptRef.current) return
       setError('Something went wrong — try again.'); setPhase('idle')
     }
+  }
+
+  function openPast(item: BrewHistoryItem) {
+    attemptRef.current++
+    setError(null); setRecipe(item.recipe); setPhase('done')
+    topRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
 
   function backToForm() {
@@ -95,7 +115,7 @@ export default function BrewBuddy({ equipment, entries }: { equipment: string | 
     `px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/40 text-muted-foreground border-border hover:border-primary/40'}`
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" ref={topRef}>
       {/* Gear in use */}
       <div className="flex items-start justify-between gap-4 rounded-[1.75rem] border border-border bg-muted/30 px-5 py-4" data-testid="gear-summary">
         <div className="space-y-1 min-w-0">
@@ -228,6 +248,39 @@ export default function BrewBuddy({ equipment, entries }: { equipment: string | 
       )}
 
       {phase === 'done' && recipe && <RecipeCard recipe={recipe} onBack={backToForm} />}
+
+      {/* Recent recipes (this device only) */}
+      <section className="space-y-3 pt-4" aria-labelledby="brew-history" data-testid="brew-history">
+        <h3 id="brew-history" className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic flex items-center gap-2">
+          <History size={11} /> Recent recipes
+        </h3>
+        {history.length === 0 ? (
+          <p className="text-xs text-muted-foreground">Your recipes will show here.</p>
+        ) : (
+          <ul className="space-y-2">
+            {history.map(h => {
+              const open = recipe === h.recipe && phase === 'done'
+              return (
+                <li key={h.id}>
+                  <button type="button" onClick={() => openPast(h)} aria-current={open ? 'true' : undefined}
+                    className={`w-full text-left rounded-[1.5rem] border px-5 py-4 transition-colors ${open ? 'border-primary bg-muted/40' : 'border-border bg-card hover:border-primary/40'}`}>
+                    <span className="block text-xs font-black uppercase tracking-tight text-foreground truncate">
+                      {[h.recipe.coffee.name ?? 'Coffee', h.recipe.method].join(' · ')}
+                    </span>
+                    <span className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate">
+                      {[`${h.recipe.dose_g} g : ${h.recipe.water_g} g`, formatDistanceToNow(new Date(h.at), { addSuffix: true })].join(' · ')}
+                    </span>
+                    {h.conditions && <span className="block text-[11px] text-muted-foreground/80 truncate pt-0.5">“{h.conditions}”</span>}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/50">
+          Only your {BREW_HISTORY_MAX} latest recipes are saved, on this device.
+        </p>
+      </section>
     </div>
   )
 }

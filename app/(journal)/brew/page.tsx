@@ -66,7 +66,7 @@ export default async function BrewPage() {
           <p className="text-zinc-400 text-[10px] font-black uppercase tracking-[0.4em] italic">A recipe for your coffee and your gear</p>
         </header>
 
-        <BrewBuddy equipment={(profile.brew_equipment as string | null) ?? null} entries={entries} />
+        <BrewBuddy equipment={(profile.brew_equipment as string | null) ?? null} entries={entries} userId={user.id} />
       </main>
     </div>
   )
