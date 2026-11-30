@@ -1,0 +1,171 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { createClient } from '@/lib/supabase/server'
+import { google } from '@ai-sdk/google'
+import { generateText } from 'ai'
+import { canUse } from '@/lib/access'
+import { extractJson, checkExtractionRateLimit } from '@/lib/coffee-extract'
+import { splitList, settingOf, toRatingNum } from '@/lib/palate'
+import {
+  buildBrewPrompt, sanitizeRecipe, cleanText, NotACoffeeError,
+  EQUIPMENT_MAX, CONDITIONS_MAX, BREW_DESCRIPTION_MIN, BREW_DESCRIPTION_MAX,
+  BREW_MAX_IMAGES, BREW_MAX_IMAGE_CHARS, BREW_MAX_PAST,
+  type BrewRecipe, type BrewCoffee, type PastBrew,
+} from '@/lib/brew-buddy'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/
+
+/** Signed in, approved, and allowed Brew Buddy (Beta Tester or admin). */
+async function getBrewUser() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { supabase, user: null, profile: null, error: 'Not signed in.' }
+  const { data: profile } = await supabase.from('profiles')
+    .select('approved, is_admin, access_tier, brew_equipment').eq('id', user.id).single()
+  if (!profile?.approved) return { supabase, user: null, profile: null, error: 'Account pending approval.' }
+  if (!canUse(profile, 'brewBuddy')) return { supabase, user: null, profile: null, error: "Brew Buddy isn't enabled for your account." }
+  return { supabase, user, profile, error: null }
+}
+
+export async function saveBrewEquipment(text: string): Promise<{ ok: true; equipment: string | null } | { error: string }> {
+  const { supabase, user, error } = await getBrewUser()
+  if (!user) return { error: error! }
+  if (typeof text !== 'string') return { error: 'Invalid input.' }
+  const trimmed = text.trim()
+  const cleaned = trimmed === '' ? null : cleanText(trimmed, EQUIPMENT_MAX)
+  if (trimmed !== '' && cleaned === null) return { error: `Keep it under ${EQUIPMENT_MAX} characters.` }
+  const { error: saveErr } = await supabase.from('profiles')
+    .update({ brew_equipment: cleaned, updated_at: new Date().toISOString() }).eq('id', user.id)
+  if (saveErr) return { error: "Couldn't save your gear. Please try again." }
+  revalidatePath('/settings'); revalidatePath('/brew')
+  return { ok: true, equipment: cleaned }
+}
+
+export type BrewInput =
+  | { source: 'text'; description: string; conditions?: string }
+  | { source: 'photo'; images: string[]; conditions?: string }
+  | { source: 'entry'; entryId: string; conditions?: string }
+
+export type BrewResponse = { recipe: BrewRecipe; error?: undefined } | { error: string; recipe?: undefined }
+
+const key = (roaster: unknown, name: unknown) =>
+  `${String(roaster ?? '').trim().toLowerCase()}|${String(name ?? '').trim().toLowerCase()}`
+
+export async function suggestBrewRecipe(input: BrewInput): Promise<BrewResponse> {
+  const { supabase, user, profile, error } = await getBrewUser()
+  if (!user || !profile) return { error: error! }
+
+  const raw = (typeof input === 'object' && input !== null && !Array.isArray(input) ? input : {}) as Record<string, unknown>
+
+  // Optional conditions for this brew.
+  let conditions: string | null = null
+  if (raw.conditions !== undefined && raw.conditions !== null && String(raw.conditions).trim() !== '') {
+    conditions = cleanText(raw.conditions, CONDITIONS_MAX)
+    if (!conditions) return { error: `Keep your notes for this brew under ${CONDITIONS_MAX} characters.` }
+  }
+
+  // Exactly one way of giving the coffee.
+  let images: string[] = []
+  let description: string | undefined
+  let entryId: string | undefined
+  if (raw.source === 'text') {
+    const d = cleanText(raw.description, BREW_DESCRIPTION_MAX, BREW_DESCRIPTION_MIN)
+    if (!d) return { error: `Describe the coffee in a few words (up to ${BREW_DESCRIPTION_MAX} characters).` }
+    description = d
+  } else if (raw.source === 'photo') {
+    if (!Array.isArray(raw.images) || raw.images.length === 0 || raw.images.length > BREW_MAX_IMAGES) {
+      return { error: 'Add one or two photos of the bag.' }
+    }
+    for (const img of raw.images) {
+      if (typeof img !== 'string' || img.length === 0 || img.length > BREW_MAX_IMAGE_CHARS || !BASE64_RE.test(img)) {
+        return { error: 'That photo is too large or unreadable — try another.' }
+      }
+    }
+    images = raw.images as string[]
+  } else if (raw.source === 'entry') {
+    if (typeof raw.entryId !== 'string' || !UUID_RE.test(raw.entryId)) return { error: 'Pick a coffee from your journal.' }
+    entryId = raw.entryId
+  } else {
+    return { error: 'Describe the coffee, add a photo, or pick one from your journal.' }
+  }
+
+  const limited = await checkExtractionRateLimit(supabase, user.id)
+  if (limited) return { error: limited }
+
+  // The chosen journal entry (must be the caller's own) and their past brews of it.
+  let entry: BrewCoffee | undefined
+  let past: PastBrew[] = []
+  if (entryId) {
+    const { data: e } = await supabase.from('coffee_entries')
+      .select('coffee_name, roaster_name, origin_country, flavor_notes, metadata')
+      .eq('id', entryId).eq('user_id', user.id).maybeSingle()
+    if (!e) return { error: "Couldn't find that coffee in your journal." }
+    const meta = (e.metadata ?? {}) as Record<string, unknown>
+    entry = {
+      name: e.coffee_name ?? null, roaster: e.roaster_name ?? null,
+      origin: splitList(e.origin_country, 4), process: splitList(meta.process, 3),
+      variety: splitList(meta.variety, 4), flavor_notes: splitList(Array.isArray(e.flavor_notes) ? e.flavor_notes : [], 8),
+    }
+    const { data: rows } = await supabase.from('coffee_entries')
+      .select('coffee_name, roaster_name, brewing_type, entry_type, rating, notes, logged_at, created_at')
+      .eq('user_id', user.id).order('created_at', { ascending: false }).limit(500)
+    const k = key(e.roaster_name, e.coffee_name)
+    past = (rows ?? []).filter(r => key(r.roaster_name, r.coffee_name) === k).slice(0, BREW_MAX_PAST).map(r => ({
+      method: r.brewing_type ?? null,
+      setting: settingOf(r.entry_type),
+      rating: toRatingNum(r.rating),
+      notes: typeof r.notes === 'string' ? r.notes.slice(0, 400) : null,
+      date: String(r.logged_at ?? r.created_at ?? '').slice(0, 10) || null,
+    }))
+  }
+
+  // Their palate profile, if one exists (read only; never rebuilt here).
+  const { data: palateRow } = await supabase.from('palate_profiles').select('profile').eq('user_id', user.id).maybeSingle()
+  const pp = (palateRow?.profile ?? null) as { headline?: string | null; loves?: string[]; less_keen?: string[] } | null
+  const palate = pp ? { headline: pp.headline ?? null, loves: pp.loves ?? [], less_keen: pp.less_keen ?? [] } : null
+
+  const prompt = buildBrewPrompt({
+    source: raw.source as 'text' | 'photo' | 'entry',
+    description, entry, past,
+    equipment: (profile.brew_equipment as string | null) ?? null,
+    conditions, palate,
+  })
+
+  let text: string
+  try {
+    ;({ text } = await generateText({
+      model: google('gemini-3.5-flash-lite'),
+      maxRetries: 0,
+      messages: [{
+        role: 'user',
+        content: [
+          ...images.map(b64 => ({ type: 'image' as const, image: b64, mimeType: 'image/jpeg' as const })),
+          { type: 'text' as const, text: prompt },
+        ],
+      }],
+    }))
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    if (msg.includes('429') || /resource.?exhausted|rate.?limit/i.test(msg)) {
+      return { error: 'The AI service is busy right now — please wait a moment and try again.' }
+    }
+    console.error('Brew Buddy error:', msg)
+    return { error: 'Something went wrong — please try again.' }
+  }
+
+  // Count the call against the shared budget whether or not the reply is usable.
+  await supabase.from('image_extract_log').insert({ user_id: user.id })
+
+  try {
+    return { recipe: sanitizeRecipe(JSON.parse(extractJson(text))) }
+  } catch (err) {
+    if (err instanceof NotACoffeeError) {
+      return { error: raw.source === 'photo'
+        ? "Couldn't find a coffee bag in that photo — try a clear shot of the label."
+        : "Couldn't tell which coffee that is — add the roaster or origin." }
+    }
+    return { error: "Couldn't put a recipe together this time — please try again." }
+  }
+}

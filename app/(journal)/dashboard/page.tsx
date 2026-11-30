@@ -30,6 +30,7 @@ export default async function DashboardPage() {
   const canTrain = canUse(profile, 'train')
   const canCompare = canUse(profile, 'comparison')
   const canMatch = canUse(profile, 'coffeeMatch')
+  const canBrew = canUse(profile, 'brewBuddy')
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans selection:bg-zinc-900 selection:text-white flex flex-col">
@@ -72,6 +73,7 @@ export default async function DashboardPage() {
           canTrain={canTrain}
           canCompare={canCompare}
           canMatch={canMatch}
+          canBrew={canBrew}
         />
       </main>
     </div>

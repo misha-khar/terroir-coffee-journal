@@ -9,7 +9,7 @@ import { ACCESS_TIER, ACCESS_TIERS, ACCESS_TIER_LABEL, type AccessTier } from '@
 const TIER_DESCRIPTION: Record<AccessTier, string> = {
   0: 'Logging, photo scan, share codes, past entries, stats',
   1: 'Adds AI insights & recs and the Train section',
-  2: 'Adds features in testing: voice logging, comparisons, “Will I like it?”',
+  2: 'Adds features in testing: voice logging, comparisons, “Will I like it?”, Brew Buddy',
 }
 
 interface UserStat {

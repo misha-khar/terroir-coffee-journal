@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import SettingsForm from '@/components/SettingsForm'
+import BrewEquipmentForm from '@/components/BrewEquipmentForm'
+import { canUse } from '@/lib/access'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
@@ -50,6 +52,12 @@ export default async function SettingsPage() {
         currentTheme={profile?.theme || 'default'}
         currentIsPublic={!!profile?.is_public_archive}
       />
+
+      {canUse(profile, 'brewBuddy') && (
+        <div className="mt-6">
+          <BrewEquipmentForm initial={(profile?.brew_equipment as string | null) ?? null} />
+        </div>
+      )}
     </div>
   )
 }
