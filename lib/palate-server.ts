@@ -14,6 +14,7 @@ import {
 import {
   type PalateProfileData, TAG_BATCH,
   buildTagPrompt, sanitizeTags, buildProfilePrompt, sanitizeProfile, summaryHeader, unsupportedTerms,
+  worthRevisiting, revisitSection,
 } from '@/lib/palate-ai'
 
 export const PALATE_MODEL = 'gemini-3.5-flash-lite'
@@ -148,9 +149,11 @@ export async function ensurePalateProfile(
     built ??= fallback
     if (!built) throw lastErr ?? new Error('Profile build failed')
     const { summary, data } = built
+    data.worth_revisiting = worthRevisiting(entries, tags, stats.baseline.median)
+    const revisit = revisitSection(data.worth_revisiting)
 
     const profile: SavedProfile = {
-      summary: `${summaryHeader(stats)}\n\n${summary}`,
+      summary: [summaryHeader(stats), summary, revisit].filter(Boolean).join('\n\n'),
       profile: data,
       stats,
       note_tags: tags,

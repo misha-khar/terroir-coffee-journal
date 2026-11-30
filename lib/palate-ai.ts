@@ -129,12 +129,12 @@ Write "summary_markdown" for the drinker (speak to them as "you"). It is the ful
 - 1–4 bullets
 
 ### Brew methods            (only if the rule below applies)
-### Worth another try       (only if there are recipe-flagged coffees)
 
 Rules:
 - No greeting or preamble before the opening line.
-- Only include a brew method section if by_method or same_coffee_different_methods shows a real difference, and cite the ratings that show it (e.g. "you rated Bleeding Hearts 7 as a milk drink but 5.5 as filter"). Otherwise leave it out and return "methods": [].
-- If there are home brews that look held back by the recipe, add a short "Worth another try" list with the coffee name and what to change.
+- The opening line may only mention things that appear in your "What you rate highly" bullets, and must not contradict STATS (never call a group a favourite if it's among their lowest).
+- Only include a brew method section if by_method or same_coffee_different_methods shows a real difference. Each method point must compare EITHER their average ratings for two methods (e.g. "milk drinks average 7.4, filter 4.9") OR the same coffee made two ways (e.g. "you rated Bleeding Hearts 7 as a milk drink but 5.5 as filter"). Never compare two different coffees. Otherwise leave it out and return "methods": [].
+- Do NOT write a "Worth another try" section; it is added separately from their notes.
 - Cite specifics from the data ("your Ethiopian naturals average 8.1"). Keep it under about 250 words.
 - Every number must say exactly what it measures, using that group's own figure from STATS (e.g. "Colombia averages 7.0; your carbonic maceration lots average 7.8"). Never merge different groups into one figure or range, and never attach one group's average to another.
 - Make each point once: no repeated bullets or restated conclusions.
@@ -149,7 +149,6 @@ Return ONLY valid JSON, no markdown fences:
   "loves": string[],                          // up to 5 short, specific points
   "less_keen": string[],                      // up to 4
   "methods": string[],                        // up to 3 method points, each citing the ratings that show it; [] if the data doesn't show any
-  "worth_revisiting": [{"id": number, "why": string}],  // up to 4 coffee ids from COFFEES with a recipe flag
   "confidence": "low" | "medium" | "high"
 }
 
@@ -191,6 +190,64 @@ export function stripEmptySections(md: string): string {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
+/** Remove a markdown section (its heading and body) whose heading matches `title`. */
+export function stripSection(md: string, title: RegExp): string {
+  const lines = md.split('\n')
+  const out: string[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const level = headingLevel(lines[i])
+    if (level && title.test(lines[i])) {
+      let j = i + 1
+      while (j < lines.length) {
+        const l = headingLevel(lines[j])
+        if (l && l <= level) break
+        j++
+      }
+      i = j - 1
+      continue
+    }
+    out.push(lines[i])
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
+
+export type RevisitItem = PalateProfileData['worth_revisiting'][number]
+
+/**
+ * Coffees worth another try, from the recipe flags only: every "clear" flag,
+ * and "possible" flags rated below the person's typical rating. One line per
+ * coffee (roaster + name), clearest and lowest-rated first, at most 5.
+ */
+export function worthRevisiting(entries: PalateEntry[], tags: NoteTags, typical: number): RevisitItem[] {
+  const picked = new Map<string, { e: PalateEntry; tag: RecipeTag; hint: string | null }>()
+  for (const e of entries) {
+    const t = tags[e.id]
+    if (!t || t.tag === 'none' || e.rating === null || e.setting === 'cafe') continue
+    if (t.tag === 'possible' && !(e.rating < typical)) continue
+    const key = `${(e.roaster ?? '').toLowerCase()}|${(e.name ?? e.id).toLowerCase()}`
+    const prev = picked.get(key)
+    const better = !prev || (t.tag === 'clear' && prev.tag !== 'clear') || (t.tag === prev.tag && e.rating < prev.e.rating!)
+    if (better) picked.set(key, { e, tag: t.tag, hint: t.hint ?? prev?.hint ?? null })
+  }
+  return [...picked.values()]
+    .sort((a, b) => (a.tag === b.tag ? a.e.rating! - b.e.rating! : a.tag === 'clear' ? -1 : 1))
+    .slice(0, 5)
+    .map(({ e, hint }) => ({ name: e.name, roaster: e.roaster, rating: e.rating, why: hint }))
+}
+
+const plain = (s: string) => s.replace(/[*_`#[\]<>|]/g, '').trim()
+
+/** Markdown for the "Worth another try" section, or '' if there's nothing to show. */
+export function revisitSection(items: RevisitItem[]): string {
+  if (items.length === 0) return ''
+  const lines = items.map(i => {
+    const who = [i.roaster && plain(i.roaster), i.rating !== null ? `rated ${i.rating}` : null].filter(Boolean).join(', ')
+    const why = i.why ? plain(i.why) : 'your notes suggest the recipe held it back'
+    return `- **${plain(i.name ?? 'Untitled')}**${who ? ` (${who})` : ''}: ${why}`
+  })
+  return `### Worth another try\n${lines.join('\n')}`
+}
+
 /** Descriptors the data never contains unless the person wrote them in their notes. */
 const OUTSIDE_TERMS = /\b(altitude|elevation|masl|high[- ]grown|acidity|acidic)\b/gi
 
@@ -209,23 +266,11 @@ export function sanitizeProfile(raw: unknown, highlights: IndexedEntry[], opts: 
   const r = asObj(raw)
   const rawSummary = clip(r.summary_markdown, 6000)
   if (!rawSummary) throw new Error('Missing summary')
-  const summary = stripEmptySections(rawSummary)
+  // "Worth another try" is built in code from the recipe flags; drop any the AI wrote.
+  const summary = stripEmptySections(stripSection(rawSummary, /worth (another|a second) (try|go|look)|revisit/i))
   // A one-line "summary" (just the headline) isn't a profile.
   if (countBullets(summary) < (opts.lowData ? 1 : 3)) throw new ThinSummaryError('Summary has no sections')
-  const byId = new Map(highlights.map(h => [h.id, h]))
-  const revisit: PalateProfileData['worth_revisiting'] = []
-  const seen = new Set<number>()
-  if (Array.isArray(r.worth_revisiting)) {
-    for (const w of r.worth_revisiting) {
-      if (typeof w !== 'object' || w === null) continue
-      const id = Number((w as Record<string, unknown>).id)
-      const h = byId.get(id)
-      if (!h || seen.has(id) || !h.recipe) continue
-      seen.add(id)
-      revisit.push({ name: h.name, roaster: h.roaster, rating: h.rating, why: clip((w as Record<string, unknown>).why, 160) })
-      if (revisit.length >= 4) break
-    }
-  }
+  void highlights
   return {
     summary,
     data: {
@@ -233,7 +278,7 @@ export function sanitizeProfile(raw: unknown, highlights: IndexedEntry[], opts: 
       loves: strList(r.loves, 5, 200),
       less_keen: strList(r.less_keen, 4, 200),
       methods: strList(r.methods, 3, 200),
-      worth_revisiting: revisit,
+      worth_revisiting: [],   // filled in by the server from the recipe flags
       confidence: r.confidence === 'high' || r.confidence === 'medium' || r.confidence === 'low' ? r.confidence : 'low',
     },
   }
