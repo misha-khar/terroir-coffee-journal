@@ -30,7 +30,12 @@ export interface BrewCoffee {
   flavor_notes: string[] | null
 }
 
-export interface BrewStep { at: string | null; action: string; water_g: number | null }
+export interface BrewStep {
+  at: string | null
+  action: string
+  water_g: number | null   // running total after this step
+  pour_g: number | null    // how much to add in this step (computed in code)
+}
 
 export interface BrewRecipe {
   coffee: BrewCoffee
@@ -125,9 +130,9 @@ Rules:
 - Use only gear they listed. If what they asked for needs gear they don't list (e.g. espresso with no machine), pick the closest method they can do and say so in "equipment_notes". If they listed no gear, assume a common pourover setup and say so.
 - Honour their wishes for this brew (method, clarity vs sweetness vs body, strength, time). If none, aim for what suits this coffee and their palate.
 - If past brews of this coffee mention a recipe and how it went, build on it: keep what worked, change what their notes complained about.
-- Grind: if they listed a grinder, give a setting on that grinder's own scale only if you're confident of it; otherwise describe the grind (e.g. "medium-fine, like table salt") and say it's a starting point. Never invent a grinder they don't have.
+- Grind: if they listed a grinder, ALWAYS give a setting on that grinder's own scale (a single value or a narrow range, e.g. "8.0" or "7.5–8.5 clicks"), plus a plain description ("medium-fine, like table salt"). If they listed no grinder, give only the description. Never invent a grinder they don't have.
 - Water: only give mineral/water advice if they listed water details or the coffee clearly needs it.
-- Steps: short, concrete, with times and cumulative water weights for pourover; for espresso give dose, yield and time.
+- Steps: one step per pour (bloom, each pour, drawdown/finish), each with its start time and a short instruction under 10 words (e.g. "Bloom, swirl gently", "Pour in slow circles to the edge"). For each pour give the running total water after it in "water_g". For espresso, use 1–3 steps (pre-infusion if relevant, the shot with yield and time).
 - Be honest and specific. No greeting or preamble. Don't invent facts about the coffee that aren't in the data.
 - Set "is_coffee" to false if the input clearly isn't a coffee.
 
@@ -144,7 +149,7 @@ Return ONLY valid JSON, no markdown fences:
   "water_temp_c": number,
   "water": string|null,
   "filter": string|null,
-  "steps": [{ "at": string|null, "action": string, "water_g": number|null }],   // "at" like "0:00"; water_g = cumulative total after this step
+  "steps": [{ "at": string, "action": string, "water_g": number|null }],   // "at" like "0:00"; water_g = running total after this step (null for steps with no water)
   "total_time": string|null,              // e.g. "2:45-3:00"
   "why": string[],                        // 2-4 reasons this suits the coffee, their wishes and their palate
   "adjust": [{ "if": string, "then": string }],   // 2-4 fixes, e.g. if sour then grind finer
@@ -189,11 +194,30 @@ export function sanitizeRecipe(raw: unknown): BrewRecipe {
       const action = clip(o.action, 240)
       if (!action) continue
       const w = num(o.water_g)
-      steps.push({ at: clip(o.at, 12), action, water_g: w !== null && w >= 0 && w <= 1200 ? Math.round(w) : null })
+      steps.push({ at: clip(o.at, 12), action, water_g: w !== null && w >= 0 && w <= 1200 ? Math.round(w) : null, pour_g: null })
       if (steps.length >= 10) break
     }
   }
   if (steps.length === 0) throw new Error('No steps')
+  // Per-pour amounts from the running totals. Only when the totals only go up;
+  // otherwise leave them out rather than show nonsense.
+  let prev = 0
+  let rising = true
+  for (const s of steps) {
+    if (s.water_g === null) continue
+    if (s.water_g < prev) { rising = false; break }
+    prev = s.water_g
+  }
+  if (rising) {
+    prev = 0
+    for (const s of steps) {
+      if (s.water_g === null) continue
+      s.pour_g = s.water_g - prev > 0 ? s.water_g - prev : null
+      prev = s.water_g
+    }
+  } else {
+    for (const s of steps) s.water_g = null
+  }
 
   const adjust: { if: string; then: string }[] = []
   if (Array.isArray(r.adjust)) {

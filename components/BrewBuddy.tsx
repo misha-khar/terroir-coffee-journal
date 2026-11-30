@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Camera, Loader2, RotateCcw, Search, Wrench, X, Check, Thermometer, Scale, Timer, Droplets, Gauge, Coffee } from 'lucide-react'
+import { Camera, Loader2, RotateCcw, Search, Wrench, X, Coffee } from 'lucide-react'
 import { suggestBrewRecipe, type BrewInput } from '@/app/actions/brew-buddy'
 import { compressImageFile } from '@/lib/image-compress'
 import {
@@ -232,77 +232,86 @@ export default function BrewBuddy({ equipment, entries }: { equipment: string | 
   )
 }
 
-function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-border bg-muted/30 px-4 py-3 space-y-1">
-      <p className="text-[8px] font-black uppercase tracking-[0.25em] text-muted-foreground/60 flex items-center gap-1.5">{icon} {label}</p>
-      <p className="text-sm font-black text-foreground">{value}</p>
+    <div className="flex items-start justify-between gap-4 py-3">
+      <dt className="text-[9px] font-black uppercase tracking-[0.25em] text-muted-foreground/70 pt-1">{label}</dt>
+      <dd className="text-right">{children}</dd>
     </div>
   )
 }
 
 function RecipeCard({ recipe: r, onBack }: { recipe: BrewRecipe; onBack: () => void }) {
-  const coffeeLine = [r.coffee.roaster, r.coffee.origin?.join(', '), r.coffee.process?.join(', ')].filter(Boolean).join(' · ')
+  const coffeeLine = [r.coffee.name, r.coffee.roaster].filter(Boolean).join(' · ')
   return (
-    <div className="p-6 md:p-10 bg-card border border-border rounded-[2.5rem] shadow-sm space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500" data-testid="recipe">
+    <div className="p-6 md:p-10 bg-card border border-border rounded-[2.5rem] shadow-sm space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500" data-testid="recipe">
       <div className="space-y-1">
-        <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">{r.coffee.name ?? 'Your coffee'}{coffeeLine ? ` · ${coffeeLine}` : ''}</p>
+        {coffeeLine && <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">{coffeeLine}</p>}
         <h2 className="text-3xl font-black italic uppercase tracking-tighter text-foreground leading-none">{r.method}</h2>
         {r.summary && <p className="text-sm text-muted-foreground leading-relaxed pt-1">{r.summary}</p>}
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-        <Stat icon={<Scale size={10} />} label="Dose" value={`${r.dose_g} g`} />
-        <Stat icon={<Droplets size={10} />} label={r.is_espresso ? 'Yield' : 'Water'} value={`${r.water_g} g`} />
-        <Stat icon={<Gauge size={10} />} label="Ratio" value={`1:${r.ratio}`} />
-        <Stat icon={<Coffee size={10} />} label="Grind" value={r.grind.setting ?? r.grind.description ?? '—'} />
-        <Stat icon={<Thermometer size={10} />} label="Water temp" value={r.water_temp_c !== null ? `${r.water_temp_c}°C / ${r.water_temp_f}°F` : '—'} />
-        <Stat icon={<Timer size={10} />} label="Total time" value={r.total_time ?? '—'} />
-      </div>
-      {r.grind.setting && r.grind.description && <p className="text-[11px] text-muted-foreground -mt-3">Grind: {r.grind.description}</p>}
-      {(r.filter || r.water) && (
-        <div className="text-[11px] text-muted-foreground space-y-1">
-          {r.filter && <p><span className="font-black uppercase tracking-widest text-[9px]">Filter</span> · {r.filter}</p>}
-          {r.water && <p><span className="font-black uppercase tracking-widest text-[9px]">Water</span> · {r.water}</p>}
-        </div>
-      )}
+      {/* 1. The settings */}
+      <section className="space-y-2" aria-labelledby="recipe-settings">
+        <h3 id="recipe-settings" className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">Settings</h3>
+        <dl className="divide-y divide-border border-y border-border" data-testid="recipe-settings">
+          <Row label="Water temp">
+            <span className="text-base font-black text-foreground">{r.water_temp_c !== null ? `${r.water_temp_c}°C` : 'Just off the boil'}</span>
+            {r.water_temp_f !== null && <span className="block text-[11px] text-muted-foreground">{r.water_temp_f}°F</span>}
+          </Row>
+          <Row label="Grind">
+            <span className="text-base font-black text-foreground">{r.grind.setting ?? r.grind.description ?? 'Medium'}</span>
+            {r.grind.setting && r.grind.description && <span className="block text-[11px] text-muted-foreground">{r.grind.description}</span>}
+            {r.grind.setting && (
+              <span className="block text-[10px] text-muted-foreground/70 max-w-[16rem] ml-auto pt-1" data-testid="grind-calibration">
+                Settings vary with grinder calibration, so treat this as a starting point.
+              </span>
+            )}
+          </Row>
+          <Row label={r.is_espresso ? 'Coffee in : out' : 'Coffee : water'}>
+            <span className="text-base font-black text-foreground">{r.dose_g} g : {r.water_g} g</span>
+            <span className="block text-[11px] text-muted-foreground">1:{r.ratio}{r.is_espresso ? ' (yield)' : ''}</span>
+          </Row>
+          {r.total_time && (
+            <Row label={r.is_espresso ? 'Shot time' : 'Total time'}>
+              <span className="text-base font-black text-foreground">{r.total_time}</span>
+            </Row>
+          )}
+          {r.filter && <Row label="Filter"><span className="text-sm font-bold text-foreground">{r.filter}</span></Row>}
+          {r.water && <Row label="Water"><span className="text-sm text-muted-foreground max-w-[16rem] block">{r.water}</span></Row>}
+        </dl>
+      </section>
 
-      <div className="space-y-3">
-        <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">Steps</p>
-        <ol className="space-y-2">
+      {/* 2. The pours */}
+      <section className="space-y-3" aria-labelledby="recipe-steps">
+        <h3 id="recipe-steps" className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">{r.is_espresso ? 'The shot' : 'The pours'}</h3>
+        <ol className="space-y-2" data-testid="recipe-steps">
           {r.steps.map((s, i) => (
-            <li key={i} className="flex gap-3 text-sm">
-              <span className="shrink-0 w-12 text-[11px] font-black text-foreground tabular-nums">{s.at ?? `${i + 1}.`}</span>
-              <span className="flex-1 text-muted-foreground leading-relaxed">{s.action}</span>
-              {s.water_g !== null && <span className="shrink-0 text-[11px] font-black text-foreground tabular-nums">{s.water_g} g</span>}
+            <li key={i} className="flex gap-4 rounded-2xl border border-border bg-muted/30 px-4 py-3">
+              <span className="shrink-0 w-12 text-sm font-black text-foreground tabular-nums">{s.at ?? `${i + 1}.`}</span>
+              <span className="flex-1 space-y-0.5">
+                <span className="block text-sm font-bold text-foreground">{s.action}</span>
+                {s.pour_g !== null && s.water_g !== null && (
+                  <span className="block text-[11px] text-muted-foreground tabular-nums">Pour {s.pour_g} g · {s.water_g} g total</span>
+                )}
+              </span>
             </li>
           ))}
         </ol>
-      </div>
-
-      {r.why.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">Why this recipe</p>
-          <ul className="space-y-1.5">
-            {r.why.map((w, i) => <li key={i} className="text-sm text-muted-foreground flex gap-2"><Check size={14} className="shrink-0 mt-0.5" />{w}</li>)}
-          </ul>
-        </div>
-      )}
+      </section>
 
       {r.adjust.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">If it tastes…</p>
-          <ul className="space-y-1.5">
+        <section className="space-y-2" aria-labelledby="recipe-adjust">
+          <h3 id="recipe-adjust" className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">If it tastes…</h3>
+          <ul className="space-y-1">
             {r.adjust.map((a, i) => (
               <li key={i} className="text-sm text-muted-foreground"><span className="font-black text-foreground">{a.if}</span> → {a.then}</li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
 
       {r.equipment_notes && <p className="text-[11px] text-muted-foreground border-l-2 border-border pl-3">{r.equipment_notes}</p>}
-
-      <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/40">A starting point. Taste and adjust.</p>
 
       <button type="button" onClick={onBack}
         className="flex items-center gap-2 mx-auto px-6 py-3 bg-card border border-border rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all">
