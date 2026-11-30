@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { BREW_HISTORY_MAX, type BrewHistoryItem } from '@/lib/brew-history'
 import { google } from '@ai-sdk/google'
 import { generateText } from 'ai'
 import { canUse } from '@/lib/access'
@@ -48,7 +50,33 @@ export type BrewInput =
   | { source: 'photo'; images: string[]; conditions?: string }
   | { source: 'entry'; entryId: string; conditions?: string }
 
-export type BrewResponse = { recipe: BrewRecipe; error?: undefined } | { error: string; recipe?: undefined }
+export type BrewResponse =
+  | { recipe: BrewRecipe; saved: BrewHistoryItem | null; error?: undefined }
+  | { error: string; recipe?: undefined; saved?: undefined }
+
+/**
+ * Save a recipe and delete the user's older ones beyond the newest two.
+ * Best effort: a storage failure never loses the recipe the user is looking at.
+ */
+async function saveRecipe(userId: string, recipe: BrewRecipe, conditions: string | null): Promise<BrewHistoryItem | null> {
+  try {
+    const admin = createAdminClient()
+    const { data: row, error } = await admin.from('brew_recipes')
+      .insert({ user_id: userId, recipe, conditions }).select('id, created_at').single()
+    if (error || !row) { console.error('Brew recipe save failed:', error?.message); return null }
+    const { data: all } = await admin.from('brew_recipes').select('id, created_at')
+      .eq('user_id', userId).order('created_at', { ascending: false })
+    const old = (all ?? []).slice(BREW_HISTORY_MAX).map(r => r.id as string)
+    if (old.length) {
+      const { error: delErr } = await admin.from('brew_recipes').delete().eq('user_id', userId).in('id', old)
+      if (delErr) console.error('Brew recipe prune failed:', delErr.message)
+    }
+    return { id: row.id as string, at: row.created_at as string, conditions, recipe }
+  } catch (err) {
+    console.error('Brew recipe save failed:', err instanceof Error ? err.message : err)
+    return null
+  }
+}
 
 const key = (roaster: unknown, name: unknown) =>
   `${String(roaster ?? '').trim().toLowerCase()}|${String(name ?? '').trim().toLowerCase()}`
@@ -159,7 +187,8 @@ export async function suggestBrewRecipe(input: BrewInput): Promise<BrewResponse>
   await supabase.from('image_extract_log').insert({ user_id: user.id })
 
   try {
-    return { recipe: sanitizeRecipe(JSON.parse(extractJson(text))) }
+    const recipe = sanitizeRecipe(JSON.parse(extractJson(text)))
+    return { recipe, saved: await saveRecipe(user.id, recipe, conditions) }
   } catch (err) {
     if (err instanceof NotACoffeeError) {
       return { error: raw.source === 'photo'

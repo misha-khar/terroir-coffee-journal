@@ -1,14 +1,12 @@
 'use client'
 
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Camera, Loader2, RotateCcw, Search, Wrench, X, Coffee, History } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { suggestBrewRecipe, type BrewInput } from '@/app/actions/brew-buddy'
 import { compressImageFile } from '@/lib/image-compress'
-import {
-  BREW_HISTORY_MAX, historyKey, parseHistory, addToHistory, readHistoryRaw, saveHistory, subscribeHistory, type BrewHistoryItem,
-} from '@/lib/brew-history'
+import { BREW_HISTORY_MAX, addToHistory, type BrewHistoryItem } from '@/lib/brew-history'
 import {
   BREW_DESCRIPTION_MIN, BREW_DESCRIPTION_MAX, BREW_MAX_IMAGES, CONDITIONS_MAX, type BrewRecipe,
 } from '@/lib/brew-buddy'
@@ -29,11 +27,9 @@ const SOURCES: { id: Source; label: string }[] = [
   { id: 'entry', label: 'From my journal' },
 ]
 
-export default function BrewBuddy({ equipment, entries, userId }: { equipment: string | null; entries: JournalOption[]; userId: string }) {
-  // Last two recipes, from this browser's storage (empty during server render).
-  const storageKey = historyKey(userId)
-  const historyRaw = useSyncExternalStore(subscribeHistory, () => readHistoryRaw(storageKey), () => null)
-  const history = useMemo(() => parseHistory(historyRaw), [historyRaw])
+export default function BrewBuddy({ equipment, entries, initialHistory = [] }: { equipment: string | null; entries: JournalOption[]; initialHistory?: BrewHistoryItem[] }) {
+  // The user's two latest recipes (saved on the server).
+  const [history, setHistory] = useState<BrewHistoryItem[]>(initialHistory)
   const topRef = useRef<HTMLDivElement>(null)
 
   const [source, setSource] = useState<Source>('text')
@@ -91,8 +87,8 @@ export default function BrewBuddy({ equipment, entries, userId }: { equipment: s
       if (res.error !== undefined) { setError(res.error); setPhase('idle') }
       else {
         setRecipe(res.recipe); setPhase('done')
-        const item: BrewHistoryItem = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, at: new Date().toISOString(), conditions: cond ?? null, recipe: res.recipe }
-        saveHistory(storageKey, addToHistory(parseHistory(readHistoryRaw(storageKey)), item))
+        const saved = res.saved
+        if (saved) setHistory(prev => addToHistory(prev, saved))
       }
     } catch {
       if (attempt !== attemptRef.current) return
@@ -278,7 +274,7 @@ export default function BrewBuddy({ equipment, entries, userId }: { equipment: s
           </ul>
         )}
         <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/50">
-          Only your {BREW_HISTORY_MAX} latest recipes are saved, on this device.
+          Only your {BREW_HISTORY_MAX} latest recipes are saved.
         </p>
       </section>
     </div>

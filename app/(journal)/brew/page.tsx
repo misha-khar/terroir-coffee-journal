@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, Coffee } from 'lucide-react'
 import BrewBuddy, { type JournalOption } from '@/components/BrewBuddy'
 import { toRatingNum } from '@/lib/palate'
+import { toHistory, BREW_HISTORY_MAX } from '@/lib/brew-history'
 
 // Recipe generation is one AI call, sometimes with photos.
 export const maxDuration = 60
@@ -24,6 +25,14 @@ export default async function BrewPage() {
 
   if (profile?.approved !== true) redirect('/pending')
   if (!canUse(profile, 'brewBuddy')) redirect('/dashboard?error=Access+Restricted')
+
+  const { data: recent } = await supabase
+    .from('brew_recipes')
+    .select('id, created_at, conditions, recipe')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(BREW_HISTORY_MAX)
+  const history = toHistory(recent ?? [])
 
   const { data: rows } = await supabase
     .from('coffee_entries')
@@ -66,7 +75,7 @@ export default async function BrewPage() {
           <p className="text-zinc-400 text-[10px] font-black uppercase tracking-[0.4em] italic">A recipe for your coffee and your gear</p>
         </header>
 
-        <BrewBuddy equipment={(profile.brew_equipment as string | null) ?? null} entries={entries} userId={user.id} />
+        <BrewBuddy equipment={(profile.brew_equipment as string | null) ?? null} entries={entries} initialHistory={history} />
       </main>
     </div>
   )
