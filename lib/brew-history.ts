@@ -17,7 +17,8 @@ export function looksLikeRecipe(r: unknown): r is BrewRecipe {
   if (typeof r !== 'object' || r === null) return false
   const o = r as Record<string, unknown>
   return typeof o.method === 'string' && typeof o.dose_g === 'number' && typeof o.water_g === 'number' &&
-    Array.isArray(o.steps) && typeof o.coffee === 'object' && o.coffee !== null && typeof o.grind === 'object' && o.grind !== null &&
+    Array.isArray(o.steps) && o.steps.every(s => typeof s === 'object' && s !== null && typeof (s as Record<string, unknown>).action === 'string') &&
+    typeof o.coffee === 'object' && o.coffee !== null && typeof o.grind === 'object' && o.grind !== null &&
     Array.isArray(o.adjust)
 }
 

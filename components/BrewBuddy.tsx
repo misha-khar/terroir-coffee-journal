@@ -263,7 +263,7 @@ export default function BrewBuddy({ equipment, entries, initialHistory = [] }: {
                     <span className="block text-xs font-black uppercase tracking-tight text-foreground truncate">
                       {[h.recipe.coffee.name ?? 'Coffee', h.recipe.method].join(' · ')}
                     </span>
-                    <span className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate">
+                    <span className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate" suppressHydrationWarning>
                       {[`${h.recipe.dose_g} g : ${h.recipe.water_g} g`, formatDistanceToNow(new Date(h.at), { addSuffix: true })].join(' · ')}
                     </span>
                     {h.conditions && <span className="block text-[11px] text-muted-foreground/80 truncate pt-0.5">“{h.conditions}”</span>}
@@ -340,7 +340,7 @@ function RecipeCard({ recipe: r, onBack }: { recipe: BrewRecipe; onBack: () => v
               <span className="shrink-0 w-12 text-sm font-black text-foreground tabular-nums">{s.at ?? `${i + 1}.`}</span>
               <span className="flex-1 space-y-0.5">
                 <span className="block text-sm font-bold text-foreground">{s.action}</span>
-                {s.pour_g !== null && s.water_g !== null && (
+                {typeof s.pour_g === 'number' && typeof s.water_g === 'number' && (
                   <span className="block text-[11px] text-muted-foreground tabular-nums">Pour {s.pour_g} g · {s.water_g} g total</span>
                 )}
               </span>
