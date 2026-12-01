@@ -1,4 +1,4 @@
--- Status: NOT YET APPLIED. Additive; apply before the app deploy.
+-- Status: APPLIED to production 2026-12-01 (version 20261201000510). Additive; applied before the app deploy.
 -- Brew Buddy's recent recipes. The server keeps only each user's 2 newest
 -- (older rows are deleted right after each insert). Users can read their
 -- own; only the server (service role) writes.

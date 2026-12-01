@@ -1,4 +1,4 @@
--- Status: NOT YET APPLIED. Additive; apply before the app deploy.
+-- Status: APPLIED to production 2026-12-01 (version 20261201000504). Additive; applied before the app deploy.
 -- Free-text list of a user's brewing gear (grinders, brewers, filters, water)
 -- for Brew Buddy. profiles uses column-level grants and the settings page
 -- selects *, so the column must be granted to authenticated in the same step.
