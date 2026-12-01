@@ -6,20 +6,21 @@ import { ArrowLeft, Coffee } from 'lucide-react'
 import BrewBuddy, { type JournalOption } from '@/components/BrewBuddy'
 import { toRatingNum } from '@/lib/palate'
 import { toHistory, BREW_HISTORY_MAX } from '@/lib/brew-history'
+import { toSaved, SAVED_TOTAL_MAX } from '@/lib/saved-recipes'
 
 // Recipe generation is one AI call, sometimes with photos.
 export const maxDuration = 60
 
 // Brew Buddy — Beta Tester and up. suggestBrewRecipe re-checks the same rule
 // on every request; this redirect only keeps the page tidy.
-export default async function BrewPage() {
+export default async function BrewPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/')
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('approved, access_tier, is_admin, brew_equipment')
+    .select('approved, access_tier, is_admin, brew_equipment, experience_level')
     .eq('id', user.id)
     .single()
 
@@ -33,6 +34,16 @@ export default async function BrewPage() {
     .order('created_at', { ascending: false })
     .limit(BREW_HISTORY_MAX)
   const history = toHistory(recent ?? [])
+
+  const { data: savedRows } = await supabase
+    .from('saved_recipes')
+    .select('id, entry_id, created_at, note, conditions, coffee_name, roaster_name, recipe')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(SAVED_TOTAL_MAX)
+  const saved = toSaved(savedRows ?? [])
+  const { saved: openSaved } = await searchParams
+  const openSavedId = typeof openSaved === 'string' && saved.some(s => s.id === openSaved) ? openSaved : null
 
   const { data: rows } = await supabase
     .from('coffee_entries')
@@ -75,7 +86,7 @@ export default async function BrewPage() {
           <p className="text-zinc-400 text-[10px] font-black uppercase tracking-[0.4em] italic">A recipe for your coffee and your gear</p>
         </header>
 
-        <BrewBuddy equipment={(profile.brew_equipment as string | null) ?? null} entries={entries} initialHistory={history} />
+        <BrewBuddy equipment={(profile.brew_equipment as string | null) ?? null} entries={entries} initialHistory={history} initialSaved={saved} openSavedId={openSavedId} experienceLevel={(profile.experience_level as string | null) ?? 'Beginner'} />
       </main>
     </div>
   )

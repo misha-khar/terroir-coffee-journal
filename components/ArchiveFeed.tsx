@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback } from 'react'
 import ArchiveFilters, { FilterCriteria } from './ArchiveFilters'
 import CoffeeViewCard from './CoffeeViewCard'
+import { coffeeKey, type SavedRecipe } from '@/lib/saved-recipes'
 import LogEntryForm from './LogEntryForm'
 import {
   Globe, MapPin, Heart, ChevronRight,
@@ -21,7 +22,7 @@ export interface CoffeeLog {
   brewing_type: string | null;
   logged_at: string;
   buy_again: string | null;
-  rating: number;
+  rating: number | null;
   flavor_notes: string[];
   notes: string;
   share_code?: string; 
@@ -51,12 +52,14 @@ interface ArchiveFeedProps {
   initialLogs: any[]
   experienceLevel: string
   isPublic: boolean // <--- The Sovereignty Flag
+  savedRecipes?: SavedRecipe[]
 }
 
 export default function ArchiveFeed({ 
   initialLogs: rawLogs = [], 
   experienceLevel,
-  isPublic // Receive the prop here
+  isPublic, // Receive the prop here
+  savedRecipes = [],
 }: ArchiveFeedProps) {
   const [viewingLog, setViewingLog] = useState<CoffeeLog | null>(null)
   const [editingLog, setEditingLog] = useState<CoffeeLog | null>(null)
@@ -199,6 +202,11 @@ export default function ArchiveFeed({
                 </div>
 
                 <div className="flex items-center gap-6 shrink-0 ml-4">
+                  {log.rating == null ? (
+                    <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground bg-muted border border-border rounded-full px-3 py-1" data-testid="not-tasted">
+                      Not tasted yet
+                    </span>
+                  ) : (
                   <div className="flex items-baseline gap-1">
                     <span className={`${detailLevel === 'low' ? 'text-2xl' : 'text-4xl'} font-black italic tracking-tighter text-foreground`}>
                       {Math.floor(log.rating)}
@@ -207,6 +215,7 @@ export default function ArchiveFeed({
                       {log.rating % 1 === 0 ? '.0' : '.5'}
                     </span>
                   </div>
+                  )}
                   {detailLevel !== 'low' && (
                     <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground/50 group-hover:bg-primary group-hover:text-primary-foreground transition-all shadow-sm">
                       <ChevronRight size={18} />
@@ -239,6 +248,7 @@ export default function ArchiveFeed({
           log={viewingLog}
           experienceLevel={experienceLevel}
           isPublic={isPublic}
+          savedRecipes={savedRecipes.filter(s => coffeeKey(s.roaster, s.coffeeName) === coffeeKey(viewingLog.roaster_name, viewingLog.coffee_name))}
           onClose={() => setViewingLog(null)}
           onEdit={() => { setViewingLog(null); setEditingLog(viewingLog) }}
           onRelog={() => { setViewingLog(null); setRelogLog(viewingLog) }}

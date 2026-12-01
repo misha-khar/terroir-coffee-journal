@@ -22,7 +22,7 @@ import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
 import VoiceCapture from '@/components/VoiceCapture'
 import type { VoiceExtractedData } from '@/lib/coffee-extract'
 
-interface CoffeeLog {
+export interface CoffeeLog {
   id: string;
   coffee_name: string | null;
   roaster_name: string;
@@ -32,7 +32,7 @@ interface CoffeeLog {
   brewing_type: string | null;
   logged_at: string;
   buy_again: string | null;
-  rating: number;
+  rating: number | null;
   flavor_notes: string[];
   notes: string;
   share_code?: string;
@@ -49,6 +49,12 @@ interface LogEntryFormProps {
   initialImportCode?: string | null;
   experienceLevel: string;
   onClose: () => void;
+  /** Called with the saved entry's id after a successful save (before onClose). */
+  onSaved?: (entryId: string | null) => void;
+  /** Start with "Haven't tasted yet" switched on (e.g. logging a bag to save a recipe). */
+  defaultUntasted?: boolean;
+  /** Replaces the "Relogging …" banner text when prefilling for another reason. */
+  prefillNote?: string;
 }
 
 const COMBINED_ORIGINS = Array.from(
@@ -63,7 +69,7 @@ const CAFFEINE_LEVELS = [
   { label: 'Full Caf', value: '4' }
 ]
 
-export default function LogEntryForm({ initialData, prefillData, experienceLevel, initialImportCode, onClose }: LogEntryFormProps) {
+export default function LogEntryForm({ initialData, prefillData, experienceLevel, initialImportCode, onClose, onSaved, defaultUntasted = false, prefillNote }: LogEntryFormProps) {
   const boundAction = upsertCoffeeLog.bind(null, initialData?.id || null)
   const [state, formAction, isPending] = useActionState(boundAction, null)
 
@@ -96,6 +102,8 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   const otherOpen = otherChosen || (brewMethod.trim() !== '' && !presetMethod)
   const [rating, setRating] = useState(fillSource?.rating || 5)
   const [ratingText, setRatingText] = useState(String(fillSource?.rating || 5))
+  // Editing an unrated entry keeps it unrated until the user switches this off.
+  const [untasted, setUntasted] = useState(initialData ? initialData.rating == null : defaultUntasted)
   const [notes, setNotes] = useState(initialData?.notes || '')   // blank for relog — fresh session
   const [caffeine, setCaffeine] = useState(fillSource?.metadata?.caffeine || '4')
   const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || new Date().toISOString().split('T')[0])   // today for relog
@@ -244,7 +252,12 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   const handleAddProcess = (val: string) => { if (val.trim() && !processes.includes(val.trim())) { setProcesses([...processes, val.trim()]); setCurrentProcessInput(''); } }
   const handleAddNote = () => { if (currentNote.trim() && !flavorNotes.includes(currentNote.trim())) { setFlavorNotes([...flavorNotes, currentNote.trim()]); setCurrentNote(''); } }
 
-  useEffect(() => { if (state?.success) onClose() }, [state, onClose])
+  useEffect(() => {
+    if (state?.success) {
+      onSaved?.((state as { entryId?: string }).entryId ?? null)
+      onClose()
+    }
+  }, [state, onClose, onSaved])
 
   return (
     <div className="relative w-full max-w-xl rounded-t-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[95dvh] flex flex-col font-sans overflow-hidden animate-in slide-in-from-bottom duration-500">
@@ -272,7 +285,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
             <div className="flex items-center gap-2.5 rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3">
               <RotateCcw size={14} className="text-primary shrink-0" />
               <p className="text-[9px] font-black uppercase tracking-[0.15em] text-primary/80">
-                Relogging {prefillData.coffee_name || prefillData.roaster_name} — adjust as needed
+                {prefillNote ?? `Relogging ${prefillData.coffee_name || prefillData.roaster_name} — adjust as needed`}
               </p>
             </div>
           )}
@@ -568,6 +581,19 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
         {/* FOOTER: Rating and Buy Again */}
         <section className="bg-primary p-8 md:p-12 space-y-12 text-primary-foreground shrink-0">
+          {/* Haven't tasted yet: log the bag now, score it later */}
+          <label className="flex items-center justify-between gap-4 cursor-pointer">
+            <span className="space-y-0.5">
+              <span className="block text-[10px] font-black uppercase tracking-[0.3em] italic">Haven&apos;t tasted yet</span>
+              <span className="block text-[10px] opacity-50">Log the bag now and add your score after you brew it.</span>
+            </span>
+            <input type="checkbox" className="sr-only peer" checked={untasted} onChange={e => setUntasted(e.target.checked)} aria-label="Haven't tasted yet" />
+            <span aria-hidden className="relative h-7 w-12 shrink-0 rounded-full bg-primary-foreground/20 transition-colors peer-checked:bg-primary-foreground after:absolute after:top-1 after:left-1 after:h-5 after:w-5 after:rounded-full after:bg-primary after:transition-transform peer-checked:after:translate-x-5" />
+          </label>
+          {untasted && <input type="hidden" name="untasted" value="true" />}
+          {state?.error && <p role="alert" className="text-[10px] font-black uppercase tracking-wider text-primary-foreground bg-destructive/80 rounded-xl px-4 py-3">{state.error}</p>}
+
+          {!untasted && (
           <div className="space-y-10">
             <div className="flex justify-between items-center">
               <label className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 italic flex items-center gap-2"><Heart size={14} className="fill-current" /> Buy Again?</label>
@@ -625,6 +651,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
               />
             </div>
           </div>
+          )}
 
           <div className="flex gap-4">
             {initialData && (

@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
+import type { SavedRecipe } from '@/lib/saved-recipes'
 import {
   X, PencilLine, Globe, MapPin, Heart, Calendar,
-  Tag, MessageSquare, Beaker, Mountain, Zap, Copy, Check, RotateCcw
+  Tag, MessageSquare, Beaker, Mountain, Zap, Copy, Check, RotateCcw, Star
 } from 'lucide-react'
 
 const CAFFEINE_LABELS = ['Decaf', '25% Caf', 'Half Caf', '75% Caf', 'Full Caf']
@@ -12,6 +14,7 @@ interface CoffeeViewCardProps {
   log: any;
   experienceLevel: string;
   isPublic: boolean;
+  savedRecipes?: SavedRecipe[];
   onClose: () => void;
   onEdit: () => void;
   onRelog: () => void;
@@ -21,6 +24,7 @@ export default function CoffeeViewCard({
   log,
   experienceLevel,
   isPublic,
+  savedRecipes = [],
   onClose,
   onEdit,
   onRelog,
@@ -188,6 +192,25 @@ export default function CoffeeViewCard({
             </section>
           )}
 
+          {/* Saved Brew Buddy recipes for this coffee */}
+          {savedRecipes.length > 0 && (
+            <section className="space-y-3" data-testid="entry-saved-recipes">
+              <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 flex items-center gap-2 italic">
+                <Star size={12} /> Saved recipes
+              </span>
+              <ul className="space-y-2">
+                {savedRecipes.map(s => (
+                  <li key={s.id}>
+                    <Link href={`/brew?saved=${s.id}`} className="block rounded-2xl border border-border bg-muted/30 px-4 py-3 hover:border-primary/40">
+                      <span className="block text-xs font-black uppercase tracking-tight text-foreground">{s.recipe.method} · {s.recipe.dose_g} g : {s.recipe.water_g} g{s.recipe.water_temp_c !== null ? ` · ${s.recipe.water_temp_c}°C` : ''}</span>
+                      {s.note && <span className="block text-[11px] text-muted-foreground">“{s.note}”</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {/* Notes Section */}
           {log.notes && (
             <section className="space-y-4">
@@ -205,6 +228,12 @@ export default function CoffeeViewCard({
         <section className="bg-primary p-8 md:p-12 text-primary-foreground shrink-0 flex items-center justify-between">
           <div className="flex flex-col">
             <span className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 italic">Palate Consensus</span>
+            {log.rating == null ? (
+              <div className="space-y-1 pt-1">
+                <span className="block text-2xl font-black italic uppercase tracking-tighter text-primary-foreground leading-none">Not tasted yet</span>
+                <span className="block text-[10px] opacity-50">Edit this entry to add your score.</span>
+              </div>
+            ) : (
             <div className="flex items-baseline gap-1">
               <span className="text-7xl font-black italic tracking-tighter text-primary-foreground leading-none">
                 {log.rating}
@@ -213,6 +242,7 @@ export default function CoffeeViewCard({
                 {log.rating % 1 === 0 ? '.0' : ''}
               </span>
             </div>
+            )}
           </div>
           <div className="flex gap-3">
             <button

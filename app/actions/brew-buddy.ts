@@ -4,6 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { BREW_HISTORY_MAX, type BrewHistoryItem } from '@/lib/brew-history'
+import {
+  SAVED_PER_COFFEE_MAX, SAVED_TOTAL_MAX, SAVED_NOTE_MAX, coffeeKey, toSaved, savedForPrompt, type SavedRecipe,
+} from '@/lib/saved-recipes'
 import { google } from '@ai-sdk/google'
 import { generateText } from 'ai'
 import { canUse } from '@/lib/access'
@@ -125,6 +128,7 @@ export async function suggestBrewRecipe(input: BrewInput): Promise<BrewResponse>
   // The chosen journal entry (must be the caller's own) and their past brews of it.
   let entry: BrewCoffee | undefined
   let past: PastBrew[] = []
+  let saved: SavedRecipe[] = []
   if (entryId) {
     const { data: e } = await supabase.from('coffee_entries')
       .select('coffee_name, roaster_name, origin_country, flavor_notes, metadata')
@@ -140,6 +144,10 @@ export async function suggestBrewRecipe(input: BrewInput): Promise<BrewResponse>
       .select('coffee_name, roaster_name, brewing_type, entry_type, rating, notes, logged_at, created_at')
       .eq('user_id', user.id).order('created_at', { ascending: false }).limit(500)
     const k = key(e.roaster_name, e.coffee_name)
+    const { data: savedRows } = await supabase.from('saved_recipes')
+      .select('id, entry_id, created_at, note, conditions, coffee_name, roaster_name, recipe')
+      .eq('user_id', user.id).order('created_at', { ascending: false }).limit(SAVED_TOTAL_MAX)
+    saved = toSaved(savedRows ?? []).filter(s => coffeeKey(s.roaster, s.coffeeName) === coffeeKey(e.roaster_name, e.coffee_name))
     past = (rows ?? []).filter(r => key(r.roaster_name, r.coffee_name) === k).slice(0, BREW_MAX_PAST).map(r => ({
       method: r.brewing_type ?? null,
       setting: settingOf(r.entry_type),
@@ -156,7 +164,7 @@ export async function suggestBrewRecipe(input: BrewInput): Promise<BrewResponse>
 
   const prompt = buildBrewPrompt({
     source: raw.source as 'text' | 'photo' | 'entry',
-    description, entry, past,
+    description, entry, past, saved: savedForPrompt(saved),
     equipment: (profile.brew_equipment as string | null) ?? null,
     conditions, palate,
   })
@@ -197,4 +205,76 @@ export async function suggestBrewRecipe(input: BrewInput): Promise<BrewResponse>
     }
     return { error: "Couldn't put a recipe together this time — please try again." }
   }
+}
+
+// ── Saved ("starred") recipes ───────────────────────────────────────────────
+
+export type SaveRecipeResponse = { saved: SavedRecipe; error?: undefined } | { error: string; saved?: undefined }
+
+/**
+ * Star a recipe onto one of the user's own journal coffees. The recipe is
+ * re-checked here (it comes from the browser), and the limits are enforced:
+ * 5 per coffee, 100 in total.
+ */
+export async function saveRecipeToCoffee(input: { recipe: unknown; entryId: string; conditions?: string | null; note?: string | null }): Promise<SaveRecipeResponse> {
+  const { supabase, user, error } = await getBrewUser()
+  if (!user) return { error: error! }
+  const raw = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
+  if (typeof raw.entryId !== 'string' || !UUID_RE.test(raw.entryId)) return { error: 'Pick a coffee from your journal.' }
+
+  let recipe: BrewRecipe
+  try { recipe = sanitizeRecipe(raw.recipe) } catch { return { error: "That recipe couldn't be saved." } }
+
+  let note: string | null = null
+  if (raw.note !== undefined && raw.note !== null && String(raw.note).trim() !== '') {
+    note = cleanText(raw.note, SAVED_NOTE_MAX)
+    if (!note) return { error: `Keep the note under ${SAVED_NOTE_MAX} characters.` }
+  }
+  let conditions: string | null = null
+  if (raw.conditions !== undefined && raw.conditions !== null && String(raw.conditions).trim() !== '') {
+    conditions = cleanText(raw.conditions, CONDITIONS_MAX)
+  }
+
+  const { data: entry } = await supabase.from('coffee_entries')
+    .select('id, coffee_name, roaster_name').eq('id', raw.entryId).eq('user_id', user.id).maybeSingle()
+  if (!entry) return { error: "Couldn't find that coffee in your journal." }
+
+  const { data: mine, error: listErr } = await supabase.from('saved_recipes')
+    .select('id, coffee_name, roaster_name').eq('user_id', user.id).limit(SAVED_TOTAL_MAX + 1)
+  if (listErr) return { error: "Couldn't save right now — try again." }
+  if ((mine ?? []).length >= SAVED_TOTAL_MAX) return { error: `You have ${SAVED_TOTAL_MAX} saved recipes. Remove some to save more.` }
+  const k = coffeeKey(entry.roaster_name, entry.coffee_name)
+  if ((mine ?? []).filter(m => coffeeKey(m.roaster_name, m.coffee_name) === k).length >= SAVED_PER_COFFEE_MAX) {
+    return { error: `You already have ${SAVED_PER_COFFEE_MAX} saved recipes for this coffee. Remove one to save another.` }
+  }
+
+  const { data: row, error: insErr } = await createAdminClient().from('saved_recipes').insert({
+    user_id: user.id, entry_id: entry.id, coffee_name: entry.coffee_name ?? null, roaster_name: entry.roaster_name ?? null,
+    note, conditions, recipe,
+  }).select('id, created_at').single()
+  if (insErr || !row) {
+    // The database enforces the limits too (parallel requests can't slip past).
+    if (insErr?.message?.includes('saved_recipes_limit_per_coffee')) {
+      return { error: `You already have ${SAVED_PER_COFFEE_MAX} saved recipes for this coffee. Remove one to save another.` }
+    }
+    if (insErr?.message?.includes('saved_recipes_limit_total')) {
+      return { error: `You have ${SAVED_TOTAL_MAX} saved recipes. Remove some to save more.` }
+    }
+    return { error: "Couldn't save right now — try again." }
+  }
+  revalidatePath('/brew'); revalidatePath('/archive')
+  return { saved: {
+    id: row.id as string, entryId: entry.id as string, at: row.created_at as string, note, conditions,
+    coffeeName: entry.coffee_name ?? null, roaster: entry.roaster_name ?? null, recipe,
+  } }
+}
+
+export async function removeSavedRecipe(id: string): Promise<{ ok: true } | { error: string }> {
+  const { user, error } = await getBrewUser()
+  if (!user) return { error: error! }
+  if (typeof id !== 'string' || !UUID_RE.test(id)) return { error: 'Invalid recipe.' }
+  const { error: delErr } = await createAdminClient().from('saved_recipes').delete().eq('id', id).eq('user_id', user.id)
+  if (delErr) return { error: "Couldn't remove it — try again." }
+  revalidatePath('/brew'); revalidatePath('/archive')
+  return { ok: true }
 }

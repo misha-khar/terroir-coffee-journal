@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import ArchiveFeed from '@/components/ArchiveFeed'
+import { canUse } from '@/lib/access'
+import { toSaved, SAVED_TOTAL_MAX } from '@/lib/saved-recipes'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
@@ -18,7 +20,7 @@ export default async function ArchivePage() {
   const [profileResponse, logsResponse] = await Promise.all([
     supabase
       .from('profiles')
-      .select('experience_level, is_public_archive')
+      .select('experience_level, is_public_archive, access_tier, is_admin')
       .eq('id', user.id) // Only get MY profile
       .single(),
     supabase
@@ -30,6 +32,18 @@ export default async function ArchivePage() {
 
   const profile = profileResponse.data
   const logs = logsResponse.data
+
+  // Starred Brew Buddy recipes, shown on each coffee (Brew Buddy users only).
+  let savedRecipes: ReturnType<typeof toSaved> = []
+  if (canUse(profile, 'brewBuddy')) {
+    const { data: rows } = await supabase
+      .from('saved_recipes')
+      .select('id, entry_id, created_at, note, conditions, coffee_name, roaster_name, recipe')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(SAVED_TOTAL_MAX)
+    savedRecipes = toSaved(rows ?? [])
+  }
 
   return (
     <main className="max-w-7xl mx-auto px-6 py-12 md:py-20">
@@ -51,6 +65,7 @@ export default async function ArchivePage() {
         initialLogs={logs || []}
         experienceLevel={String(profile?.experience_level || 'Beginner')}
         isPublic={!!profile?.is_public_archive}
+        savedRecipes={savedRecipes}
       />
     </main>
   )
