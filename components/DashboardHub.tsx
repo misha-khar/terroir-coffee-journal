@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { User } from '@supabase/supabase-js'
 import LogEntryForm from './LogEntryForm'
 import {
-  BarChart3, ShieldCheck, Plus, ArrowRight, Sparkles, FlaskConical, Scale, ScanSearch
+  BarChart3, ShieldCheck, Plus, ArrowRight, Sparkles, FlaskConical, Scale, ScanSearch, Coffee
 } from 'lucide-react'
 
 interface DashboardHubProps {
@@ -16,9 +16,10 @@ interface DashboardHubProps {
   canTrain: boolean // Verified on the server: AI & Advanced Logging or above
   canCompare: boolean // Verified on the server: Beta Tester or above
   canMatch: boolean // "Will I like it?" — verified on the server: Beta Tester or above
+  canBrew: boolean // Brew Buddy — verified on the server: Beta Tester or above
 }
 
-export default function DashboardHub({ user, experienceLevel, isAdmin, canTrain, canCompare, canMatch }: DashboardHubProps) {
+export default function DashboardHub({ user, experienceLevel, isAdmin, canTrain, canCompare, canMatch, canBrew }: DashboardHubProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [isLogging, setIsLogging] = useState(false)
@@ -97,6 +98,23 @@ export default function DashboardHub({ user, experienceLevel, isAdmin, canTrain,
               <span className="bg-muted text-muted-foreground text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border border-border">Beta</span>
             </div>
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/50 italic">Check a bag before you buy</p>
+          </div>
+        </Link>
+      )}
+
+      {/* Action: Brew Buddy (Beta Tester and above) */}
+      {canBrew && (
+        <Link
+          href="/brew"
+          className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-card border border-border p-8 text-foreground shadow-sm transition-all hover:shadow-xl hover:border-primary/20 hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
+        >
+          <Coffee className="absolute top-1/2 -translate-y-1/2 right-12 text-muted-foreground/20 group-hover:text-foreground transition-colors" size={40} strokeWidth={3} />
+          <div className="space-y-1">
+            <div className="flex items-center gap-3">
+              <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">Brew Buddy</h2>
+              <span className="bg-muted text-muted-foreground text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border border-border">Beta</span>
+            </div>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/50 italic">A recipe for your gear</p>
           </div>
         </Link>
       )}
