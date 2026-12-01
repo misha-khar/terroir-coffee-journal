@@ -1,9 +1,36 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { revalidatePath } from 'next/cache';
+
+// Cost guard for the AI call: per entry and per user, per hour. Runs are
+// counted from normalization_logs (admin-only to users, so read with the
+// service role after the ownership check). Fails closed.
+const MAX_RUNS_PER_ENTRY_PER_HOUR = 3
+const MAX_RUNS_PER_USER_PER_HOUR = 30
+
+async function underNormalizationLimit(userId: string, entryId: string): Promise<boolean> {
+  try {
+    const admin = createAdminClient()
+    const since = new Date(Date.now() - 3_600_000).toISOString()
+    const [perEntry, perUser] = await Promise.all([
+      admin.from('normalization_logs').select('id', { count: 'exact', head: true })
+        .eq('entry_id', entryId).gte('created_at', since),
+      admin.from('normalization_logs').select('id, coffee_entries!inner(user_id)', { count: 'exact', head: true })
+        .eq('coffee_entries.user_id', userId).gte('created_at', since),
+    ])
+    if (perEntry.error || perUser.error) {
+      console.error('Normalization limit check failed:', perEntry.error?.message ?? perUser.error?.message)
+      return false
+    }
+    return (perEntry.count ?? 0) < MAX_RUNS_PER_ENTRY_PER_HOUR && (perUser.count ?? 0) < MAX_RUNS_PER_USER_PER_HOUR
+  } catch {
+    return false
+  }
+}
 
 const slugify = (str: string) =>
   str.toLowerCase()
@@ -44,6 +71,12 @@ export async function ghostClerkNormalize(entryId: string, rawData: {
     // 1. Fetch Master List for Context
     const { data: roasters } = await supabase.from('roasters').select('name');
     const masterList = roasters?.map(r => r.name) || [];
+
+    // Already exactly a known roaster: nothing to normalise, no AI call.
+    if (masterList.includes(rawRoaster)) return;
+
+    // Cost guard before the AI call (skips quietly; the entry is already saved).
+    if (!(await underNormalizationLimit(user.id, entryId))) return;
 
     // 2. Intelligence: Refined Prompt for stricter matching
     const { text: canonicalName } = await generateText({
