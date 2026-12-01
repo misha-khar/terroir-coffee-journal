@@ -1,4 +1,4 @@
--- Status: NOT YET APPLIED. Additive; apply before the app deploy.
+-- Status: APPLIED to production 2026-12-01 (version 20261201004313). Additive; applied before the app deploy.
 -- Brew Buddy recipes a user starred, attached to one of their journal entries.
 -- Kept until the user removes them (or deletes that entry). Users can read
 -- their own; only the server (service role) writes, after checking the entry

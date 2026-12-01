@@ -1,4 +1,4 @@
--- Status: NOT YET APPLIED. Safe before or after the app deploy.
+-- Status: APPLIED to production 2026-12-01 (version 20261201004246).
 -- "Haven't tasted yet" entries have no rating and no buy-again. Keep them out
 -- of the repurchase rate's denominator so they don't drag it down. Same
 -- columns, order and types; avg(rating) already ignores nulls; total_logs
