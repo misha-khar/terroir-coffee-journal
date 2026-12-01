@@ -13,11 +13,14 @@ export default async function StatsPage() {
   
   if (!user) return null;
 
-  const { data: logs } = await supabase
+  const { data: allLogs } = await supabase
     .from('coffee_entries')
     .select('*')
     .eq('user_id', user.id)
     .order('logged_at', { ascending: false })
+
+  // Stats describe coffees you've actually tasted; "not tasted yet" bags are left out.
+  const logs = (allLogs ?? []).filter(l => l.rating != null)
 
   const totalLogs = logs?.length || 0
 
@@ -56,7 +59,7 @@ export default async function StatsPage() {
             notes: new Set() 
           }
         }
-        categoryScores[scaInfo.category].score += (log.rating || 5)
+        categoryScores[scaInfo.category].score += log.rating
         categoryScores[scaInfo.category].notes.add(note)
       }
     })

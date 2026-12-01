@@ -95,6 +95,8 @@ export function buildBrewPrompt(opts: {
   description?: string
   entry?: BrewCoffee
   past: PastBrew[]
+  /** Recipes they starred for this coffee (compact). */
+  saved?: unknown[]
   equipment: string | null
   conditions: string | null
   palate?: { headline: string | null; loves: string[]; less_keen: string[] } | null
@@ -123,6 +125,9 @@ ${opts.conditions ?? '(no preference given)'}
 THEIR PAST BREWS OF THIS SAME COFFEE (their own notes and ratings; often include recipes they tried):
 ${opts.past.length ? JSON.stringify(opts.past) : '(none)'}
 
+RECIPES THEY SAVED FOR THIS COFFEE (ones they liked enough to keep; may be empty):
+${opts.saved && opts.saved.length ? JSON.stringify(opts.saved) : '(none)'}
+
 THEIR PALATE (from their journal; may be empty):
 ${opts.palate ? JSON.stringify(opts.palate) : '(unknown)'}
 
@@ -130,6 +135,7 @@ Rules:
 - Use only gear they listed. If what they asked for needs gear they don't list (e.g. espresso with no machine), pick the closest method they can do and say so in "equipment_notes". If they listed no gear, assume a common pourover setup and say so.
 - Honour their wishes for this brew (method, clarity vs sweetness vs body, strength, time). If none, aim for what suits this coffee and their palate.
 - If past brews of this coffee mention a recipe and how it went, build on it: keep what worked, change what their notes complained about.
+- If they saved recipes for this coffee, treat those as what worked: start from the one that best fits this request and only change what their wishes call for.
 - Grind: if they listed a grinder, ALWAYS give a setting on that grinder's own scale (a single value or a narrow range, e.g. "8.0" or "7.5–8.5 clicks"), plus a plain description ("medium-fine, like table salt"). If they listed no grinder, give only the description. Never invent a grinder they don't have.
 - Water: only give mineral/water advice if they listed water details or the coffee clearly needs it.
 - Steps: one step per pour (bloom, each pour, drawdown/finish), each with its start time and a short instruction under 10 words (e.g. "Bloom, swirl gently", "Pour in slow circles to the edge"). For each pour give the running total water after it in "water_g". For espresso, use 1–3 steps (pre-infusion if relevant, the shot with yield and time).

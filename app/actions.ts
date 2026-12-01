@@ -356,8 +356,15 @@ export async function upsertCoffeeLog(
   }
 
   // 2. Security & Data Extraction
-  const rating = Number(formData.get('rating')) || 0;
-  if (rating < 0 || rating > 10) return { error: "Security Violation: Rating range error." };
+  // "Haven't tasted yet": no score and no buy-again, so it can't skew stats or
+  // the palate profile until the user rates it.
+  const untasted = formData.get('untasted') === 'true';
+  let rating: number | null = null;
+  if (!untasted) {
+    const r = Number(formData.get('rating'));
+    if (!Number.isFinite(r) || r < 1 || r > 10) return { error: "Add a score between 1 and 10, or mark it as not tasted yet." };
+    rating = Math.round(r * 2) / 2;
+  }
 
   const coffeeName = formData.get('coffee_name') as string || 'unknown';
   const roasterName = formData.get('roaster_name') as string || 'unknown';
@@ -396,7 +403,7 @@ export async function upsertCoffeeLog(
     entry_type: formData.get('entry_type'),
     cafe_name: formData.get('cafe_name') || null,
     brewing_type: normalizeBrewMethod(formData.get('brewing_type')),
-    buy_again: formData.get('buy_again') || null,
+    buy_again: untasted ? null : (formData.get('buy_again') || null),
     rating: rating,
     notes: formData.get('notes'),
     flavor_notes: formData.getAll('flavor_notes').map(n => String(n)),
@@ -437,7 +444,8 @@ export async function upsertCoffeeLog(
 
   return {
     success: true,
-    newShareCode: finalShareCode
+    newShareCode: finalShareCode,
+    entryId: newEntry?.id as string | undefined,
   };
 }
 

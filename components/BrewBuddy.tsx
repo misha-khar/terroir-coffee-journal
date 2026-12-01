@@ -2,9 +2,11 @@
 
 import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Camera, Loader2, RotateCcw, Search, Wrench, X, Coffee, History } from 'lucide-react'
+import { Camera, Loader2, RotateCcw, Search, Wrench, X, Coffee, History, Star, Trash2 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
-import { suggestBrewRecipe, type BrewInput } from '@/app/actions/brew-buddy'
+import { suggestBrewRecipe, saveRecipeToCoffee, removeSavedRecipe, type BrewInput } from '@/app/actions/brew-buddy'
+import LogEntryForm, { type CoffeeLog } from '@/components/LogEntryForm'
+import { SAVED_NOTE_MAX, SAVED_PER_COFFEE_MAX, coffeeKey, matchEntry, type SavedRecipe } from '@/lib/saved-recipes'
 import { compressImageFile } from '@/lib/image-compress'
 import { BREW_HISTORY_MAX, addToHistory, type BrewHistoryItem } from '@/lib/brew-history'
 import {
@@ -27,9 +29,44 @@ const SOURCES: { id: Source; label: string }[] = [
   { id: 'entry', label: 'From my journal' },
 ]
 
-export default function BrewBuddy({ equipment, entries, initialHistory = [] }: { equipment: string | null; entries: JournalOption[]; initialHistory?: BrewHistoryItem[] }) {
+interface Props {
+  equipment: string | null
+  entries: JournalOption[]
+  initialHistory?: BrewHistoryItem[]
+  initialSaved?: SavedRecipe[]
+  /** Open this saved recipe on load (e.g. from a journal entry's link). */
+  openSavedId?: string | null
+  experienceLevel?: string
+}
+
+/** What the recipe on screen is tied to. */
+interface RecipeContext { entryId: string | null; savedId: string | null; conditions: string | null }
+
+function prefillFromRecipe(r: BrewRecipe): CoffeeLog {
+  return {
+    id: '', coffee_name: r.coffee.name ?? '', roaster_name: r.coffee.roaster ?? '',
+    origin_country: (r.coffee.origin ?? []).join(', '), entry_type: 'At Home', cafe_name: null,
+    brewing_type: r.method, logged_at: new Date().toISOString().slice(0, 10), buy_again: null, rating: null,
+    flavor_notes: r.coffee.flavor_notes ?? [], notes: '',
+    metadata: { variety: (r.coffee.variety ?? []).join(', ') || null, process: (r.coffee.process ?? []).join(', ') || null, caffeine: '4' },
+  }
+}
+
+export default function BrewBuddy({ equipment, entries: initialEntries, initialHistory = [], initialSaved = [], openSavedId = null, experienceLevel = 'Beginner' }: Props) {
   // The user's two latest recipes (saved on the server).
   const [history, setHistory] = useState<BrewHistoryItem[]>(initialHistory)
+  // Starred recipes, kept until removed.
+  const [saved, setSaved] = useState<SavedRecipe[]>(initialSaved)
+  // Journal coffees (grows if the user logs one from here).
+  const [entries, setEntries] = useState<JournalOption[]>(initialEntries)
+  const startSaved = openSavedId ? initialSaved.find(s => s.id === openSavedId) ?? null : null
+  const [ctx, setCtx] = useState<RecipeContext>(startSaved
+    ? { entryId: startSaved.entryId, savedId: startSaved.id, conditions: startSaved.conditions }
+    : { entryId: null, savedId: null, conditions: null })
+  const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [logFor, setLogFor] = useState<BrewRecipe | null>(null)
   const topRef = useRef<HTMLDivElement>(null)
 
   const [source, setSource] = useState<Source>('text')
@@ -38,14 +75,80 @@ export default function BrewBuddy({ equipment, entries, initialHistory = [] }: {
   const [query, setQuery] = useState('')
   const [entryId, setEntryId] = useState<string | null>(null)
   const [conditions, setConditions] = useState('')
-  const [phase, setPhase] = useState<'idle' | 'loading' | 'done'>('idle')
-  const [recipe, setRecipe] = useState<BrewRecipe | null>(null)
+  const [phase, setPhase] = useState<'idle' | 'loading' | 'done'>(startSaved ? 'done' : 'idle')
+  const [recipe, setRecipe] = useState<BrewRecipe | null>(startSaved?.recipe ?? null)
   const [error, setError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   // Bumped on every new request or cancel, so a late reply is ignored.
   const attemptRef = useRef(0)
 
   const chosen = entries.find(e => e.id === entryId) ?? null
+  const chosenSaved = chosen ? saved.filter(s => coffeeKey(s.roaster, s.coffeeName) === coffeeKey(chosen.roaster, chosen.name)) : []
+
+  // Saved recipes grouped by coffee, newest first.
+  const savedGroups = useMemo(() => {
+    const groups = new Map<string, { name: string | null; roaster: string | null; items: SavedRecipe[] }>()
+    for (const s of saved) {
+      const k = coffeeKey(s.roaster, s.coffeeName)
+      if (!groups.has(k)) groups.set(k, { name: s.coffeeName, roaster: s.roaster, items: [] })
+      groups.get(k)!.items.push(s)
+    }
+    return [...groups.values()]
+  }, [saved])
+
+  // The journal coffee this recipe would be saved to, if we know or can match it.
+  const target = recipe
+    ? (ctx.entryId ? entries.find(e => e.id === ctx.entryId) ?? null : null) ?? matchEntry(entries, recipe.coffee)
+    : null
+
+  function resetSaveUi() { setNote(''); setSaveError(null); setSaving(false) }
+
+  async function saveTo(entryId: string, r: BrewRecipe) {
+    setSaving(true); setSaveError(null)
+    try {
+      const res = await saveRecipeToCoffee({ recipe: r, entryId, conditions: ctx.conditions, note: note.trim() || null })
+      if (res.error !== undefined) { setSaveError(res.error); return }
+      setSaved(prev => [res.saved, ...prev])
+      setCtx(c => ({ ...c, entryId, savedId: res.saved.id }))
+      setNote('')
+    } catch {
+      setSaveError("Couldn't save — try again.")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function removeSaved() {
+    if (!ctx.savedId) return
+    const id = ctx.savedId
+    setSaving(true); setSaveError(null)
+    try {
+      const res = await removeSavedRecipe(id)
+      if ('error' in res) { setSaveError(res.error); return }
+      setSaved(prev => prev.filter(s => s.id !== id))
+      setCtx(c => ({ ...c, savedId: null }))
+    } catch {
+      setSaveError("Couldn't remove it — try again.")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function onLogged(newId: string | null) {
+    const r = logFor
+    setLogFor(null)
+    if (!r || !newId) { setSaveError("Couldn't link the new entry — open it from your journal and try again."); return }
+    setEntries(prev => [{ id: newId, name: r.coffee.name, roaster: r.coffee.roaster, method: r.method, rating: null, date: new Date().toISOString().slice(0, 10) }, ...prev])
+    void saveTo(newId, r)
+  }
+
+  function openSaved(s: SavedRecipe) {
+    attemptRef.current++
+    resetSaveUi()
+    setError(null); setRecipe(s.recipe); setPhase('done')
+    setCtx({ entryId: s.entryId, savedId: s.id, conditions: s.conditions })
+    topRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase()
     const list = q ? entries.filter(e => `${e.name ?? ''} ${e.roaster ?? ''}`.toLowerCase().includes(q)) : entries
@@ -86,6 +189,8 @@ export default function BrewBuddy({ equipment, entries, initialHistory = [] }: {
       if (attempt !== attemptRef.current) return
       if (res.error !== undefined) { setError(res.error); setPhase('idle') }
       else {
+        resetSaveUi()
+        setCtx({ entryId: source === 'entry' ? entryId : null, savedId: null, conditions: cond ?? null })
         setRecipe(res.recipe); setPhase('done')
         const saved = res.saved
         if (saved) setHistory(prev => addToHistory(prev, saved))
@@ -98,6 +203,8 @@ export default function BrewBuddy({ equipment, entries, initialHistory = [] }: {
 
   function openPast(item: BrewHistoryItem) {
     attemptRef.current++
+    resetSaveUi()
+    setCtx({ entryId: null, savedId: null, conditions: item.conditions })
     setError(null); setRecipe(item.recipe); setPhase('done')
     topRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
@@ -106,6 +213,43 @@ export default function BrewBuddy({ equipment, entries, initialHistory = [] }: {
     attemptRef.current++
     setPhase('idle'); setRecipe(null)
   }
+
+
+  const savedHere = ctx.savedId ? saved.find(s => s.id === ctx.savedId) ?? null : null
+  const saveBar = recipe ? (
+    <div className="rounded-[1.5rem] border border-border bg-muted/30 px-4 py-3 space-y-2" data-testid="save-bar">
+      {savedHere ? (
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[10px] font-black uppercase tracking-widest text-foreground flex items-center gap-1.5 min-w-0">
+            <Star size={12} className="fill-current shrink-0" />
+            <span className="truncate">Saved to {savedHere.coffeeName ?? 'your coffee'}{savedHere.note ? ` · “${savedHere.note}”` : ''}</span>
+          </p>
+          <button type="button" onClick={removeSaved} disabled={saving} className="shrink-0 flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-muted-foreground hover:text-red-500 disabled:opacity-40">
+            <Trash2 size={11} /> Remove
+          </button>
+        </div>
+      ) : target ? (
+        <div className="space-y-2">
+          <input value={note} onChange={e => setNote(e.target.value)} maxLength={SAVED_NOTE_MAX} aria-label="Note for this recipe (optional)"
+            placeholder="Add a note (optional), e.g. nailed it"
+            className="w-full bg-transparent text-xs font-medium outline-none border-b border-border pb-1 text-foreground placeholder:text-muted-foreground/40" />
+          <button type="button" onClick={() => saveTo(target.id, recipe)} disabled={saving}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-[0.2em] hover:opacity-90 disabled:opacity-40">
+            {saving ? <Loader2 size={12} className="animate-spin" /> : <Star size={12} />} Save to {target.name ?? 'this coffee'}{target.roaster ? ` (${target.roaster})` : ''}
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-1">
+          <button type="button" onClick={() => { setSaveError(null); setLogFor(recipe) }} disabled={saving}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-primary text-primary text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground disabled:opacity-40">
+            {saving ? <Loader2 size={12} className="animate-spin" /> : <Star size={12} />} Log this coffee to save
+          </button>
+          <p className="text-[10px] text-muted-foreground/70 text-center">Recipes are saved to a coffee in your journal. You can log it as not tasted yet.</p>
+        </div>
+      )}
+      {saveError && <p role="alert" className="text-[10px] font-black uppercase tracking-wider text-red-400">{saveError}</p>}
+    </div>
+  ) : null
 
   const chip = (on: boolean) =>
     `px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/40 text-muted-foreground border-border hover:border-primary/40'}`
@@ -187,7 +331,23 @@ export default function BrewBuddy({ equipment, entries, initialHistory = [] }: {
                     </div>
                     <button type="button" disabled={phase === 'loading'} onClick={() => setEntryId(null)} className="text-[9px] font-black uppercase tracking-widest text-primary hover:underline">Change</button>
                   </div>
-                ) : (
+                ) : null}
+                {chosen && chosenSaved.length > 0 && (
+                  <div className="rounded-[1.25rem] border border-border bg-muted/20 px-4 py-3 space-y-2" data-testid="chosen-saved">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                      <Star size={11} className="fill-current" /> You have {chosenSaved.length} saved {chosenSaved.length === 1 ? 'recipe' : 'recipes'} for this coffee
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {chosenSaved.map(s => (
+                        <button key={s.id} type="button" onClick={() => openSaved(s)} className="px-3 py-1.5 rounded-xl border border-border bg-card text-[10px] font-bold text-foreground hover:border-primary/40">
+                          {s.recipe.method} · {s.recipe.dose_g} g : {s.recipe.water_g} g{s.note ? ` · ${s.note}` : ''}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[10px] text-muted-foreground/70">Or get a new one below — your saved recipes are used as a starting point.</p>
+                  </div>
+                )}
+                {entries.length > 0 && !chosen && (
                   <>
                     <div className="flex items-center gap-2 rounded-[1.5rem] border border-border bg-muted/40 px-4">
                       <Search size={14} className="text-muted-foreground/60" />
@@ -243,7 +403,38 @@ export default function BrewBuddy({ equipment, entries, initialHistory = [] }: {
         </form>
       )}
 
-      {phase === 'done' && recipe && <RecipeCard recipe={recipe} onBack={backToForm} />}
+      {phase === 'done' && recipe && <RecipeCard recipe={recipe} onBack={backToForm} saveBar={saveBar} />}
+
+      {/* Saved (starred) recipes, kept until removed */}
+      {savedGroups.length > 0 && (
+        <section className="space-y-3 pt-4" aria-labelledby="brew-saved" data-testid="brew-saved">
+          <h3 id="brew-saved" className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic flex items-center gap-2">
+            <Star size={11} /> Saved recipes
+          </h3>
+          {savedGroups.map(g => (
+            <div key={coffeeKey(g.roaster, g.name)} className="space-y-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-foreground">{g.name ?? 'Coffee'}{g.roaster ? <span className="text-muted-foreground"> · {g.roaster}</span> : null}</p>
+              <ul className="space-y-2">
+                {g.items.map(s => {
+                  const open = ctx.savedId === s.id && phase === 'done'
+                  return (
+                    <li key={s.id}>
+                      <button type="button" onClick={() => openSaved(s)} aria-current={open ? 'true' : undefined}
+                        className={`w-full text-left rounded-[1.25rem] border px-4 py-3 transition-colors ${open ? 'border-primary bg-muted/40' : 'border-border bg-card hover:border-primary/40'}`}>
+                        <span className="block text-xs font-black uppercase tracking-tight text-foreground truncate">{s.recipe.method} · {s.recipe.dose_g} g : {s.recipe.water_g} g</span>
+                        <span className="block text-[10px] text-muted-foreground truncate" suppressHydrationWarning>
+                          {[s.note ? `“${s.note}”` : null, `saved ${formatDistanceToNow(new Date(s.at), { addSuffix: true })}`].filter(Boolean).join(' · ')}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
+          <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/50">Up to {SAVED_PER_COFFEE_MAX} per coffee. Also shown on the coffee in your journal.</p>
+        </section>
+      )}
 
       {/* Recent recipes (this device only) */}
       <section className="space-y-3 pt-4" aria-labelledby="brew-history" data-testid="brew-history">
@@ -277,6 +468,19 @@ export default function BrewBuddy({ equipment, entries, initialHistory = [] }: {
           Only your {BREW_HISTORY_MAX} latest recipes are saved.
         </p>
       </section>
+
+      {logFor && (
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/60 backdrop-blur-md p-4" role="dialog" aria-label="Log this coffee">
+          <LogEntryForm
+            experienceLevel={experienceLevel}
+            prefillData={prefillFromRecipe(logFor)}
+            prefillNote="Log this coffee to save your recipe — adjust as needed"
+            defaultUntasted
+            onSaved={onLogged}
+            onClose={() => setLogFor(null)}
+          />
+        </div>
+      )}
     </div>
   )
 }
@@ -290,7 +494,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   )
 }
 
-function RecipeCard({ recipe: r, onBack }: { recipe: BrewRecipe; onBack: () => void }) {
+function RecipeCard({ recipe: r, onBack, saveBar }: { recipe: BrewRecipe; onBack: () => void; saveBar?: React.ReactNode }) {
   const coffeeLine = [r.coffee.name, r.coffee.roaster].filter(Boolean).join(' · ')
   return (
     <div className="p-6 md:p-10 bg-card border border-border rounded-[2.5rem] shadow-sm space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500" data-testid="recipe">
@@ -299,6 +503,8 @@ function RecipeCard({ recipe: r, onBack }: { recipe: BrewRecipe; onBack: () => v
         <h2 className="text-3xl font-black italic uppercase tracking-tighter text-foreground leading-none">{r.method}</h2>
         {r.summary && <p className="text-sm text-muted-foreground leading-relaxed pt-1">{r.summary}</p>}
       </div>
+
+      {saveBar}
 
       {/* 1. The settings */}
       <section className="space-y-2" aria-labelledby="recipe-settings">
