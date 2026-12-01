@@ -252,7 +252,16 @@ export async function saveRecipeToCoffee(input: { recipe: unknown; entryId: stri
     user_id: user.id, entry_id: entry.id, coffee_name: entry.coffee_name ?? null, roaster_name: entry.roaster_name ?? null,
     note, conditions, recipe,
   }).select('id, created_at').single()
-  if (insErr || !row) return { error: "Couldn't save right now — try again." }
+  if (insErr || !row) {
+    // The database enforces the limits too (parallel requests can't slip past).
+    if (insErr?.message?.includes('saved_recipes_limit_per_coffee')) {
+      return { error: `You already have ${SAVED_PER_COFFEE_MAX} saved recipes for this coffee. Remove one to save another.` }
+    }
+    if (insErr?.message?.includes('saved_recipes_limit_total')) {
+      return { error: `You have ${SAVED_TOTAL_MAX} saved recipes. Remove some to save more.` }
+    }
+    return { error: "Couldn't save right now — try again." }
+  }
   revalidatePath('/brew'); revalidatePath('/archive')
   return { saved: {
     id: row.id as string, entryId: entry.id as string, at: row.created_at as string, note, conditions,

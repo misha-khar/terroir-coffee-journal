@@ -20,3 +20,9 @@ create or replace view public.global_coffee_catalog with (security_invoker = on)
            FROM profiles
           WHERE profiles.id = auth.uid() AND profiles.is_admin = true))
   GROUP BY canonical_slug;
+
+-- Privilege hygiene (pre-existing): the view had every privilege granted to
+-- anon and authenticated. It's read-only and admin-filtered, so keep only
+-- SELECT for signed-in users (the admin page reads it as the signed-in admin).
+revoke all on public.global_coffee_catalog from anon;
+revoke insert, update, delete, truncate, trigger, references on public.global_coffee_catalog from authenticated;

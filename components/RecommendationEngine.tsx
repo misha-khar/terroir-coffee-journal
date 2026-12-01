@@ -127,7 +127,9 @@ export default function RecommendationEngine({ canUseAI, initialInsights, entryC
             prose-headings:text-foreground prose-headings:italic prose-headings:uppercase prose-headings:tracking-tighter prose-headings:font-black
             prose-p:text-muted-foreground prose-p:leading-relaxed
             prose-strong:text-foreground prose-strong:font-black">
-            <ReactMarkdown>{currentInsight.content}</ReactMarkdown>
+            {/* AI-written text: no links or images (keeps their text), so injected
+                markdown can't add phishing links or tracking pixels. */}
+            <ReactMarkdown disallowedElements={['a', 'img']} unwrapDisallowed>{currentInsight.content}</ReactMarkdown>
           </div>
         </div>
       ) : (

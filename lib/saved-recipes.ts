@@ -38,10 +38,13 @@ export function matchEntry<T extends { id: string; name: string | null; roaster:
   return sameName.length === 1 ? sameName[0] : null
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 /** Rows from saved_recipes → items, newest first; malformed rows dropped. */
 export function toSaved(rows: Record<string, unknown>[] | null): SavedRecipe[] {
   return (rows ?? [])
-    .filter(r => typeof r.id === 'string' && typeof r.entry_id === 'string' && typeof r.created_at === 'string' && looksLikeRecipe(r.recipe))
+    .filter(r => typeof r.id === 'string' && UUID_RE.test(r.id) && typeof r.entry_id === 'string' && UUID_RE.test(r.entry_id) &&
+      typeof r.created_at === 'string' && !Number.isNaN(Date.parse(r.created_at)) && looksLikeRecipe(r.recipe))
     .map(r => ({
       id: r.id as string, entryId: r.entry_id as string, at: r.created_at as string,
       note: typeof r.note === 'string' ? r.note : null, conditions: typeof r.conditions === 'string' ? r.conditions : null,
