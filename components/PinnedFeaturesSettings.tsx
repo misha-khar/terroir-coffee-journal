@@ -5,13 +5,15 @@ import { ChevronDown, ChevronUp, Pin, PinOff, ArrowUp, ArrowDown, Lock } from 'l
 import { setPinnedFeatures } from '@/app/actions/pins'
 import { MAX_PINS, type TileData } from '@/lib/features'
 
-export default function PinnedFeaturesSettings({ visible, initialPins, usingDefaults }: {
+export default function PinnedFeaturesSettings({ visible, initialPins, usingDefaults, defaultOpen = false }: {
   visible: TileData[]
   initialPins: string[]
   /** True when the user has never chosen (showing the defaults). */
   usingDefaults: boolean
+  /** Start expanded (e.g. arriving from the home screen's pin hint). */
+  defaultOpen?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const [pins, setPins] = useState<string[]>(initialPins)
   const [defaults, setDefaults] = useState(usingDefaults)
   const [busy, setBusy] = useState(false)
@@ -45,7 +47,7 @@ export default function PinnedFeaturesSettings({ visible, initialPins, usingDefa
   }
 
   return (
-    <section className="rounded-[2.5rem] border border-border bg-card shadow-sm overflow-hidden" aria-labelledby="pins-heading">
+    <section id="pinned-features" className="rounded-[2.5rem] border border-border bg-card shadow-sm overflow-hidden scroll-mt-6" aria-labelledby="pins-heading">
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="pins-panel"
         className="w-full flex items-center justify-between gap-4 p-6 md:px-10 text-left">
         <span className="space-y-1">

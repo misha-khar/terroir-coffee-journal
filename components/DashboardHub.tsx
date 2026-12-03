@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { User } from '@supabase/supabase-js'
 import LogEntryForm from './LogEntryForm'
 import { Plus } from 'lucide-react'
-import { FeatureTile, ViewMoreTile } from './FeatureTile'
+import { FeatureTile, ViewMoreTile, PinHintTile } from './FeatureTile'
 import type { TileData } from '@/lib/features'
 
 interface DashboardHubProps {
@@ -57,6 +57,7 @@ export default function DashboardHub({ experienceLevel, pinned, moreCount, admin
 
       {/* Pinned features (0–3, in the user's order) */}
       {pinned.map(t => <FeatureTile key={t.id} tile={t} />)}
+      {pinned.length === 0 && <PinHintTile />}
 
       {/* Everything else */}
       <ViewMoreTile count={moreCount} />

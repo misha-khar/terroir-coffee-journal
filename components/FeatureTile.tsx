@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, BarChart3, Sparkles, Scale, ScanSearch, Coffee, FlaskConical, ShieldCheck, Lock, Pin, PinOff, LayoutGrid } from 'lucide-react'
+import { ArrowRight, BarChart3, Sparkles, Scale, ScanSearch, Coffee, FlaskConical, ShieldCheck, Lock, Pin, PinOff, LayoutGrid, Settings } from 'lucide-react'
 import type { FeatureIcon, TileData } from '@/lib/features'
 
 const ICONS: Record<FeatureIcon, typeof Coffee> = {
@@ -67,6 +67,22 @@ export function ViewMoreTile({ count }: { count: number }) {
           {count === 0 ? 'Everything is pinned' : `${count} more ${count === 1 ? 'feature' : 'features'}`}
         </p>
       </div>
+    </Link>
+  )
+}
+
+/** Shown when the user has pinned nothing: a smaller nudge towards Settings. */
+export function PinHintTile() {
+  return (
+    <Link href="/settings?pins=open#pinned-features" data-testid="tile-pin-hint"
+      className="group w-full rounded-[1.75rem] border border-dashed border-border bg-muted/30 px-6 py-4 flex items-center justify-between gap-4 text-left transition-colors hover:border-primary/40">
+      <span className="flex items-center gap-3 min-w-0">
+        <Pin size={16} className="shrink-0 text-muted-foreground" />
+        <span className="text-[11px] font-black uppercase tracking-[0.15em] text-muted-foreground group-hover:text-foreground">
+          Visit settings to pin features to your home page
+        </span>
+      </span>
+      <Settings size={16} className="shrink-0 text-muted-foreground/50 group-hover:text-foreground" />
     </Link>
   )
 }

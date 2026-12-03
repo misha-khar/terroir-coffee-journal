@@ -11,11 +11,12 @@ import { ChevronLeft } from 'lucide-react'
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ pins?: string }> }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/login')
+  const pinsOpen = (await searchParams).pins === 'open'
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -63,6 +64,7 @@ export default async function SettingsPage() {
               visible={visible}
               initialPins={resolvePins(profile.pinned_features, visible)}
               usingDefaults={profile.pinned_features == null}
+              defaultOpen={pinsOpen}
             />
           </div>
         )
