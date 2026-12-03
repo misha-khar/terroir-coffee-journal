@@ -261,7 +261,7 @@ export async function updatePassword(formData: FormData): Promise<never> {
 export async function updateProfile(prevState: any, formData: FormData) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: "Identity Verification Failed." }
+  if (!user) return { error: "Please sign in again." }
 
   const { data: approvalCheck } = await supabase.from('profiles').select('approved').eq('id', user.id).single()
   if (!approvalCheck?.approved) return { error: "Account pending approval." }
@@ -306,7 +306,7 @@ export async function deleteAccount(prevState: any) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) return { error: "Identity Verification Failed." };
+  if (!user) return { error: "Please sign in again." };
 
   // Call the RPC we created earlier
   const { error } = await supabase.rpc('delete_user_account');
@@ -426,7 +426,10 @@ export async function upsertCoffeeLog(
     .select('id, coffee_name, roaster_name, origin_country, metadata')
     .single();
 
-  if (error) return { error: `Sync failed: ${error.message}` };
+  if (error) {
+    console.error('Coffee save failed:', error.message);
+    return { error: "Couldn't save — please try again." };
+  }
 
   // 6. GHOST CLERK TRIGGER: Run AI in the background
   if (newEntry) {
@@ -1251,7 +1254,8 @@ export async function saveComparisonAction(formData: FormData) {
     }]);
 
   if (error) {
-    return redirect(`/dashboard/comparison?error=${encodeURIComponent(error.message)}`);
+    console.error('Comparison save failed:', error.message);
+    return redirect('/dashboard/comparison?error=Save+failed');
   }
 
   revalidatePath('/dashboard');

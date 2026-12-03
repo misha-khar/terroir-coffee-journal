@@ -90,6 +90,8 @@ export default function CoffeeViewCard({
 
           <button 
             onClick={onClose} 
+            aria-label="Close"
+            title="Close"
             className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 hover:text-foreground hover:bg-muted/80 transition-all"
           >
             <X size={24} />
@@ -227,7 +229,7 @@ export default function CoffeeViewCard({
         {/* Persistent Score Footer */}
         <section className="bg-primary p-8 md:p-12 text-primary-foreground shrink-0 flex items-center justify-between">
           <div className="flex flex-col">
-            <span className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 italic">Palate Consensus</span>
+            <span className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 italic">Your score</span>
             {log.rating == null ? (
               <div className="space-y-1 pt-1">
                 <span className="block text-2xl font-black italic uppercase tracking-tighter text-primary-foreground leading-none">Not tasted yet</span>

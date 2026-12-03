@@ -23,7 +23,7 @@ export default function ComparisonForm() {
           className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 hover:text-zinc-900 transition-colors group"
         >
           <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
-          Back to Dashboard
+          Home
         </Link>
       </nav>
 

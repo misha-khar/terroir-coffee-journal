@@ -7,8 +7,9 @@ import { Settings, LogOut } from 'lucide-react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation' // Added for session handling
 import UpdatesSplash from '@/components/UpdatesSplash' 
+import { noticeFrom } from '@/lib/notices'
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ error?: string | string[]; message?: string | string[] }> }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -17,11 +18,18 @@ export default async function DashboardPage() {
 
   // SECURE FETCH: Get identity and permission data from the profile record
   // This resolves the Supabase warning by avoiding client-editable user_metadata
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('screen_name, experience_level, is_admin, access_tier, pinned_features')
-    .eq('id', user.id)
-    .single()
+  const [{ data: profile }, { count: entryCount }] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('screen_name, experience_level, is_admin, access_tier, pinned_features')
+      .eq('id', user.id)
+      .single(),
+    supabase
+      .from('coffee_entries')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id),
+  ])
+  const notice = noticeFrom(await searchParams)
 
   // Fallback to defaults if profile sync is pending
   const displayName = profile?.screen_name || 'Taster'
@@ -43,11 +51,11 @@ export default async function DashboardPage() {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/settings" className="p-3 text-zinc-400 hover:text-zinc-900 transition-colors rounded-xl">
+            <Link href="/settings" aria-label="Settings" title="Settings" className="p-3 text-zinc-400 hover:text-zinc-900 transition-colors rounded-xl">
               <Settings size={20} />
             </Link>
             <form action={signOut}>
-              <button className="p-3 text-zinc-400 hover:text-red-500 transition-colors rounded-xl">
+              <button aria-label="Sign out" title="Sign out" className="p-3 text-zinc-400 hover:text-red-500 transition-colors rounded-xl">
                 <LogOut size={20} />
               </button>
             </form>
@@ -70,6 +78,8 @@ export default async function DashboardPage() {
           pinned={pinned}
           moreCount={more.length}
           admin={admin}
+          entryCount={entryCount ?? 0}
+          notice={notice}
         />
       </main>
     </div>

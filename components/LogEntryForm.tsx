@@ -270,7 +270,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
         <div className="flex items-center gap-2">
           {!initialData && <VoiceCapture onExtracted={applyVoiceExtraction} />}
           {!initialData && <ImageCapture onExtracted={applyExtraction} />}
-          <button type="button" onClick={onClose} className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 active:text-foreground transition-colors"><X size={24} /></button>
+          <button type="button" onClick={onClose} aria-label="Close" title="Close" className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 active:text-foreground transition-colors"><X size={24} /></button>
         </div>
       </header>
 
@@ -568,7 +568,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
             {/* Discovery Notes (additional notes) */}
             <div className="space-y-4">
               <div className="flex items-center gap-3 text-muted-foreground/30"><MessageSquare size={14} /><label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Discovery Notes</label></div>
-              <textarea name="notes" value={notes} onChange={(e) => { setNotes(e.target.value); if (textareaRef.current) { textareaRef.current.style.height = 'auto'; textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`; } }} ref={textareaRef} rows={1} placeholder="Sensory info..." className="w-full text-base font-bold text-foreground outline-none bg-transparent placeholder:text-muted-foreground/20 resize-none overflow-hidden min-h-[40px] leading-relaxed" />
+              <textarea name="notes" value={notes} onChange={(e) => { setNotes(e.target.value); if (textareaRef.current) { textareaRef.current.style.height = 'auto'; textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`; } }} ref={textareaRef} rows={1} placeholder="What stood out? Anything you'd change next time (grind, ratio, temperature)?" className="w-full text-base font-bold text-foreground outline-none bg-transparent placeholder:text-muted-foreground/20 resize-none overflow-hidden min-h-[40px] leading-relaxed" />
             </div>
 
             {/* Drink Date (formerly service date) */}
@@ -655,7 +655,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
           <div className="flex gap-4">
             {initialData && (
-              <button type="button" onClick={async () => { if (confirm('Purge Record?')) { await deleteCoffeeLog(initialData.id); onClose(); } }} className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[2rem] bg-primary-foreground/10 text-primary-foreground hover:bg-destructive hover:text-white active:scale-95 transition-all"><Trash2 size={24} /></button>
+              <button type="button" onClick={async () => { if (confirm("Delete this coffee? This can't be undone.")) { await deleteCoffeeLog(initialData.id); onClose(); } }} className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[2rem] bg-primary-foreground/10 text-primary-foreground hover:bg-destructive hover:text-white active:scale-95 transition-all"><Trash2 size={24} /></button>
             )}
             <button disabled={isPending} className="flex-1 rounded-[2.25rem] bg-primary-foreground py-6 text-xs font-black uppercase tracking-[0.3em] text-primary active:scale-[0.98] disabled:opacity-50 transition-all shadow-xl">
               {isPending ? 'Saving...' : initialData ? 'Update Entry' : 'Save Entry'}

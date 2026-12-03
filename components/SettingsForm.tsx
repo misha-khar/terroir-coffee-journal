@@ -73,7 +73,7 @@ export default function SettingsForm({
 
         {/* 1. Identity */}
         <div className="space-y-3">
-          <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">Identity / Screen Name</label>
+          <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">Screen name</label>
           <input
             name="screen_name"
             defaultValue={currentScreenName}
