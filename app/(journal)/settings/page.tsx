@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import SettingsForm from '@/components/SettingsForm'
 import BrewEquipmentForm from '@/components/BrewEquipmentForm'
+import PinnedFeaturesSettings from '@/components/PinnedFeaturesSettings'
+import { visibleFeatures, resolvePins } from '@/lib/features'
 import { canUse } from '@/lib/access'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -9,11 +11,12 @@ import { ChevronLeft } from 'lucide-react'
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ pins?: string }> }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/login')
+  const pinsOpen = (await searchParams).pins === 'open'
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -52,6 +55,20 @@ export default async function SettingsPage() {
         currentTheme={profile?.theme || 'default'}
         currentIsPublic={!!profile?.is_public_archive}
       />
+
+      {profile?.approved === true && (() => {
+        const visible = visibleFeatures(profile)
+        return (
+          <div className="mt-6">
+            <PinnedFeaturesSettings
+              visible={visible}
+              initialPins={resolvePins(profile.pinned_features, visible)}
+              usingDefaults={profile.pinned_features == null}
+              defaultOpen={pinsOpen}
+            />
+          </div>
+        )
+      })()}
 
       {canUse(profile, 'brewBuddy') && (
         <div className="mt-6">
