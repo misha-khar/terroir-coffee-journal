@@ -49,8 +49,15 @@ function getBrewLabel(brewingType: string | null): string | null {
 }
 
 // Updated Interface to include isPublic
+/** A row as it comes from the database (some fields may be missing or null). */
+type RawLog = Omit<CoffeeLog, 'flavor_notes' | 'notes' | 'metadata'> & {
+  flavor_notes?: unknown
+  notes?: string | null
+  metadata?: { variety?: string | null; elevation?: string | null; process?: string | null; caffeine?: string | null } | null
+}
+
 interface ArchiveFeedProps {
-  initialLogs: any[]
+  initialLogs: RawLog[]
   experienceLevel: string
   isPublic: boolean // <--- The Sovereignty Flag
   savedRecipes?: SavedRecipe[]

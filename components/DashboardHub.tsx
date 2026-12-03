@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { User } from '@supabase/supabase-js'
 import LogEntryForm from './LogEntryForm'
@@ -9,6 +9,8 @@ import Link from 'next/link'
 import type { Notice } from '@/lib/notices'
 import { FeatureTile, ViewMoreTile, PinHintTile } from './FeatureTile'
 import type { TileData } from '@/lib/features'
+
+const noSubscribe = () => () => {}
 
 interface DashboardHubProps {
   user: User | null
@@ -35,18 +37,28 @@ export default function DashboardHub({ experienceLevel, pinned, moreCount, admin
 
   // --- DEEP LINK LISTENER ---
   // ?import=CODE opens the log form with a share code; ?log=1 just opens it
-  // (e.g. from the empty journal). ?error=/?message= were shown as a notice by
-  // the server; drop them from the URL so a refresh doesn't repeat it.
-  useEffect(() => {
+  // (e.g. from the empty journal). Handled once per URL, during render
+  // (React's pattern for reacting to a changed input without an extra pass).
+  // Browser only: the form shows today's date, which differs between the
+  // server (UTC) and the browser around midnight.
+  const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false)
+  const query = searchParams.toString()
+  const [handledQuery, setHandledQuery] = useState<string | null>(null)
+  if (inBrowser && query !== handledQuery) {
+    setHandledQuery(query)
     const code = searchParams.get('import')
-    const openLog = searchParams.get('log') === '1'
     if (code) {
       setImportCode(code.toUpperCase())
       setIsLogging(true)
-    } else if (openLog) {
+    } else if (searchParams.get('log') === '1') {
       setIsLogging(true)
     }
-    if (code || openLog || searchParams.has('error') || searchParams.has('message')) {
+  }
+
+  // Then tidy the URL: drop those, and ?error=/?message= (already shown as a
+  // notice by the server), so a refresh doesn't repeat them.
+  useEffect(() => {
+    if (['import', 'log', 'error', 'message'].some(k => searchParams.has(k))) {
       const params = new URLSearchParams(searchParams.toString())
       for (const k of ['import', 'log', 'error', 'message']) params.delete(k)
       const newUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`

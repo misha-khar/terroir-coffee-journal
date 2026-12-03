@@ -1,7 +1,6 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
 import { google } from '@ai-sdk/google'
 import { generateText } from 'ai'
 import { VARIETIES, PROCESSES } from '@/lib/coffee-data'

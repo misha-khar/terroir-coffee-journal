@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
-// We use require here because next-pwa doesn't always play nice with TS imports in the config
-const withPWA = require('next-pwa')({
+import nextPwa from 'next-pwa'
+
+const withPWA = nextPwa({
   dest: 'public',
   register: true,
   skipWaiting: true,

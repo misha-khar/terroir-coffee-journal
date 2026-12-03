@@ -7,7 +7,6 @@ import {
   getGlobalSuggestions,
   getUserCafeSuggestions,
   getUserCoffeeNames,
-  getLatestEntryByName,
   fetchCoffeeByCode
 } from '@/app/actions'
 import { BREW_METHODS, VARIETIES, PROCESSES, LEXICON_NOTES, SPECIALTY_REGIONS } from '@/lib/coffee-data'
@@ -15,7 +14,7 @@ import { fuzzyMatch } from '@/lib/utils'
 import countries from 'world-countries'
 import {
   X, Plus, Tag, PencilLine, Trash2, Zap, Heart,
-  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, History, Hash, Check, AlertCircle, ScanLine, RotateCcw, Coffee
+  MessageSquare, Calendar, Bookmark, Layers, Beaker, Loader2, MapPin, Hash, Check, AlertCircle, ScanLine, RotateCcw, Coffee
 } from 'lucide-react'
 import ImageCapture from '@/components/ImageCapture'
 import type { ExtractedCoffeeData } from '@/app/actions/image-extract'

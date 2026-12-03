@@ -4,7 +4,6 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
-import { revalidatePath } from 'next/cache';
 
 // Cost guard for the AI call: per entry and per user, per hour. Runs are
 // counted from normalization_logs (admin-only to users, so read with the
@@ -42,7 +41,7 @@ export async function ghostClerkNormalize(entryId: string, rawData: {
   coffee_name: string;
   roaster_name: string;
   origin_country: string;
-  metadata: any;
+  metadata: { variety?: string | null; process?: string | null } | null;
 }) {
   const supabase = await createClient();
 

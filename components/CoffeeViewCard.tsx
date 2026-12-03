@@ -3,15 +3,19 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import type { SavedRecipe } from '@/lib/saved-recipes'
+import type { CoffeeLog } from './LogEntryForm'
 import {
   X, PencilLine, Globe, MapPin, Heart, Calendar,
-  Tag, MessageSquare, Beaker, Mountain, Zap, Copy, Check, RotateCcw, Star
+  Tag, MessageSquare, Beaker, Copy, Check, RotateCcw, Star
 } from 'lucide-react'
 
 const CAFFEINE_LABELS = ['Decaf', '25% Caf', 'Half Caf', '75% Caf', 'Full Caf']
 
+/** A journal entry; older entries may still carry an elevation. */
+export type ViewLog = CoffeeLog & { metadata: CoffeeLog['metadata'] & { elevation?: string | null } }
+
 interface CoffeeViewCardProps {
-  log: any;
+  log: ViewLog;
   experienceLevel: string;
   isPublic: boolean;
   savedRecipes?: SavedRecipe[];
@@ -43,7 +47,7 @@ export default function CoffeeViewCard({
     await navigator.clipboard.writeText(shareUrl) // Copies the full URL
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
-  } catch (err) {
+  } catch {
     console.error('Journal Link Error')
   }
 }

@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           <p>We use the data we access for the following specific purposes:</p>
           <ul className="list-disc ml-6 space-y-2 text-zinc-600">
             <li><strong>Account Identification:</strong> Your Google email address is used as a unique identifier to create and secure your Terroir account.</li>
-            <li><strong>Personalization:</strong> Your name and profile picture are used to personalize your "Vault Access" dashboard and user settings.</li>
+            <li><strong>Personalization:</strong> Your name and profile picture are used to personalize your &ldquo;Vault Access&rdquo; dashboard and user settings.</li>
             <li><strong>Service Provision:</strong> This data is processed solely to maintain your personal coffee journal and provide the core functionality of the application.</li>
             <li><strong>Security:</strong> We do not share, sell, or provide your Google user data to third-party ad networks or unrelated services.</li>
           </ul>
@@ -43,7 +43,7 @@ export default function PrivacyPage() {
 
         <section className="space-y-4">
           <h2 className="text-lg font-black uppercase tracking-tight">4. Data Retention and Deletion</h2>
-          <p>We retain your data for as long as your account is active. You may delete your account and all associated coffee logs at any time through the "Settings" page, which will trigger an immediate and permanent removal of your data from our active databases.</p>
+          <p>We retain your data for as long as your account is active. You may delete your account and all associated coffee logs at any time through the &ldquo;Settings&rdquo; page, which will trigger an immediate and permanent removal of your data from our active databases.</p>
         </section>
 
         <section className="space-y-4">

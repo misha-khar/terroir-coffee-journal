@@ -17,7 +17,15 @@ export default function PalateWheel({ data }: { data: PalateData[] }) {
   const radius = 100
   
   const totalScore = data.reduce((acc, curr) => acc + curr.score, 0)
-  let currentAngle = -90
+  // Each slice's start angle and size, worked out before drawing.
+  // Clamp below 360° — a full-circle segment (single category) would make
+  // the arc's start and end points coincide, drawing a degenerate/invisible path.
+  const slices = data.reduce<{ start: number; angle: number }[]>((acc, segment) => {
+    const prev = acc[acc.length - 1]
+    const start = prev ? prev.start + prev.angle : -90
+    acc.push({ start, angle: totalScore ? Math.min((segment.score / totalScore) * 360, 359.99) : 0 })
+    return acc
+  }, [])
 
   if (totalScore === 0) return (
     <div className="flex flex-col items-center justify-center h-64 border-2 border-dashed border-zinc-100 rounded-[3rem]">
@@ -35,10 +43,8 @@ export default function PalateWheel({ data }: { data: PalateData[] }) {
           viewBox={`0 0 ${size} ${size}`} 
           className="overflow-visible select-none drop-shadow-sm"
         >
-          {data.map((segment) => {
-            // Clamp below 360° — a full-circle segment (single category) would make
-            // the arc's start and end points coincide, drawing a degenerate/invisible path.
-            const angle = Math.min((segment.score / totalScore) * 360, 359.99)
+          {data.map((segment, i) => {
+            const { start: currentAngle, angle } = slices[i]
             const x1 = center + radius * Math.cos((Math.PI * currentAngle) / 180)
             const y1 = center + radius * Math.sin((Math.PI * currentAngle) / 180)
             const x2 = center + radius * Math.cos((Math.PI * (currentAngle + angle)) / 180)
@@ -47,7 +53,6 @@ export default function PalateWheel({ data }: { data: PalateData[] }) {
             const largeArcFlag = angle > 180 ? 1 : 0
             const d = `M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2} Z`
             
-            currentAngle += angle
             const isActive = active?.category === segment.category
 
             return (

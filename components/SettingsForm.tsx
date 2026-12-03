@@ -44,14 +44,16 @@ export default function SettingsForm({
     document.documentElement.setAttribute('data-theme', activeTheme)
   }, [activeTheme])
 
-  // Sync state after successful server update
-  useEffect(() => {
+  // Sync state after a successful save (once per result, during render)
+  const [seenState, setSeenState] = useState(state)
+  if (state !== seenState) {
+    setSeenState(state)
     if (state?.success) {
       setPreviewTheme(null)
       if (state.newIsPublic !== undefined) setIsPublic(!!state.newIsPublic)
       if (state.newGlobalSearch !== undefined) setIsGlobalEnabled(!!state.newGlobalSearch)
     }
-  }, [state])
+  }
 
   return (
     <div className="space-y-6">
@@ -202,7 +204,7 @@ export default function SettingsForm({
             </div>
 
             <div className="space-y-3">
-              <label className="text-[8px] font-black uppercase tracking-[0.2em] text-destructive/60 italic">Type "DELETE" to confirm</label>
+              <label className="text-[8px] font-black uppercase tracking-[0.2em] text-destructive/60 italic">Type &ldquo;DELETE&rdquo; to confirm</label>
               <input 
                 value={confirmDelete}
                 onChange={(e) => setConfirmDelete(e.target.value.toUpperCase())}

@@ -1,7 +1,6 @@
 // app/page.tsx
-import Link from "next/link";
 import AuthButtons from "@/components/AuthButtons";
-import { Coffee, Share2, BarChart3, Sparkles, Info } from "lucide-react";
+import { Coffee, Share2, BarChart3, Sparkles } from "lucide-react";
 import { redirect } from "next/navigation";
 
 export default async function Home(props: {
