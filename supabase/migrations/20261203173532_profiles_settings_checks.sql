@@ -1,4 +1,4 @@
--- Status: NOT YET APPLIED.
+-- Status: APPLIED to production 2026-12-03 (version 20261203173532). Additive; all existing rows passed; applied before the app deploy.
 -- Limits on the profile fields people edit in Settings. Signed-in users can
 -- write these columns directly through the Supabase API (column-level UPDATE
 -- grants), so the app's checks (lib/profile-settings.ts) aren't enough alone.
