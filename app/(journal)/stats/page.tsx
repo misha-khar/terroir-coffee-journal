@@ -87,11 +87,11 @@ export default async function StatsPage() {
             className="group flex items-center gap-3 bg-card border border-border px-5 py-2.5 rounded-2xl hover:bg-primary hover:border-primary transition-all shadow-sm active:scale-95"
           >
             <ArrowLeft size={18} strokeWidth={3} className="text-muted-foreground group-hover:text-primary-foreground transition-colors" />
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] group-hover:text-primary-foreground transition-colors">Home</span>
+            <span className="text-[11px] font-black uppercase tracking-[0.2em] group-hover:text-primary-foreground transition-colors">Home</span>
           </Link>
-          <div className="flex items-center gap-2 text-muted-foreground/40">
+          <div className="flex items-center gap-2 text-muted-foreground">
             <Activity size={14} />
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] italic">Archive Analysis</span>
+            <span className="text-[11px] font-black uppercase tracking-[0.3em] italic">Archive Analysis</span>
           </div>
         </div>
       </nav>
@@ -101,21 +101,21 @@ export default async function StatsPage() {
           <h1 className="text-6xl md:text-8xl font-black italic uppercase tracking-tighter leading-[0.85] text-foreground">
             Archive<br />Insights
           </h1>
-          <p className="text-muted-foreground/60 text-[10px] font-black uppercase tracking-[0.4em] italic">A summary of your logged coffee attributes</p>
+          <p className="text-muted-foreground text-[11px] font-black uppercase tracking-[0.4em] italic">A summary of your logged coffee attributes</p>
         </header>
 
         <section className="flex flex-col gap-6">
           {/* INTERACTIVE VISUALIZATION */}
           <div className="p-10 bg-card border border-border rounded-[3rem] shadow-sm">
             <div className="flex justify-between items-center mb-10">
-              <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 italic flex items-center gap-2">
+              <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground italic flex items-center gap-2">
                 <div className="h-1.5 w-1.5 bg-primary rounded-full animate-pulse" />
                 Flavor Profile (SCA Weighted)
               </span>
             </div>
             <PalateWheel data={wheelData} />
             <div className="mt-8 space-y-2 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/40 max-w-xs mx-auto leading-relaxed">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground max-w-xs mx-auto leading-relaxed">
                 Segments are weighted by the ratings of your discovered coffees.
               </p>
             </div>
@@ -127,13 +127,13 @@ export default async function StatsPage() {
               <div className="h-12 w-12 bg-primary rounded-2xl flex items-center justify-center text-primary-foreground">
                 <BarChart3 size={24} />
               </div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40 italic">Total Records</span>
+              <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground italic">Total Records</span>
             </div>
             <div>
               <span className="text-6xl md:text-8xl font-black italic uppercase tracking-tighter text-foreground">
                 {totalLogs}
               </span>
-              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60 mt-2">
+              <p className="text-[11px] font-black uppercase tracking-[0.4em] text-muted-foreground mt-2">
                 Coffees documented in your journal
               </p>
             </div>
@@ -148,13 +148,13 @@ export default async function StatsPage() {
                  <div className="h-10 w-10 bg-muted rounded-xl flex items-center justify-center text-primary/60">
                    <Globe size={20} />
                  </div>
-                 <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 italic">Origins</span>
+                 <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground italic">Origins</span>
                </div>
                <div>
                  <span className="text-2xl font-black italic uppercase tracking-tighter text-foreground">
                    {topOrigin ? topOrigin[0] : 'None logged'}
                  </span>
-                 <p className="text-[8px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 mt-1">
+                 <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-1">
                    {topOrigin ? `Appears in ${topOrigin[1]} of your logs` : 'Explore more regions'}
                  </p>
                </div>
@@ -166,13 +166,13 @@ export default async function StatsPage() {
                  <div className="h-10 w-10 bg-muted rounded-xl flex items-center justify-center text-primary/60">
                    <Beaker size={20} />
                  </div>
-                 <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 italic">Process</span>
+                 <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground italic">Process</span>
                </div>
                <div>
                  <span className="text-2xl font-black italic uppercase tracking-tighter text-foreground">
                    {topProcess ? topProcess[0] : 'None logged'}
                  </span>
-                 <p className="text-[8px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 mt-1">
+                 <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-1">
                    {topProcess ? `Top method used across logs` : 'Record processing details'}
                  </p>
                </div>
@@ -184,13 +184,13 @@ export default async function StatsPage() {
                  <div className="h-10 w-10 bg-muted rounded-xl flex items-center justify-center text-primary/60">
                    <Tag size={20} />
                  </div>
-                 <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 italic">Nuance</span>
+                 <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground italic">Nuance</span>
                </div>
                <div>
                  <span className="text-2xl font-black italic uppercase tracking-tighter text-foreground">
                    {topFlavor ? topFlavor[0] : 'None logged'}
                  </span>
-                 <p className="text-[8px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 mt-1">
+                 <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-1">
                    {topFlavor ? `Frequently noted by roasters` : 'Track more flavor notes'}
                  </p>
                </div>
@@ -202,13 +202,13 @@ export default async function StatsPage() {
                  <div className="h-10 w-10 bg-muted rounded-xl flex items-center justify-center text-primary/60">
                    <Coffee size={20} />
                  </div>
-                 <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40 italic">Varieties</span>
+                 <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground italic">Varieties</span>
                </div>
                <div>
                  <span className="text-2xl font-black italic uppercase tracking-tighter text-foreground">
                    {topVariety ? topVariety[0] : 'None logged'}
                  </span>
-                 <p className="text-[8px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 mt-1">
+                 <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-1">
                    {topVariety ? ` botanical variety recorded` : 'Document more bean types'}
                  </p>
                </div>
@@ -217,7 +217,7 @@ export default async function StatsPage() {
 
         <footer className="mt-12 p-10 bg-muted border border-border rounded-[3rem] border-dashed flex flex-col items-center justify-center py-12 text-center">
           <Activity className="text-muted-foreground/20 mb-4" size={32} />
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/40 italic max-w-xs leading-relaxed">
+          <p className="text-[11px] font-black uppercase tracking-[0.4em] text-muted-foreground italic max-w-xs leading-relaxed">
             These insights reflect the official attributes of the coffees you choose to document in your journal.
           </p>
         </footer>

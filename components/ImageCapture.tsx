@@ -137,7 +137,7 @@ export default function ImageCapture({ onExtracted }: ImageCaptureProps) {
           disabled={isLoading}
           onClick={openCamera}
           title="Take photo with camera"
-          className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 hover:text-foreground active:scale-95 transition-all disabled:opacity-50"
+          className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground active:scale-95 transition-all disabled:opacity-50"
         >
           {isLoading
             ? <Loader2 size={20} className="animate-spin" />
@@ -151,14 +151,14 @@ export default function ImageCapture({ onExtracted }: ImageCaptureProps) {
           disabled={isLoading}
           onClick={() => { setError(null); uploadRef.current?.click() }}
           title="Upload image from library"
-          className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 hover:text-foreground active:scale-95 transition-all disabled:opacity-50"
+          className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground active:scale-95 transition-all disabled:opacity-50"
         >
           <Upload size={18} />
         </button>
 
         {/* Error tooltip */}
         {error && (
-          <p className="absolute right-0 top-full mt-2 w-56 text-[9px] font-black uppercase tracking-wider text-destructive bg-card border border-destructive/20 rounded-xl px-3 py-2 shadow-lg z-50 text-right leading-relaxed">
+          <p className="absolute right-0 top-full mt-2 w-56 text-[11px] font-black uppercase tracking-wider text-destructive bg-card border border-destructive/20 rounded-xl px-3 py-2 shadow-lg z-50 text-right leading-relaxed">
             {error}
           </p>
         )}

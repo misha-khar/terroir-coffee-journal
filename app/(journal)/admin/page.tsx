@@ -60,7 +60,7 @@ export default async function AdminPage({
       <nav className="sticky top-0 z-30 border-b border-zinc-100 bg-white/70 backdrop-blur-lg px-4 py-4">
         <div className="mx-auto max-w-xl flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link href="/dashboard" className="text-zinc-400 hover:text-zinc-900 transition-colors">
+            <Link href="/dashboard" className="text-zinc-500 hover:text-zinc-900 transition-colors">
               <ArrowLeft size={20} />
             </Link>
             <span className="font-bold tracking-tight text-zinc-900 italic uppercase hidden sm:block">Admin</span>
@@ -83,7 +83,7 @@ export default async function AdminPage({
                 <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Access Requests</h2>
               </div>
               {pendingUsers.length > 0 && (
-                <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">{pendingUsers.length} Pending</span>
+                <span className="text-[11px] font-black text-amber-500 uppercase tracking-widest">{pendingUsers.length} Pending</span>
               )}
             </header>
             <div className="rounded-[2.5rem] border border-zinc-100 bg-white overflow-hidden shadow-sm">
@@ -92,7 +92,7 @@ export default async function AdminPage({
                   <div key={u.id} className="px-8 py-6 border-b border-zinc-50 last:border-0 flex items-center gap-4 hover:bg-zinc-50/50 transition-colors">
                     <div className="space-y-1 min-w-0 flex-1">
                       <span className="text-sm font-black uppercase italic tracking-tight text-zinc-900 block truncate">{u.name}</span>
-                      <p className="text-[10px] font-bold text-zinc-400 font-mono truncate">{u.email}</p>
+                      <p className="text-[11px] font-bold text-zinc-500 font-mono truncate">{u.email}</p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {/* Dismiss */}
@@ -104,7 +104,7 @@ export default async function AdminPage({
                         <button
                           type="submit"
                           title="Dismiss"
-                          className="h-9 w-9 flex items-center justify-center rounded-xl bg-zinc-100 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 active:scale-95 transition-all"
+                          className="h-9 w-9 flex items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-700 active:scale-95 transition-all"
                         >
                           <X size={14} />
                         </button>
@@ -117,7 +117,7 @@ export default async function AdminPage({
                         <input type="hidden" name="user_id" value={u.id} />
                         <button
                           type="submit"
-                          className="px-5 py-2.5 rounded-xl bg-zinc-900 text-white text-[9px] font-black uppercase tracking-widest hover:bg-zinc-700 active:scale-95 transition-all shadow-md"
+                          className="px-5 py-2.5 rounded-xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-700 active:scale-95 transition-all shadow-md"
                         >
                           Approve
                         </button>
@@ -126,7 +126,7 @@ export default async function AdminPage({
                   </div>
                 ))
               ) : (
-                <div className="p-16 text-center text-[10px] font-black uppercase tracking-widest text-zinc-300 italic">No pending requests.</div>
+                <div className="p-16 text-center text-[11px] font-black uppercase tracking-widest text-zinc-500 italic">No pending requests.</div>
               )}
             </div>
           </section>
@@ -142,7 +142,7 @@ export default async function AdminPage({
                 </div>
                 <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Active Users</h2>
               </div>
-              <span className="text-[10px] font-black text-zinc-300 uppercase tracking-widest">{activeUsers.length} Total</span>
+              <span className="text-[11px] font-black text-zinc-500 uppercase tracking-widest">{activeUsers.length} Total</span>
             </header>
             <AdminPalateBackfill />
             <AdminUsersPanel users={activeUsers} />
@@ -164,23 +164,23 @@ export default async function AdminPage({
                   <div key={log.id} className="px-8 py-6 hover:bg-zinc-50/50 transition-colors">
                     <div className="flex justify-between items-center gap-4">
                       <div className="space-y-1 min-w-0">
-                        <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                        <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest">
                           {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </p>
                         <div className="flex items-center gap-2 truncate">
-                          <span className="text-[11px] font-bold text-zinc-400 line-through decoration-zinc-200">{log.original_name}</span>
+                          <span className="text-[11px] font-bold text-zinc-500 line-through decoration-zinc-200">{log.original_name}</span>
                           <ArrowRight size={10} className="text-zinc-300 shrink-0" />
                           <span className="text-[11px] font-black text-indigo-600 uppercase italic truncate">{log.normalized_name}</span>
                         </div>
                       </div>
                       {log.was_changed && (
                         <div className="flex items-center gap-2">
-                          <span className="hidden md:block bg-indigo-50 text-indigo-600 text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter">Merged</span>
+                          <span className="hidden md:block bg-indigo-50 text-indigo-600 text-[11px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter">Merged</span>
                           <form action={async () => {
                             'use server'
                             await undoNormalization(log.id)
                           }}>
-                            <button className="h-9 px-4 rounded-xl bg-zinc-900 text-white text-[9px] font-black uppercase tracking-widest hover:bg-zinc-800 active:scale-95 transition-all shadow-md">
+                            <button className="h-9 px-4 rounded-xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-800 active:scale-95 transition-all shadow-md">
                               Revert
                             </button>
                           </form>
@@ -190,7 +190,7 @@ export default async function AdminPage({
                   </div>
                 ))
               ) : (
-                <div className="p-12 text-center text-[10px] font-black uppercase tracking-widest text-zinc-300 italic">No activity yet.</div>
+                <div className="p-12 text-center text-[11px] font-black uppercase tracking-widest text-zinc-500 italic">No activity yet.</div>
               )}
             </div>
           </section>
@@ -217,18 +217,18 @@ export default async function AdminPage({
                   <div key={coffee.canonical_slug} className="px-8 py-6 border-b border-zinc-50 last:border-0 flex justify-between items-center hover:bg-zinc-50/50 transition-colors animate-in fade-in">
                     <div className="space-y-1">
                       <span className="text-sm font-black uppercase italic tracking-tight text-zinc-900">{coffee.coffee_name}</span>
-                      <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                      <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest">
                         {coffee.roaster} • {coffee.avg_rating} ★
                       </p>
                     </div>
                     <div className="text-right">
                       <span className="text-2xl font-black italic tracking-tighter text-zinc-900">{coffee.total_logs}</span>
-                      <p className="text-[8px] font-black uppercase tracking-widest text-zinc-300">Global Logs</p>
+                      <p className="text-[11px] font-black uppercase tracking-widest text-zinc-500">Global Logs</p>
                     </div>
                   </div>
                 ))
               ) : (
-                <div className="p-16 text-center text-[10px] font-black uppercase tracking-widest text-zinc-300 italic">No matches in catalog.</div>
+                <div className="p-16 text-center text-[11px] font-black uppercase tracking-widest text-zinc-500 italic">No matches in catalog.</div>
               )}
             </div>
           </section>
@@ -237,7 +237,7 @@ export default async function AdminPage({
         {/* FOOTER */}
         <div className="pt-12 border-t border-zinc-100 flex items-center gap-2 px-2">
           <Zap size={12} className="text-zinc-300" />
-          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-300">
+          <p className="text-[11px] font-black uppercase tracking-[0.3em] text-zinc-500">
             System Version: 1.5.5 // System Online
           </p>
         </div>

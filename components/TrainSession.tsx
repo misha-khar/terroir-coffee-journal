@@ -41,9 +41,9 @@ function BrewersCupSheet({ side, scores, onChange }: {
       {ATTRS.map(({ key, label, weighted }) => (
         <div key={key} className="flex items-center gap-3">
           <div className="w-28 flex items-center gap-1.5 shrink-0">
-            <span className="text-[10px] font-black uppercase tracking-wider text-zinc-600">{label}</span>
+            <span className="text-[11px] font-black uppercase tracking-wider text-zinc-600">{label}</span>
             {weighted && (
-              <span className="text-[8px] font-black bg-zinc-900 text-white px-1.5 py-0.5 rounded-full leading-none">2×</span>
+              <span className="text-[11px] font-black bg-zinc-900 text-white px-1.5 py-0.5 rounded-full leading-none">2×</span>
             )}
           </div>
           <input
@@ -65,10 +65,10 @@ function BrewersCupSheet({ side, scores, onChange }: {
         </div>
       ))}
       <div className="flex items-center justify-between pt-4 border-t border-zinc-100 mt-2">
-        <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400">Score</span>
+        <span className="text-[11px] font-black uppercase tracking-widest text-zinc-500">Score</span>
         <div className="text-right">
           <span className="text-2xl font-black text-zinc-900">{total.toFixed(2)}</span>
-          <span className="text-[10px] font-bold text-zinc-400 ml-1">/ 108</span>
+          <span className="text-[11px] font-bold text-zinc-500 ml-1">/ 108</span>
         </div>
       </div>
     </div>
@@ -84,9 +84,9 @@ function SensoryCardSheet({ side, scores, onChange }: {
     <div className="space-y-5">
       {SENSORY_ATTRS.map(({ key, label, low, high }) => (
         <div key={key} className="space-y-1.5">
-          <span className="text-[10px] font-black uppercase tracking-wider text-zinc-600">{label}</span>
+          <span className="text-[11px] font-black uppercase tracking-wider text-zinc-600">{label}</span>
           <div className="flex items-center gap-2">
-            <span className="text-[9px] font-bold text-zinc-300 w-14 text-right shrink-0 leading-tight">{low}</span>
+            <span className="text-[11px] font-bold text-zinc-500 w-14 text-right shrink-0 leading-tight">{low}</span>
             <div className="flex gap-1.5">
               {[1, 2, 3, 4, 5].map(n => (
                 <button
@@ -96,14 +96,14 @@ function SensoryCardSheet({ side, scores, onChange }: {
                   className={`w-9 h-9 rounded-full text-[11px] font-black transition-all active:scale-95 ${
                     scores[key] === n
                       ? 'bg-zinc-900 text-white shadow-md'
-                      : 'border-2 border-zinc-200 text-zinc-400 hover:border-zinc-500 hover:text-zinc-700'
+                      : 'border-2 border-zinc-200 text-zinc-500 hover:border-zinc-500 hover:text-zinc-700'
                   }`}
                 >
                   {n}
                 </button>
               ))}
             </div>
-            <span className="text-[9px] font-bold text-zinc-300 w-14 shrink-0 leading-tight">{high}</span>
+            <span className="text-[11px] font-bold text-zinc-500 w-14 shrink-0 leading-tight">{high}</span>
           </div>
           <input type="hidden" name={`sensory_${key}_${side}`} value={scores[key] ?? 0} />
         </div>
@@ -112,7 +112,7 @@ function SensoryCardSheet({ side, scores, onChange }: {
         <textarea
           name={`sensory_notes_${side}`}
           placeholder="Stand-out notes — anything the attributes don't capture..."
-          className="w-full min-h-[80px] rounded-xl border border-zinc-100 bg-zinc-50 p-4 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none resize-none"
+          className="placeholder:text-zinc-600 w-full min-h-[80px] rounded-xl border border-zinc-100 bg-zinc-50 p-4 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none resize-none"
         />
       </div>
     </div>
@@ -152,7 +152,7 @@ function ChoiceCard({ title, subtitle, onClick }: {
       />
       <h3 className="text-2xl font-black italic uppercase tracking-tighter leading-none text-zinc-900 pr-10">{title}</h3>
       {subtitle && (
-        <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400">{subtitle}</p>
+        <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-500">{subtitle}</p>
       )}
     </button>
   )
@@ -191,7 +191,7 @@ export default function TrainSession() {
               <button
                 type="button"
                 onClick={goBack}
-                className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 hover:text-zinc-900 transition-colors group"
+                className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 hover:text-zinc-900 transition-colors group"
               >
                 <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                 Back
@@ -199,7 +199,7 @@ export default function TrainSession() {
             ) : (
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 hover:text-zinc-900 transition-colors group"
+                className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 hover:text-zinc-900 transition-colors group"
               >
                 <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                 Dashboard
@@ -208,7 +208,7 @@ export default function TrainSession() {
             {step === 'mode' ? (
               <TrainViewSelector currentView="new" />
             ) : (
-              <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-300 italic">Train</span>
+              <span className="text-[11px] font-black uppercase tracking-[0.3em] text-zinc-500 italic">Train</span>
             )}
           </nav>
           <StepDots total={steps.length} current={stepIndex} />
@@ -225,7 +225,7 @@ export default function TrainSession() {
             <h1 className="text-5xl md:text-6xl font-black italic uppercase tracking-tighter leading-none text-zinc-900">
               Train
             </h1>
-            <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-400">
+            <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
               How many coffees are you brewing?
             </p>
           </header>
@@ -249,7 +249,7 @@ export default function TrainSession() {
             <h1 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter leading-none text-zinc-900">
               What&apos;s the comparison?
             </h1>
-            <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-400">Select a mode</p>
+            <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">Select a mode</p>
           </header>
           <ChoiceCard
             title="Same Coffee, Different Variable"
@@ -271,7 +271,7 @@ export default function TrainSession() {
             <h1 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter leading-none text-zinc-900">
               How do you want to score?
             </h1>
-            <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-400">Choose a scoring mode</p>
+            <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">Choose a scoring mode</p>
           </header>
           <ChoiceCard
             title="Quick Notes"
@@ -303,7 +303,7 @@ export default function TrainSession() {
             <h1 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter leading-none text-zinc-900">
               {isSameVariables ? 'Select the Coffee' : isMulti ? 'Select Both Coffees' : 'Select a Coffee'}
             </h1>
-            <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-400">
+            <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
               Search your previous entries
             </p>
           </header>
@@ -311,7 +311,7 @@ export default function TrainSession() {
           <div className={isMulti && !isSameVariables ? 'grid grid-cols-1 md:grid-cols-2 gap-8' : ''}>
             <div className="space-y-2">
               {isMulti && !isSameVariables && (
-                <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400 px-1">Coffee A</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-zinc-500 px-1">Coffee A</p>
               )}
               <CoffeeSearch
                 side="A"
@@ -321,7 +321,7 @@ export default function TrainSession() {
             </div>
             {isMulti && !isSameVariables && (
               <div className="space-y-2">
-                <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400 px-1">Coffee B</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-zinc-500 px-1">Coffee B</p>
                 <CoffeeSearch
                   side="B"
                   name="coffee_b_id_picker"
@@ -347,7 +347,7 @@ export default function TrainSession() {
             <button
               type="button"
               onClick={() => setStep('brew')}
-              className="text-center text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300 hover:text-zinc-600 transition-colors py-2"
+              className="text-center text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 hover:text-zinc-600 transition-colors py-2"
             >
               Skip — coffee not in my log
             </button>
@@ -362,7 +362,7 @@ export default function TrainSession() {
             <h1 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter leading-none text-zinc-900">
               Brew Notes
             </h1>
-            <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-400">
+            <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
               Dose · grind · temp · time — capture what you changed
             </p>
           </header>
@@ -370,7 +370,7 @@ export default function TrainSession() {
           <div className={isMulti ? 'grid grid-cols-1 md:grid-cols-2 gap-6' : ''}>
             <div className="space-y-2">
               {isMulti && (
-                <label className="text-[9px] font-black uppercase tracking-widest text-zinc-400 px-1">
+                <label className="text-[11px] font-black uppercase tracking-widest text-zinc-500 px-1">
                   {isSameVariables ? 'Variable A' : 'Coffee A — Brew'}
                 </label>
               )}
@@ -378,19 +378,19 @@ export default function TrainSession() {
                 placeholder="20g / 300ml / 93°C / 3:20 / medium-fine..."
                 value={brewNotesA}
                 onChange={e => setBrewNotesA(e.target.value)}
-                className="min-h-[180px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none resize-none shadow-inner"
+                className="placeholder:text-zinc-600 min-h-[180px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none resize-none shadow-inner"
               />
             </div>
             {isMulti && (
               <div className="space-y-2">
-                <label className="text-[9px] font-black uppercase tracking-widest text-zinc-400 px-1">
+                <label className="text-[11px] font-black uppercase tracking-widest text-zinc-500 px-1">
                   {isSameVariables ? 'Variable B' : 'Coffee B — Brew'}
                 </label>
                 <Textarea
                   placeholder="20g / 300ml / 96°C / 3:20 / medium-fine..."
                   value={brewNotesB}
                   onChange={e => setBrewNotesB(e.target.value)}
-                  className="min-h-[180px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none resize-none shadow-inner"
+                  className="placeholder:text-zinc-600 min-h-[180px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none resize-none shadow-inner"
                 />
               </div>
             )}
@@ -434,7 +434,7 @@ export default function TrainSession() {
                   ? 'Sensory Card'
                   : 'Sensory Notes'}
               </h1>
-              <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-400">
+              <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
                 {scoringMode === 'brewers_cup'
                   ? 'WBrC attributes · 0–9 scale · 0.25 increments · weighted ×2 for Acidity, Body, Balance'
                   : scoringMode === 'sensory_card'
@@ -447,7 +447,7 @@ export default function TrainSession() {
               {/* Side A */}
               <div className="space-y-3">
                 {isMulti && (
-                  <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400 px-1">
+                  <p className="text-[11px] font-black uppercase tracking-widest text-zinc-500 px-1">
                     {isSameVariables ? 'Variable A' : 'Coffee A'}
                   </p>
                 )}
@@ -471,7 +471,7 @@ export default function TrainSession() {
                   <Textarea
                     name="results_a"
                     placeholder="Aroma, acidity, sweetness, finish..."
-                    className="min-h-[200px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none resize-none shadow-inner"
+                    className="placeholder:text-zinc-600 min-h-[200px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none resize-none shadow-inner"
                   />
                 )}
               </div>
@@ -479,7 +479,7 @@ export default function TrainSession() {
               {/* Side B — multi only */}
               {isMulti && (
                 <div className="space-y-3">
-                  <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400 px-1">
+                  <p className="text-[11px] font-black uppercase tracking-widest text-zinc-500 px-1">
                     {isSameVariables ? 'Variable B' : 'Coffee B'}
                   </p>
                   {scoringMode === 'brewers_cup' ? (
@@ -502,7 +502,7 @@ export default function TrainSession() {
                     <Textarea
                       name="results_b"
                       placeholder="Aroma, acidity, sweetness, finish..."
-                      className="min-h-[200px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none resize-none shadow-inner"
+                      className="placeholder:text-zinc-600 min-h-[200px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none resize-none shadow-inner"
                     />
                   )}
                 </div>

@@ -46,7 +46,7 @@ export default function RoasterManager({ initialRoasters }: RoasterManagerProps)
 
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-black uppercase tracking-widest text-zinc-400">Global Roaster Registry</h3>
+      <h3 className="text-sm font-black uppercase tracking-widest text-zinc-500">Global Roaster Registry</h3>
       
       {/* Scrollable Container */}
       <div className="h-[400px] overflow-y-auto border border-zinc-100 rounded-3xl bg-white no-scrollbar shadow-inner">
@@ -54,7 +54,7 @@ export default function RoasterManager({ initialRoasters }: RoasterManagerProps)
           <div key={roaster.id} className="flex items-center justify-between p-6 border-b border-zinc-50 last:border-0 hover:bg-zinc-50 transition-colors">
             <div className="space-y-1">
               <p className="font-black italic uppercase tracking-tighter text-zinc-900">{roaster.name}</p>
-              <p className="text-[9px] font-bold text-zinc-300 uppercase">
+              <p className="text-[11px] font-bold text-zinc-500 uppercase">
                 Registered: {new Date(roaster.created_at).toLocaleDateString()}
               </p>
             </div>
@@ -80,11 +80,11 @@ export default function RoasterManager({ initialRoasters }: RoasterManagerProps)
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-2xl border-zinc-100 font-black uppercase text-[10px] tracking-widest">Keep</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-2xl border-zinc-100 font-black uppercase text-[11px] tracking-widest">Keep</AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDelete}
               disabled={isDeleting}
-              className="rounded-2xl bg-red-500 hover:bg-red-600 font-black uppercase text-[10px] tracking-widest"
+              className="rounded-2xl bg-red-500 hover:bg-red-600 font-black uppercase text-[11px] tracking-widest"
             >
               {isDeleting ? <Loader2 className="animate-spin" size={14} /> : 'Purge from DB'}
             </AlertDialogAction>

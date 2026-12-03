@@ -43,19 +43,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-zinc-100 px-6 py-4">
         <div className="mx-auto max-w-2xl flex items-center justify-between">
           <div className="flex flex-col">
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] italic text-zinc-900">
+            <span className="text-[11px] font-black uppercase tracking-[0.3em] italic text-zinc-900">
               Welcome, {displayName}
             </span>
-            <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 italic">
+            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-500 italic">
               Palate: {experienceLevel}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/settings" aria-label="Settings" title="Settings" className="p-3 text-zinc-400 hover:text-zinc-900 transition-colors rounded-xl">
+            <Link href="/settings" aria-label="Settings" title="Settings" className="p-3 text-zinc-500 hover:text-zinc-900 transition-colors rounded-xl">
               <Settings size={20} />
             </Link>
             <form action={signOut}>
-              <button aria-label="Sign out" title="Sign out" className="p-3 text-zinc-400 hover:text-red-500 transition-colors rounded-xl">
+              <button aria-label="Sign out" title="Sign out" className="p-3 text-zinc-500 hover:text-red-500 transition-colors rounded-xl">
                 <LogOut size={20} />
               </button>
             </form>

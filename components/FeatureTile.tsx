@@ -30,13 +30,13 @@ export function FeatureTile({ tile, pin }: {
           <div className="flex items-center gap-3 flex-wrap">
             <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">{tile.label}</h2>
             {tile.badge && (
-              <span className={`text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border flex items-center gap-1 ${primary ? 'bg-white/10 text-primary-foreground border-white/10' : 'bg-muted text-muted-foreground border-border'}`}>
+              <span className={`text-[11px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border flex items-center gap-1 ${primary ? 'bg-white/10 text-primary-foreground border-white/10' : 'bg-muted text-muted-foreground border-border'}`}>
                 {tile.locked && <Lock size={8} />}{tile.badge}
               </span>
             )}
           </div>
           {tile.subtitle && (
-            <p className={`text-[10px] font-black uppercase tracking-[0.2em] italic ${primary ? 'text-primary-foreground/50' : 'text-muted-foreground/50'}`}>{tile.subtitle}</p>
+            <p className={`text-[11px] font-black uppercase tracking-[0.2em] italic ${primary ? 'text-primary-foreground' : 'text-muted-foreground'}`}>{tile.subtitle}</p>
           )}
         </div>
       </Link>
@@ -63,7 +63,7 @@ export function ViewMoreTile({ count }: { count: number }) {
       <LayoutGrid className="absolute top-1/2 -translate-y-1/2 right-12 text-muted-foreground/20 group-hover:text-foreground transition-colors" size={40} strokeWidth={3} />
       <div className="space-y-1">
         <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tighter leading-none">View More</h2>
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/50 italic">
+        <p className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground italic">
           {count === 0 ? 'Everything is pinned' : `${count} more ${count === 1 ? 'feature' : 'features'}`}
         </p>
       </div>

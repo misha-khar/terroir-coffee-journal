@@ -220,11 +220,11 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
     <div className="rounded-[1.5rem] border border-border bg-muted/30 px-4 py-3 space-y-2" data-testid="save-bar">
       {savedHere ? (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[10px] font-black uppercase tracking-widest text-foreground flex items-center gap-1.5 min-w-0">
+          <p className="text-[11px] font-black uppercase tracking-widest text-foreground flex items-center gap-1.5 min-w-0">
             <Star size={12} className="fill-current shrink-0" />
             <span className="truncate">Saved to {savedHere.coffeeName ?? 'your coffee'}{savedHere.note ? ` · “${savedHere.note}”` : ''}</span>
           </p>
-          <button type="button" onClick={removeSaved} disabled={saving} className="shrink-0 flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-muted-foreground hover:text-red-500 disabled:opacity-40">
+          <button type="button" onClick={removeSaved} disabled={saving} className="shrink-0 flex items-center gap-1 text-[11px] font-black uppercase tracking-widest text-muted-foreground hover:text-red-500 disabled:opacity-40">
             <Trash2 size={11} /> Remove
           </button>
         </div>
@@ -232,46 +232,46 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
         <div className="space-y-2">
           <input value={note} onChange={e => setNote(e.target.value)} maxLength={SAVED_NOTE_MAX} aria-label="Note for this recipe (optional)"
             placeholder="Add a note (optional), e.g. nailed it"
-            className="w-full bg-transparent text-xs font-medium outline-none border-b border-border pb-1 text-foreground placeholder:text-muted-foreground/40" />
+            className="w-full bg-transparent text-xs font-medium outline-none border-b border-border pb-1 text-foreground placeholder:text-muted-foreground" />
           <button type="button" onClick={() => saveTo(target.id, recipe)} disabled={saving}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-[0.2em] hover:opacity-90 disabled:opacity-40">
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-primary text-primary-foreground text-[11px] font-black uppercase tracking-[0.2em] hover:opacity-90 disabled:opacity-40">
             {saving ? <Loader2 size={12} className="animate-spin" /> : <Star size={12} />} Save to {target.name ?? 'this coffee'}{target.roaster ? ` (${target.roaster})` : ''}
           </button>
         </div>
       ) : (
         <div className="space-y-1">
           <button type="button" onClick={() => { setSaveError(null); setLogFor(recipe) }} disabled={saving}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-primary text-primary text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground disabled:opacity-40">
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-primary text-primary text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground disabled:opacity-40">
             {saving ? <Loader2 size={12} className="animate-spin" /> : <Star size={12} />} Log this coffee to save
           </button>
-          <p className="text-[10px] text-muted-foreground/70 text-center">Recipes are saved to a coffee in your journal. You can log it as not tasted yet.</p>
+          <p className="text-[11px] text-muted-foreground text-center">Recipes are saved to a coffee in your journal. You can log it as not tasted yet.</p>
         </div>
       )}
-      {saveError && <p role="alert" className="text-[10px] font-black uppercase tracking-wider text-red-400">{saveError}</p>}
+      {saveError && <p role="alert" className="text-[11px] font-black uppercase tracking-wider text-red-400">{saveError}</p>}
     </div>
   ) : null
 
   const chip = (on: boolean) =>
-    `px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/40 text-muted-foreground border-border hover:border-primary/40'}`
+    `px-4 py-2 rounded-xl border text-[11px] font-black uppercase tracking-widest transition-colors ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/40 text-muted-foreground border-border hover:border-primary/40'}`
 
   return (
     <div className="space-y-6" ref={topRef}>
       {/* Gear in use */}
       <div className="flex items-start justify-between gap-4 rounded-[1.75rem] border border-border bg-muted/30 px-5 py-4" data-testid="gear-summary">
         <div className="space-y-1 min-w-0">
-          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic flex items-center gap-2"><Wrench size={11} /> Your gear</p>
+          <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic flex items-center gap-2"><Wrench size={11} /> Your gear</p>
           {equipment
             ? <p className="text-xs text-muted-foreground whitespace-pre-line line-clamp-3">{equipment}</p>
             : <p className="text-xs text-muted-foreground">No gear saved yet. Recipes will assume a standard pourover setup.</p>}
         </div>
-        <Link href="/settings" className="shrink-0 text-[9px] font-black uppercase tracking-widest text-primary hover:underline">{equipment ? 'Edit' : 'Add gear'}</Link>
+        <Link href="/settings" className="shrink-0 text-[11px] font-black uppercase tracking-widest text-primary hover:underline">{equipment ? 'Edit' : 'Add gear'}</Link>
       </div>
 
       {phase !== 'done' && (
         <form onSubmit={submit} className="p-6 md:p-8 bg-card border border-border rounded-[2.5rem] shadow-sm space-y-6" aria-label="Brew Buddy">
           {/* Coffee source */}
           <div className="space-y-3">
-            <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">Which coffee?</p>
+            <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic">Which coffee?</p>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Which coffee?">
               {SOURCES.map(s => (
                 <button key={s.id} type="button" role="radio" aria-checked={source === s.id} disabled={phase === 'loading'}
@@ -286,7 +286,7 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
                 value={description} onChange={e => setDescription(e.target.value)} maxLength={BREW_DESCRIPTION_MAX} rows={3}
                 aria-label="Describe the coffee" disabled={phase === 'loading'}
                 placeholder="e.g. Sey Guji Hambela, Ethiopia natural, light roast — blueberry, bergamot"
-                className="w-full resize-none rounded-[1.5rem] border border-border bg-muted/40 p-4 text-sm font-medium text-foreground placeholder:text-muted-foreground/40 outline-none focus:border-primary"
+                className="w-full resize-none rounded-[1.5rem] border border-border bg-muted/40 p-4 text-sm font-medium text-foreground placeholder:text-muted-foreground outline-none focus:border-primary"
               />
             )}
 
@@ -310,7 +310,7 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
                 )}
                 {images.length < BREW_MAX_IMAGES && (
                   <button type="button" disabled={phase === 'loading'} onClick={() => inputRef.current?.click()}
-                    className="w-full flex items-center justify-center gap-3 py-4 rounded-[1.5rem] border border-dashed border-border text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:border-primary/40">
+                    className="w-full flex items-center justify-center gap-3 py-4 rounded-[1.5rem] border border-dashed border-border text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:border-primary/40">
                     <Camera size={16} /> {images.length ? 'Add another photo' : 'Take or choose a photo'}
                   </button>
                 )}
@@ -325,26 +325,26 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
                   <div className="flex items-center justify-between gap-3 rounded-[1.5rem] border border-primary bg-muted/40 px-4 py-3" data-testid="chosen-entry">
                     <div className="min-w-0">
                       <p className="text-sm font-black uppercase tracking-tight truncate">{chosen.name ?? 'Untitled'}</p>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate">
+                      <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground truncate">
                         {[chosen.roaster, chosen.method, chosen.rating !== null ? `rated ${chosen.rating}` : null].filter(Boolean).join(' · ')}
                       </p>
                     </div>
-                    <button type="button" disabled={phase === 'loading'} onClick={() => setEntryId(null)} className="text-[9px] font-black uppercase tracking-widest text-primary hover:underline">Change</button>
+                    <button type="button" disabled={phase === 'loading'} onClick={() => setEntryId(null)} className="text-[11px] font-black uppercase tracking-widest text-primary hover:underline">Change</button>
                   </div>
                 ) : null}
                 {chosen && chosenSaved.length > 0 && (
                   <div className="rounded-[1.25rem] border border-border bg-muted/20 px-4 py-3 space-y-2" data-testid="chosen-saved">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
                       <Star size={11} className="fill-current" /> You have {chosenSaved.length} saved {chosenSaved.length === 1 ? 'recipe' : 'recipes'} for this coffee
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {chosenSaved.map(s => (
-                        <button key={s.id} type="button" onClick={() => openSaved(s)} className="px-3 py-1.5 rounded-xl border border-border bg-card text-[10px] font-bold text-foreground hover:border-primary/40">
+                        <button key={s.id} type="button" onClick={() => openSaved(s)} className="px-3 py-1.5 rounded-xl border border-border bg-card text-[11px] font-bold text-foreground hover:border-primary/40">
                           {s.recipe.method} · {s.recipe.dose_g} g : {s.recipe.water_g} g{s.note ? ` · ${s.note}` : ''}
                         </button>
                       ))}
                     </div>
-                    <p className="text-[10px] text-muted-foreground/70">Or get a new one below — your saved recipes are used as a starting point.</p>
+                    <p className="text-[11px] text-muted-foreground">Or get a new one below — your saved recipes are used as a starting point.</p>
                   </div>
                 )}
                 {entries.length > 0 && !chosen && (
@@ -352,7 +352,7 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
                     <div className="flex items-center gap-2 rounded-[1.5rem] border border-border bg-muted/40 px-4">
                       <Search size={14} className="text-muted-foreground/60" />
                       <input value={query} onChange={e => setQuery(e.target.value)} aria-label="Search your journal" placeholder="Search by coffee or roaster"
-                        className="flex-1 bg-transparent py-3 text-sm font-medium outline-none text-foreground placeholder:text-muted-foreground/40" />
+                        className="flex-1 bg-transparent py-3 text-sm font-medium outline-none text-foreground placeholder:text-muted-foreground" />
                     </div>
                     <ul className="rounded-[1.5rem] border border-border overflow-hidden divide-y divide-border" aria-label="Your coffees">
                       {matches.length === 0 && <li className="px-4 py-3 text-xs text-muted-foreground">No matches.</li>}
@@ -360,7 +360,7 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
                         <li key={e.id}>
                           <button type="button" onClick={() => setEntryId(e.id)} className="w-full text-left px-4 py-3 hover:bg-muted/50">
                             <span className="block text-xs font-black uppercase tracking-tight">{e.name ?? 'Untitled'}</span>
-                            <span className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                            <span className="block text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
                               {[e.roaster, e.method, e.rating !== null ? `rated ${e.rating}` : null, e.date].filter(Boolean).join(' · ')}
                             </span>
                           </button>
@@ -375,28 +375,28 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
 
           {/* Conditions */}
           <div className="space-y-2">
-            <label htmlFor="brew-conditions" className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">
-              Anything for this brew? <span className="normal-case tracking-normal not-italic font-bold text-muted-foreground/40">(optional)</span>
+            <label htmlFor="brew-conditions" className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic">
+              Anything for this brew? <span className="normal-case tracking-normal not-italic font-bold text-muted-foreground">(optional)</span>
             </label>
             <textarea
               id="brew-conditions" value={conditions} onChange={e => setConditions(e.target.value)} maxLength={CONDITIONS_MAX} rows={2} disabled={phase === 'loading'}
               placeholder="e.g. On the Origami, aiming for clarity over sweetness, 15g dose"
-              className="w-full resize-none rounded-[1.5rem] border border-border bg-muted/40 p-4 text-sm font-medium text-foreground placeholder:text-muted-foreground/40 outline-none focus:border-primary"
+              className="w-full resize-none rounded-[1.5rem] border border-border bg-muted/40 p-4 text-sm font-medium text-foreground placeholder:text-muted-foreground outline-none focus:border-primary"
             />
           </div>
 
-          {error && <p className="text-[10px] font-black uppercase tracking-wider text-red-400" role="alert">{error}</p>}
+          {error && <p className="text-[11px] font-black uppercase tracking-wider text-red-400" role="alert">{error}</p>}
 
           {phase === 'loading' ? (
             <div className="flex items-center justify-between gap-3">
-              <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground" role="status">
+              <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground" role="status">
                 <Loader2 size={14} className="animate-spin" /> Working out your recipe…
               </p>
-              <button type="button" onClick={backToForm} className="text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground">Cancel</button>
+              <button type="button" onClick={backToForm} className="text-[11px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground">Cancel</button>
             </div>
           ) : (
             <button type="submit" disabled={!ready}
-              className="w-full flex items-center justify-center gap-3 py-5 bg-primary text-primary-foreground rounded-[2rem] text-[10px] font-black uppercase tracking-[0.2em] hover:opacity-90 shadow-xl disabled:opacity-40 disabled:pointer-events-none">
+              className="w-full flex items-center justify-center gap-3 py-5 bg-primary text-primary-foreground rounded-[2rem] text-[11px] font-black uppercase tracking-[0.2em] hover:opacity-90 shadow-xl disabled:opacity-40 disabled:pointer-events-none">
               <Coffee size={16} /> Get a recipe
             </button>
           )}
@@ -408,12 +408,12 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
       {/* Saved (starred) recipes, kept until removed */}
       {savedGroups.length > 0 && (
         <section className="space-y-3 pt-4" aria-labelledby="brew-saved" data-testid="brew-saved">
-          <h3 id="brew-saved" className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic flex items-center gap-2">
+          <h3 id="brew-saved" className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic flex items-center gap-2">
             <Star size={11} /> Saved recipes
           </h3>
           {savedGroups.map(g => (
             <div key={coffeeKey(g.roaster, g.name)} className="space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-foreground">{g.name ?? 'Coffee'}{g.roaster ? <span className="text-muted-foreground"> · {g.roaster}</span> : null}</p>
+              <p className="text-[11px] font-black uppercase tracking-widest text-foreground">{g.name ?? 'Coffee'}{g.roaster ? <span className="text-muted-foreground"> · {g.roaster}</span> : null}</p>
               <ul className="space-y-2">
                 {g.items.map(s => {
                   const open = ctx.savedId === s.id && phase === 'done'
@@ -422,7 +422,7 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
                       <button type="button" onClick={() => openSaved(s)} aria-current={open ? 'true' : undefined}
                         className={`w-full text-left rounded-[1.25rem] border px-4 py-3 transition-colors ${open ? 'border-primary bg-muted/40' : 'border-border bg-card hover:border-primary/40'}`}>
                         <span className="block text-xs font-black uppercase tracking-tight text-foreground truncate">{s.recipe.method} · {s.recipe.dose_g} g : {s.recipe.water_g} g</span>
-                        <span className="block text-[10px] text-muted-foreground truncate" suppressHydrationWarning>
+                        <span className="block text-[11px] text-muted-foreground truncate" suppressHydrationWarning>
                           {[s.note ? `“${s.note}”` : null, `saved ${formatDistanceToNow(new Date(s.at), { addSuffix: true })}`].filter(Boolean).join(' · ')}
                         </span>
                       </button>
@@ -432,13 +432,13 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
               </ul>
             </div>
           ))}
-          <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/50">Up to {SAVED_PER_COFFEE_MAX} per coffee. Also shown on the coffee in your journal.</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Up to {SAVED_PER_COFFEE_MAX} per coffee. Also shown on the coffee in your journal.</p>
         </section>
       )}
 
       {/* Recent recipes (this device only) */}
       <section className="space-y-3 pt-4" aria-labelledby="brew-history" data-testid="brew-history">
-        <h3 id="brew-history" className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic flex items-center gap-2">
+        <h3 id="brew-history" className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic flex items-center gap-2">
           <History size={11} /> Recent recipes
         </h3>
         {history.length === 0 ? (
@@ -454,17 +454,17 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
                     <span className="block text-xs font-black uppercase tracking-tight text-foreground truncate">
                       {[h.recipe.coffee.name ?? 'Coffee', h.recipe.method].join(' · ')}
                     </span>
-                    <span className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate" suppressHydrationWarning>
+                    <span className="block text-[11px] font-bold uppercase tracking-widest text-muted-foreground truncate" suppressHydrationWarning>
                       {[`${h.recipe.dose_g} g : ${h.recipe.water_g} g`, formatDistanceToNow(new Date(h.at), { addSuffix: true })].join(' · ')}
                     </span>
-                    {h.conditions && <span className="block text-[11px] text-muted-foreground/80 truncate pt-0.5">“{h.conditions}”</span>}
+                    {h.conditions && <span className="block text-[11px] text-muted-foreground truncate pt-0.5">“{h.conditions}”</span>}
                   </button>
                 </li>
               )
             })}
           </ul>
         )}
-        <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/50">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
           Only your {BREW_HISTORY_MAX} latest recipes are saved.
         </p>
       </section>
@@ -488,7 +488,7 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-3">
-      <dt className="text-[9px] font-black uppercase tracking-[0.25em] text-muted-foreground/70 pt-1">{label}</dt>
+      <dt className="text-[11px] font-black uppercase tracking-[0.25em] text-muted-foreground pt-1">{label}</dt>
       <dd className="text-right">{children}</dd>
     </div>
   )
@@ -499,7 +499,7 @@ function RecipeCard({ recipe: r, onBack, saveBar }: { recipe: BrewRecipe; onBack
   return (
     <div className="p-6 md:p-10 bg-card border border-border rounded-[2.5rem] shadow-sm space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500" data-testid="recipe">
       <div className="space-y-1">
-        {coffeeLine && <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">{coffeeLine}</p>}
+        {coffeeLine && <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic">{coffeeLine}</p>}
         <h2 className="text-3xl font-black italic uppercase tracking-tighter text-foreground leading-none">{r.method}</h2>
         {r.summary && <p className="text-sm text-muted-foreground leading-relaxed pt-1">{r.summary}</p>}
       </div>
@@ -508,7 +508,7 @@ function RecipeCard({ recipe: r, onBack, saveBar }: { recipe: BrewRecipe; onBack
 
       {/* 1. The settings */}
       <section className="space-y-2" aria-labelledby="recipe-settings">
-        <h3 id="recipe-settings" className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">Settings</h3>
+        <h3 id="recipe-settings" className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic">Settings</h3>
         <dl className="divide-y divide-border border-y border-border" data-testid="recipe-settings">
           <Row label="Water temp">
             <span className="text-base font-black text-foreground">{r.water_temp_c !== null ? `${r.water_temp_c}°C` : 'Just off the boil'}</span>
@@ -518,7 +518,7 @@ function RecipeCard({ recipe: r, onBack, saveBar }: { recipe: BrewRecipe; onBack
             <span className="text-base font-black text-foreground">{r.grind.setting ?? r.grind.description ?? 'Medium'}</span>
             {r.grind.setting && r.grind.description && <span className="block text-[11px] text-muted-foreground">{r.grind.description}</span>}
             {r.grind.setting && (
-              <span className="block text-[10px] text-muted-foreground/70 max-w-[16rem] ml-auto pt-1" data-testid="grind-calibration">
+              <span className="block text-[11px] text-muted-foreground max-w-[16rem] ml-auto pt-1" data-testid="grind-calibration">
                 Settings vary with grinder calibration, so treat this as a starting point.
               </span>
             )}
@@ -539,7 +539,7 @@ function RecipeCard({ recipe: r, onBack, saveBar }: { recipe: BrewRecipe; onBack
 
       {/* 2. The pours */}
       <section className="space-y-3" aria-labelledby="recipe-steps">
-        <h3 id="recipe-steps" className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">{r.is_espresso ? 'The shot' : 'The pours'}</h3>
+        <h3 id="recipe-steps" className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic">{r.is_espresso ? 'The shot' : 'The pours'}</h3>
         <ol className="space-y-2" data-testid="recipe-steps">
           {r.steps.map((s, i) => (
             <li key={i} className="flex gap-4 rounded-2xl border border-border bg-muted/30 px-4 py-3">
@@ -557,7 +557,7 @@ function RecipeCard({ recipe: r, onBack, saveBar }: { recipe: BrewRecipe; onBack
 
       {r.adjust.length > 0 && (
         <section className="space-y-2" aria-labelledby="recipe-adjust">
-          <h3 id="recipe-adjust" className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">If it tastes…</h3>
+          <h3 id="recipe-adjust" className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic">If it tastes…</h3>
           <ul className="space-y-1">
             {r.adjust.map((a, i) => (
               <li key={i} className="text-sm text-muted-foreground"><span className="font-black text-foreground">{a.if}</span> → {a.then}</li>
@@ -569,7 +569,7 @@ function RecipeCard({ recipe: r, onBack, saveBar }: { recipe: BrewRecipe; onBack
       {r.equipment_notes && <p className="text-[11px] text-muted-foreground border-l-2 border-border pl-3">{r.equipment_notes}</p>}
 
       <button type="button" onClick={onBack}
-        className="flex items-center gap-2 mx-auto px-6 py-3 bg-card border border-border rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all">
+        className="flex items-center gap-2 mx-auto px-6 py-3 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all">
         <RotateCcw size={12} /> Try another
       </button>
     </div>

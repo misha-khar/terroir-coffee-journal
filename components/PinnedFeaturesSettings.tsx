@@ -51,11 +51,11 @@ export default function PinnedFeaturesSettings({ visible, initialPins, usingDefa
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="pins-panel"
         className="w-full flex items-center justify-between gap-4 p-6 md:px-10 text-left">
         <span className="space-y-1">
-          <span id="pins-heading" className="block text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic flex items-center gap-2"><Pin size={12} /> Pinned features</span>
-          <span className="block text-[11px] text-muted-foreground/70">Choose up to {MAX_PINS} for your home screen. The rest live under View more.</span>
+          <span id="pins-heading" className="block text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic flex items-center gap-2"><Pin size={12} /> Pinned features</span>
+          <span className="block text-[11px] text-muted-foreground">Choose up to {MAX_PINS} for your home screen. The rest live under View more.</span>
         </span>
         <span className="flex items-center gap-3 shrink-0">
-          <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground" data-testid="pins-count">{pins.length} of {MAX_PINS}</span>
+          <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground" data-testid="pins-count">{pins.length} of {MAX_PINS}</span>
           {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </span>
       </button>
@@ -63,8 +63,8 @@ export default function PinnedFeaturesSettings({ visible, initialPins, usingDefa
       {open && (
         <div id="pins-panel" className="px-6 md:px-10 pb-8 space-y-6">
           <div className="space-y-2">
-            <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">On your home screen</p>
-            <p className="text-[10px] text-muted-foreground/60">Log a Coffee is always first.</p>
+            <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic">On your home screen</p>
+            <p className="text-[11px] text-muted-foreground">Log a Coffee is always first.</p>
             {pinned.length === 0 ? (
               <p className="text-xs text-muted-foreground">Nothing pinned. Your home screen shows Log a Coffee and View more.</p>
             ) : (
@@ -89,7 +89,7 @@ export default function PinnedFeaturesSettings({ visible, initialPins, usingDefa
 
           {others.length > 0 && (
             <div className="space-y-2">
-              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">In View more</p>
+              <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic">In View more</p>
               <ul className="space-y-2" data-testid="pins-others">
                 {others.map(t => (
                   <li key={t.id} className="flex items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3">
@@ -98,22 +98,22 @@ export default function PinnedFeaturesSettings({ visible, initialPins, usingDefa
                       {t.locked && <Lock size={11} className="text-muted-foreground shrink-0" aria-label="Locked" />}
                     </span>
                     <button type="button" disabled={busy || full} onClick={() => save([...pins, t.id])} aria-label={`Pin ${t.label}`}
-                      className="shrink-0 flex items-center gap-1 px-3 h-8 rounded-xl border border-border text-[9px] font-black uppercase tracking-widest hover:border-primary/40 disabled:opacity-30">
+                      className="shrink-0 flex items-center gap-1 px-3 h-8 rounded-xl border border-border text-[11px] font-black uppercase tracking-widest hover:border-primary/40 disabled:opacity-30">
                       <Pin size={11} /> Pin
                     </button>
                   </li>
                 ))}
               </ul>
-              {full && <p className="text-[10px] font-bold text-muted-foreground/70">Your home screen is full. Unpin one to add another.</p>}
+              {full && <p className="text-[11px] font-bold text-muted-foreground">Your home screen is full. Unpin one to add another.</p>}
             </div>
           )}
 
           <div className="flex items-center justify-between gap-3">
             {status ? (
-              <span role={status.ok ? 'status' : 'alert'} className={`text-[10px] font-black uppercase tracking-wider ${status.ok ? 'text-emerald-600' : 'text-red-500'}`}>{status.msg}</span>
+              <span role={status.ok ? 'status' : 'alert'} className={`text-[11px] font-black uppercase tracking-wider ${status.ok ? 'text-emerald-600' : 'text-red-500'}`}>{status.msg}</span>
             ) : <span />}
             {!defaults && (
-              <button type="button" disabled={busy} onClick={() => save(null)} className="text-[9px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground disabled:opacity-40">
+              <button type="button" disabled={busy} onClick={() => save(null)} className="text-[11px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground disabled:opacity-40">
                 Reset to defaults
               </button>
             )}

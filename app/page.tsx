@@ -28,7 +28,7 @@ export default async function Home(props: {
                     <h1 className="text-6xl sm:text-8xl md:text-9xl lg:text-[10rem] font-black italic tracking-tighter uppercase leading-none border-b-4 border-transparent hover:border-zinc-100 transition-all">
                       Terroir
                     </h1>
-                    <div className="absolute left-1/2 -translate-x-1/2 -top-14 opacity-0 group-hover:opacity-100 transition-all duration-300 bg-zinc-900 text-white text-[10px] md:text-xs py-2.5 px-4 rounded-xl whitespace-nowrap pointer-events-none shadow-2xl z-50">
+                    <div className="absolute left-1/2 -translate-x-1/2 -top-14 opacity-0 group-hover:opacity-100 transition-all duration-300 bg-zinc-900 text-white text-[11px] md:text-xs py-2.5 px-4 rounded-xl whitespace-nowrap pointer-events-none shadow-2xl z-50">
                       <span className="italic">/ter-wahr/</span> — the unique character given to a coffee by its environment.
                       <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-zinc-900 rotate-45" />
                     </div>

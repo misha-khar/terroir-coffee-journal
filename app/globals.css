@@ -26,6 +26,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -61,10 +62,14 @@
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
+  /* Secondary text: >= 4.5:1 on background, card and muted (WCAG AA) */
+  --muted-foreground: oklch(0.52 0.046 257.417);
   --accent: oklch(0.968 0.007 247.896);
   --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Red for text and fills; >= 4.5:1 on the light themes' surfaces */
+  --destructive: oklch(0.48 0.22 27.325);
+  /* Text on a red fill */
+  --destructive-foreground: oklch(1 0 0);
   --border: oklch(0.929 0.013 255.508);
   --input: oklch(0.929 0.013 255.508);
   --ring: oklch(0.704 0.04 256.788);
@@ -82,6 +87,7 @@
   --card: oklch(0.98 0.02 60);
   --card-foreground: oklch(0.25 0.04 45);
   --muted: oklch(0.92 0.04 60);
+  --muted-foreground: oklch(0.48 0.03 50);
 }
 
 [data-theme="nordic"] {
@@ -97,6 +103,7 @@
   --card: oklch(0.94 0.01 240);
   --card-foreground: oklch(0.20 0.02 240);
   --muted: oklch(0.88 0.02 240);
+  --muted-foreground: oklch(0.45 0.02 240);
 }
 
 [data-theme="forest"] {
@@ -125,7 +132,7 @@
   /* Absolute Black */
   --foreground: oklch(0.95 0 0);
   /* Off White */
-  --primary: oklch(0.6 0.1 260);
+  --primary: oklch(0.72 0.1 260);
   /* Soft Purple */
   --primary-foreground: oklch(0.1 0 0);
   --accent: oklch(0.2 0 0);
@@ -133,6 +140,10 @@
   --card: oklch(0.15 0 0);
   --card-foreground: oklch(0.95 0 0);
   --muted: oklch(0.2 0 0);
+  --muted-foreground: oklch(0.66 0 0);
+  /* Lighter red (and dark text on it) so both read on black */
+  --destructive: oklch(0.68 0.2 27);
+  --destructive-foreground: oklch(0.1 0 0);
 }
 
 @layer base {
@@ -142,6 +153,13 @@
 
   body {
     @apply bg-background text-foreground transition-colors duration-300;
+  }
+
+  /* Placeholder text: the theme's secondary text colour (readable, WCAG AA) */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
   }
 }
 

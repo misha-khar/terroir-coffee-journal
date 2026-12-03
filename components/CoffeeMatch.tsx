@@ -81,11 +81,11 @@ export default function CoffeeMatch() {
     <section className="p-8 md:p-10 bg-card border border-border rounded-[3rem] shadow-sm space-y-6" aria-label="Will I like it?">
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/50 leading-relaxed">
+          <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground leading-relaxed">
             Snap or describe a coffee you&apos;re thinking of buying. We&apos;ll check it against your journal.
           </p>
         </div>
-        <span className="shrink-0 bg-muted text-muted-foreground text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border border-border">Beta</span>
+        <span className="shrink-0 bg-muted text-muted-foreground text-[11px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border border-border">Beta</span>
       </div>
 
       <input
@@ -100,7 +100,7 @@ export default function CoffeeMatch() {
 
       {phase === 'idle' && (
         <div className="space-y-2" role="radiogroup" aria-label="How will you brew it?">
-          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">How will you have it? <span className="normal-case tracking-normal font-bold not-italic text-muted-foreground/40">(optional)</span></p>
+          <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic">How will you have it? <span className="normal-case tracking-normal font-bold not-italic text-muted-foreground">(optional)</span></p>
           <div className="flex flex-wrap gap-2">
             {MATCH_METHODS.map(m => {
               const on = method === m.id
@@ -111,7 +111,7 @@ export default function CoffeeMatch() {
                   role="radio"
                   aria-checked={on}
                   onClick={() => setMethod(on ? null : m.id)}
-                  className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/40 text-muted-foreground border-border hover:border-primary/40'}`}
+                  className={`px-4 py-2 rounded-xl border text-[11px] font-black uppercase tracking-widest transition-colors ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/40 text-muted-foreground border-border hover:border-primary/40'}`}
                 >
                   {m.label}
                 </button>
@@ -125,7 +125,7 @@ export default function CoffeeMatch() {
         <button
           type="button"
           onClick={() => { setError(null); inputRef.current?.click() }}
-          className="w-full flex items-center justify-center gap-3 py-5 bg-primary text-primary-foreground rounded-[2rem] text-[10px] font-black uppercase tracking-[0.2em] hover:opacity-90 transition-all shadow-xl"
+          className="w-full flex items-center justify-center gap-3 py-5 bg-primary text-primary-foreground rounded-[2rem] text-[11px] font-black uppercase tracking-[0.2em] hover:opacity-90 transition-all shadow-xl"
         >
           <Camera size={18} /> Photo of the bag
         </button>
@@ -135,7 +135,7 @@ export default function CoffeeMatch() {
         <form onSubmit={handleDescribe} className="space-y-3" aria-label="Describe a coffee">
           <div className="flex items-center gap-3" aria-hidden>
             <span className="h-px flex-1 bg-border" />
-            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/50 italic">or describe it</span>
+            <span className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic">or describe it</span>
             <span className="h-px flex-1 bg-border" />
           </div>
           <textarea
@@ -145,14 +145,14 @@ export default function CoffeeMatch() {
             rows={3}
             aria-label="Describe the coffee"
             placeholder="e.g. Onyx Kayon Mountain, Ethiopia natural — strawberry, jasmine, cacao nib"
-            className="w-full resize-none rounded-[1.5rem] border border-border bg-muted/40 p-4 text-sm font-medium text-foreground placeholder:text-muted-foreground/40 outline-none focus:border-primary transition-colors"
+            className="w-full resize-none rounded-[1.5rem] border border-border bg-muted/40 p-4 text-sm font-medium text-foreground placeholder:text-muted-foreground outline-none focus:border-primary transition-colors"
           />
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/40">{description.length}/{MATCH_DESCRIPTION_MAX}</span>
+            <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">{description.length}/{MATCH_DESCRIPTION_MAX}</span>
             <button
               type="submit"
               disabled={description.trim().length < MATCH_DESCRIPTION_MIN}
-              className="flex items-center gap-2 px-6 py-3 bg-card border border-border rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all disabled:opacity-40 disabled:pointer-events-none"
+              className="flex items-center gap-2 px-6 py-3 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all disabled:opacity-40 disabled:pointer-events-none"
             >
               Check it <ArrowRight size={12} />
             </button>
@@ -174,13 +174,13 @@ export default function CoffeeMatch() {
       )}
 
       {phase === 'loading' && (
-        <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground" role="status">
+        <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground" role="status">
           <Loader2 size={14} className="animate-spin" /> Reading the bag and checking your journal…
         </p>
       )}
 
       {error && (
-        <p className="text-[10px] font-black uppercase tracking-wider text-red-400" role="alert">{error}</p>
+        <p className="text-[11px] font-black uppercase tracking-wider text-red-400" role="alert">{error}</p>
       )}
 
       {phase === 'done' && result && v && c && (
@@ -190,12 +190,12 @@ export default function CoffeeMatch() {
               {c.coffee_name ?? 'Unnamed coffee'}
             </p>
             {(c.roaster_name || details) && (
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
                 {[c.roaster_name, details].filter(Boolean).join(' · ')}
               </p>
             )}
             {c.flavor_notes && (
-              <p className="text-[10px] font-bold text-muted-foreground/70">{c.flavor_notes.join(', ')}</p>
+              <p className="text-[11px] font-bold text-muted-foreground">{c.flavor_notes.join(', ')}</p>
             )}
           </div>
 
@@ -204,13 +204,13 @@ export default function CoffeeMatch() {
             <div className="h-2 w-full rounded-full bg-black/5 overflow-hidden" role="meter" aria-label="Match" aria-valuemin={0} aria-valuemax={100} aria-valuenow={result.match_score}>
               <div className={`h-full ${v.bar}`} style={{ width: `${result.match_score}%` }} />
             </div>
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] font-black uppercase tracking-widest opacity-80">
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-black uppercase tracking-widest">
               <span>{result.match_score}% match</span>
               {result.predicted_rating !== null && <span>Predicted {result.predicted_rating}/10</span>}
               <span>{result.confidence} confidence</span>
             </p>
             {result.relative && (
-              <p className="text-[10px] font-black uppercase tracking-widest opacity-80" data-testid="match-relative">
+              <p className="text-[11px] font-black uppercase tracking-widest" data-testid="match-relative">
                 {result.relative.label} · your typical{result.method && result.relative.byMethod ? ` ${MATCH_METHODS.find(m => m.id === result.method)?.label.toLowerCase()}` : ''} is {result.relative.typical}
               </p>
             )}
@@ -227,13 +227,13 @@ export default function CoffeeMatch() {
 
           {result.similar.length > 0 && (
             <div className="space-y-3">
-              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">Closest in your journal</p>
+              <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic">Closest in your journal</p>
               {result.similar.map((s, i) => (
                 <div key={i} className="flex items-start justify-between gap-4 p-4 bg-muted/40 border border-border rounded-2xl">
                   <div className="space-y-0.5 min-w-0">
                     <p className="text-xs font-black uppercase tracking-tight text-foreground truncate">{s.coffee_name ?? 'Untitled'}</p>
-                    {s.roaster_name && <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate">{s.roaster_name}</p>}
-                    {s.why && <p className="text-[11px] text-muted-foreground/80">{s.why}</p>}
+                    {s.roaster_name && <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground truncate">{s.roaster_name}</p>}
+                    {s.why && <p className="text-[11px] text-muted-foreground">{s.why}</p>}
                   </div>
                   {s.rating !== null && (
                     <span className="shrink-0 flex items-center gap-1 text-xs font-black text-foreground"><Star size={12} /> {s.rating}</span>
@@ -243,7 +243,7 @@ export default function CoffeeMatch() {
             </div>
           )}
 
-          <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/40">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
             A prediction from your ratings, not a guarantee.
           </p>
         </div>
@@ -253,7 +253,7 @@ export default function CoffeeMatch() {
         <button
           type="button"
           onClick={reset}
-          className="flex items-center gap-2 mx-auto px-6 py-3 bg-card border border-border rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all"
+          className="flex items-center gap-2 mx-auto px-6 py-3 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all"
         >
           <RotateCcw size={12} /> {phase === 'loading' ? 'Cancel' : 'Try another'}
         </button>

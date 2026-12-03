@@ -30,19 +30,19 @@ export default async function PendingPage() {
           <h1 className="text-3xl font-black italic uppercase tracking-tighter text-zinc-900">
             You&apos;re on the list.
           </h1>
-          <p className="text-sm font-medium text-zinc-400 leading-relaxed">
+          <p className="text-sm font-medium text-zinc-500 leading-relaxed">
             Your account is pending approval. You&apos;ll receive a sign-in link by email once you&apos;re approved.
           </p>
         </div>
 
         <div className="pt-2">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300 mb-6">
+          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 mb-6">
             Signed in as {user.email}
           </p>
           <form action={signOut}>
             <button
               type="submit"
-              className="flex items-center gap-2 mx-auto text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:text-zinc-900 transition-colors"
+              className="flex items-center gap-2 mx-auto text-[11px] font-black uppercase tracking-widest text-zinc-500 hover:text-zinc-900 transition-colors"
             >
               <LogOut size={12} />
               Sign Out

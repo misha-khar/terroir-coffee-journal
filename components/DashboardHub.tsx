@@ -73,7 +73,7 @@ export default function DashboardHub({ experienceLevel, pinned, moreCount, admin
         <div role={notice.tone === 'warn' ? 'alert' : 'status'} data-testid="dashboard-notice"
           className={`flex items-center justify-between gap-3 rounded-2xl border px-5 py-3 text-sm font-bold ${notice.tone === 'warn' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
           <span>{notice.text}</span>
-          <button type="button" onClick={() => setShowNotice(false)} aria-label="Dismiss" className="shrink-0 opacity-60 hover:opacity-100"><X size={16} /></button>
+          <button type="button" onClick={() => setShowNotice(false)} aria-label="Dismiss" className="shrink-0 opacity-70 hover:opacity-100"><X size={16} /></button>
         </div>
       )}
 
@@ -83,7 +83,7 @@ export default function DashboardHub({ experienceLevel, pinned, moreCount, admin
           <span className="flex items-center gap-2"><Check size={16} /> Coffee saved</span>
           <span className="flex items-center gap-3">
             <Link href="/archive" className="underline underline-offset-2">View in Past Entries</Link>
-            <button type="button" onClick={() => setJustSaved(false)} aria-label="Dismiss" className="opacity-60 hover:opacity-100"><X size={16} /></button>
+            <button type="button" onClick={() => setJustSaved(false)} aria-label="Dismiss" className="opacity-70 hover:opacity-100"><X size={16} /></button>
           </span>
         </div>
       )}

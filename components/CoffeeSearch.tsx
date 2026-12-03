@@ -55,16 +55,16 @@ export default function CoffeeSearch({ side, name, onSelect }: { side: 'A' | 'B'
       <input type="hidden" name={name} value={selected?.id || ''} />
       
       <div className="flex justify-between items-end px-1">
-        <label className="text-[9px] font-black uppercase tracking-widest text-zinc-400 font-sans">Identity #{side}</label>
+        <label className="text-[11px] font-black uppercase tracking-widest text-zinc-500 font-sans">Identity #{side}</label>
         {selected && (
-          <span className="flex items-center gap-1 text-[8px] font-black text-green-600 uppercase tracking-tighter">
+          <span className="flex items-center gap-1 text-[11px] font-black text-green-600 uppercase tracking-tighter">
             <CheckCircle2 size={10} /> Verified
           </span>
         )}
       </div>
       
       <div className="relative">
-        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400">
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500">
           {isSearching ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
         </div>
         
@@ -76,7 +76,7 @@ export default function CoffeeSearch({ side, name, onSelect }: { side: 'A' | 'B'
             setQuery(e.target.value)
             if (selected) { setSelected(null); onSelect(null); }
           }}
-          className={`pl-11 h-14 rounded-2xl border-zinc-100 bg-zinc-50 font-bold text-sm transition-all ${
+          className={`placeholder:text-zinc-600 pl-11 h-14 rounded-2xl border-zinc-100 bg-zinc-50 font-bold text-sm transition-all ${
             selected ? 'border-zinc-900 bg-white ring-1 ring-zinc-900' : 'focus:ring-2 focus:ring-zinc-900'
           }`}
         />
@@ -98,7 +98,7 @@ export default function CoffeeSearch({ side, name, onSelect }: { side: 'A' | 'B'
               className="w-full px-5 py-4 text-left hover:bg-zinc-50 border-b border-zinc-50 last:border-0 flex flex-col transition-colors"
             >
               <span className="text-[11px] font-black uppercase tracking-tight text-zinc-900">{coffee.coffee_name}</span>
-              <span className="text-[9px] text-zinc-400 font-bold uppercase italic">{coffee.roaster_name}</span>
+              <span className="text-[11px] text-zinc-500 font-bold uppercase italic">{coffee.roaster_name}</span>
             </button>
           ))}
         </div>

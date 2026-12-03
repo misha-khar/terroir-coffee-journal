@@ -30,7 +30,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <nav className="mb-8">
         <Link 
           href="/dashboard" 
-          className="group inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/40 hover:text-primary transition-colors italic"
+          className="group inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground hover:text-primary transition-colors italic"
         >
           <div className="flex h-6 w-6 items-center justify-center rounded-full border border-border group-hover:border-primary/30 group-hover:bg-primary/10 transition-all">
             <ChevronLeft size={12} />
@@ -43,7 +43,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h1 className="text-5xl font-black italic uppercase tracking-tighter text-foreground">
           Settings
         </h1>
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/40 italic">
+        <p className="text-[11px] font-black uppercase tracking-[0.4em] text-muted-foreground italic">
           Profile, appearance and privacy
         </p>
       </header>

@@ -73,7 +73,7 @@ export default function TrainHistoryView({ groups, coffeeNames }: TrainHistoryDa
       <nav className="mb-8 flex items-center justify-between">
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 hover:text-zinc-900 transition-colors group"
+          className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 hover:text-zinc-900 transition-colors group"
         >
           <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
           Dashboard
@@ -85,14 +85,14 @@ export default function TrainHistoryView({ groups, coffeeNames }: TrainHistoryDa
         <h1 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter leading-none text-zinc-900">
           Training History
         </h1>
-        <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-400">
+        <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">
           Grouped by coffee — most recently trained first
         </p>
       </header>
 
       {isEmpty ? (
         <div className="flex flex-col items-center justify-center py-20 border border-dashed border-zinc-200 rounded-[2.5rem] bg-zinc-50/50">
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-300 italic">
+          <p className="text-[11px] font-black uppercase tracking-[0.4em] text-zinc-600 italic">
             No training sessions yet
           </p>
         </div>
@@ -106,12 +106,12 @@ export default function TrainHistoryView({ groups, coffeeNames }: TrainHistoryDa
                     {group.coffeeName}
                   </h2>
                   {group.roasterName && (
-                    <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest truncate">
+                    <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest truncate">
                       {group.roasterName}
                     </p>
                   )}
                 </div>
-                <span className="shrink-0 ml-4 text-[9px] font-black uppercase tracking-widest text-zinc-300 tabular-nums">
+                <span className="shrink-0 ml-4 text-[11px] font-black uppercase tracking-widest text-zinc-500 tabular-nums">
                   {group.sessions.length} session{group.sessions.length === 1 ? '' : 's'}
                 </span>
               </div>
@@ -133,16 +133,16 @@ export default function TrainHistoryView({ groups, coffeeNames }: TrainHistoryDa
                           <Icon size={14} />
                         </span>
                         <div className="min-w-0 space-y-0.5">
-                          <p className="text-[10px] font-black uppercase tracking-widest text-zinc-900 truncate">
+                          <p className="text-[11px] font-black uppercase tracking-widest text-zinc-900 truncate">
                             {meta.label}
                           </p>
-                          <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider truncate">
+                          <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider truncate">
                             {formatDate(session.created_at)}{vs ? ` · ${vs}` : ''}
                           </p>
                         </div>
                       </div>
                       {metric && (
-                        <span className="shrink-0 text-[10px] font-black text-zinc-500 uppercase tracking-widest tabular-nums text-right">
+                        <span className="shrink-0 text-[11px] font-black text-zinc-500 uppercase tracking-widest tabular-nums text-right">
                           {metric}
                         </span>
                       )}

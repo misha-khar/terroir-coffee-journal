@@ -32,19 +32,19 @@ export default function AdminPalateBackfill() {
   return (
     <div className="rounded-[2rem] border border-zinc-100 bg-white px-6 py-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
       <div className="space-y-1">
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-900 flex items-center gap-2"><Sparkles size={12} /> Palate profiles</p>
-        <p className="text-[9px] font-bold text-zinc-400">
+        <p className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-900 flex items-center gap-2"><Sparkles size={12} /> Palate profiles</p>
+        <p className="text-[11px] font-bold text-zinc-500">
           {totals
             ? `${totals.built} built · ${totals.upToDate} already up to date · ${totals.notEnough} need more ratings${totals.failed ? ` · ${totals.failed} failed` : ''}`
             : 'Build or refresh profiles for everyone with 3+ rated coffees. Profiles also build on their own when used.'}
         </p>
-        {message && <p className="text-[9px] font-bold text-zinc-500" role="status">{message}</p>}
+        {message && <p className="text-[11px] font-bold text-zinc-500" role="status">{message}</p>}
       </div>
       <button
         type="button"
         onClick={run}
         disabled={running}
-        className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-zinc-900 text-white text-[9px] font-black uppercase tracking-widest hover:bg-zinc-700 transition-all disabled:opacity-50"
+        className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-700 transition-all disabled:opacity-50"
       >
         {running ? <><Loader2 size={12} className="animate-spin" /> Building…</> : 'Build profiles'}
       </button>
