@@ -269,7 +269,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
         <div className="flex items-center gap-2">
           {!initialData && <VoiceCapture onExtracted={applyVoiceExtraction} />}
           {!initialData && <ImageCapture onExtracted={applyExtraction} />}
-          <button type="button" onClick={onClose} aria-label="Close" title="Close" className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 active:text-foreground transition-colors"><X size={24} /></button>
+          <button type="button" onClick={onClose} aria-label="Close" title="Close" className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground active:text-foreground transition-colors"><X size={24} /></button>
         </div>
       </header>
 
@@ -283,7 +283,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
           {prefillData && (
             <div className="flex items-center gap-2.5 rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3">
               <RotateCcw size={14} className="text-primary shrink-0" />
-              <p className="text-[9px] font-black uppercase tracking-[0.15em] text-primary/80">
+              <p className="text-[11px] font-black uppercase tracking-[0.15em] text-primary/80">
                 {prefillNote ?? `Relogging ${prefillData.coffee_name || prefillData.roaster_name} — adjust as needed`}
               </p>
             </div>
@@ -293,15 +293,15 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
           {extractionApplied && (
             <div className="flex items-center gap-2.5 rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3">
               <ScanLine size={14} className="text-primary shrink-0" />
-              <p className="text-[9px] font-black uppercase tracking-[0.15em] text-primary/80">Fields auto-filled from {extractionSource === 'voice' ? 'voice' : 'image'} — please review before saving</p>
-              <button type="button" onClick={() => setExtractionApplied(false)} className="ml-auto text-muted-foreground/40 hover:text-foreground transition-colors shrink-0"><X size={12} /></button>
+              <p className="text-[11px] font-black uppercase tracking-[0.15em] text-primary/80">Fields auto-filled from {extractionSource === 'voice' ? 'voice' : 'image'} — please review before saving</p>
+              <button type="button" onClick={() => setExtractionApplied(false)} className="ml-auto text-muted-foreground hover:text-foreground transition-colors shrink-0"><X size={12} /></button>
             </div>
           )}
 
           {/* IMPORT FROM SHARE CODE */}
           {!initialData && (
             <div className="space-y-2">
-              <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2">
+              <label className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
                 <Hash size={10} /> Import from Share Code
               </label>
               <div className={`flex items-center rounded-2xl border transition-colors ${
@@ -321,7 +321,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                     setPendingImport(null)
                   }}
                   placeholder="XXXXX"
-                  className="flex-1 bg-transparent px-5 py-3 text-sm font-black uppercase tracking-[0.4em] outline-none text-foreground placeholder:text-muted-foreground/20"
+                  className="flex-1 bg-transparent px-5 py-3 text-sm font-black uppercase tracking-[0.4em] outline-none text-foreground placeholder:text-muted-foreground"
                 />
                 <div className="pr-4 shrink-0">
                   {importStatus === 'loading' && <Loader2 size={16} className="animate-spin text-muted-foreground/40" />}
@@ -332,23 +332,23 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
               {importStatus === 'ready' && pendingImport && (
                 <div className="flex items-center justify-between rounded-2xl bg-card border border-border px-5 py-3 shadow-sm">
                   <div className="min-w-0">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-foreground truncate">{pendingImport.coffee_name}</p>
-                    <p className="text-[9px] font-black uppercase tracking-[0.15em] text-muted-foreground/50 mt-0.5 truncate">{pendingImport.roaster_name}</p>
+                    <p className="text-[11px] font-black uppercase tracking-widest text-foreground truncate">{pendingImport.coffee_name}</p>
+                    <p className="text-[11px] font-black uppercase tracking-[0.15em] text-muted-foreground mt-0.5 truncate">{pendingImport.roaster_name}</p>
                   </div>
                   <button
                     type="button"
                     onClick={applyImport}
-                    className="ml-4 shrink-0 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-[9px] font-black uppercase tracking-widest active:scale-95 transition-transform"
+                    className="ml-4 shrink-0 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-[11px] font-black uppercase tracking-widest active:scale-95 transition-transform"
                   >
                     Apply?
                   </button>
                 </div>
               )}
               {importStatus === 'error' && (
-                <p className="text-[9px] font-black uppercase tracking-widest text-destructive px-1">{importError}</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-destructive px-1">{importError}</p>
               )}
               {importStatus === 'applied' && (
-                <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 px-1">Details imported — edit freely below</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground px-1">Details imported — edit freely below</p>
               )}
             </div>
           )}
@@ -358,7 +358,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
             {['Cafe', 'At Home'].map((type) => (
               <label key={type} className="cursor-pointer">
                 <input type="radio" name="entry_type" value={type} onChange={() => setEntryType(type)} checked={entryType === type} className="peer hidden" />
-                <div className="px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all peer-checked:bg-card peer-checked:text-foreground text-muted-foreground/60">{type}</div>
+                <div className="px-5 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all peer-checked:bg-card peer-checked:text-foreground text-muted-foreground">{type}</div>
               </label>
             ))}
           </div>
@@ -370,7 +370,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
           {/* BREW METHOD — near the top so it gets logged; never pre-filled */}
           <div className="space-y-3 rounded-[1.75rem] border border-border bg-muted/30 p-5">
-            <p id="brew-method-label" className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/70 flex items-center gap-2">
+            <p id="brew-method-label" className="text-[11px] font-black uppercase tracking-[0.2em] text-foreground/70 flex items-center gap-2">
               <Coffee size={12} /> How was it brewed?
             </p>
             <div className="flex flex-wrap gap-2" role="group" aria-labelledby="brew-method-label">
@@ -382,7 +382,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                     type="button"
                     aria-pressed={on}
                     onClick={() => { setOtherChosen(false); setBrewMethod(on ? '' : m) }}
-                    className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary/40'}`}
+                    className={`px-4 py-2 rounded-xl border text-[11px] font-black uppercase tracking-widest transition-colors ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary/40'}`}
                   >
                     {m}
                   </button>
@@ -397,7 +397,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                   if (otherOpen) { setOtherChosen(false); setBrewMethod('') }
                   else { setOtherChosen(true); setBrewMethod(''); setTimeout(() => otherRef.current?.focus(), 0) }
                 }}
-                className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${otherOpen ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary/40'}`}
+                className={`px-4 py-2 rounded-xl border text-[11px] font-black uppercase tracking-widest transition-colors ${otherOpen ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary/40'}`}
               >
                 Other
               </button>
@@ -416,7 +416,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                   if (presetMethod) { setBrewMethod(presetMethod); setOtherChosen(false) }
                 }}
                 placeholder="e.g. V60, Aeropress, Chemex…"
-                className="w-full text-base font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground placeholder:text-muted-foreground/30 animate-in fade-in slide-in-from-top-1 duration-200"
+                className="w-full text-base font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground placeholder:text-muted-foreground animate-in fade-in slide-in-from-top-1 duration-200"
               />
             ) : (
               <input type="hidden" name="brewing_type" value={presetMethod ?? brewMethod} />
@@ -427,12 +427,12 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
           <section className="space-y-8">
             {/* Coffee Name with Autocomplete */}
             <div className="relative space-y-1.5 border-b border-border pb-4" ref={coffeeRef}>
-              <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><Bookmark size={10} />Coffee Name</label>
-              <input name="coffee_name" value={coffeeName} onFocus={() => setShowCoffeeMenu(true)} onChange={(e) => { setCoffeeName(e.target.value); setShowCoffeeMenu(true); }} placeholder="e.g. Ethiopia Guji..." autoComplete="off" className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent text-foreground placeholder:text-muted-foreground/20" />
+              <label className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2"><Bookmark size={10} />Coffee Name</label>
+              <input name="coffee_name" value={coffeeName} onFocus={() => setShowCoffeeMenu(true)} onChange={(e) => { setCoffeeName(e.target.value); setShowCoffeeMenu(true); }} placeholder="e.g. Ethiopia Guji..." autoComplete="off" className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent text-foreground placeholder:text-muted-foreground" />
               {showCoffeeMenu && coffeeSuggestions.length > 0 && (
                 <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden">
                   {coffeeSuggestions.map((item) => (
-                    <button key={item.name} type="button" onClick={() => { setCoffeeName(item.name); setShowCoffeeMenu(false); }} className="w-full text-left px-5 py-4 hover:bg-primary hover:text-primary-foreground text-[10px] font-black uppercase tracking-widest border-b border-border last:border-0">{item.name}</button>
+                    <button key={item.name} type="button" onClick={() => { setCoffeeName(item.name); setShowCoffeeMenu(false); }} className="w-full text-left px-5 py-4 hover:bg-primary hover:text-primary-foreground text-[11px] font-black uppercase tracking-widest border-b border-border last:border-0">{item.name}</button>
                   ))}
                 </div>
               )}
@@ -442,12 +442,12 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
               {/* Cafe Location with Autocomplete */}
               {entryType === 'Cafe' && (
                 <div className="md:col-span-2 relative space-y-1.5" ref={cafeRef}>
-                  <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><MapPin size={10} /> Cafe Location</label>
+                  <label className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2"><MapPin size={10} /> Cafe Location</label>
                   <input name="cafe_name" value={cafeName} onFocus={() => setShowCafeMenu(true)} onChange={(e) => { setCafeName(e.target.value); setShowCafeMenu(true); }} autoComplete="off" placeholder="e.g. Orbis Caffe..." className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground" />
                   {showCafeMenu && cafeSuggestionsFiltered.length > 0 && (
                     <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden">
                       {cafeSuggestionsFiltered.map((name) => (
-                        <button key={name} type="button" onClick={() => { setCafeName(name); setShowCafeMenu(false); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-primary-foreground border-b border-border last:border-0">{name}</button>
+                        <button key={name} type="button" onClick={() => { setCafeName(name); setShowCafeMenu(false); }} className="w-full text-left px-5 py-4 text-[11px] font-black uppercase tracking-widest hover:bg-primary hover:text-primary-foreground border-b border-border last:border-0">{name}</button>
                       ))}
                     </div>
                   )}
@@ -456,12 +456,12 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
               {/* Roaster Name with Autocomplete */}
               <div className="relative md:col-span-2 space-y-1.5" ref={roasterRef}>
-                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">Roaster Name</label>
+                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground">Roaster Name</label>
                 <input name="roaster_name" value={roasterName} onFocus={() => setShowRoasterMenu(true)} onChange={(e) => { setRoasterName(e.target.value); setShowRoasterMenu(true); }} required autoComplete="off" className="w-full text-lg font-bold outline-none border-b border-border pb-2 bg-transparent text-foreground" placeholder="e.g. Sey Coffee" />
                 {showRoasterMenu && roasterSuggestions.length > 0 && (
                   <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden max-h-48 overflow-y-auto">
                     {roasterSuggestions.map((name) => (
-                      <button key={name} type="button" onClick={() => { setRoasterName(name); setShowRoasterMenu(false); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-primary-foreground border-b border-border last:border-0">{name}</button>
+                      <button key={name} type="button" onClick={() => { setRoasterName(name); setShowRoasterMenu(false); }} className="w-full text-left px-5 py-4 text-[11px] font-black uppercase tracking-widest hover:bg-primary hover:text-primary-foreground border-b border-border last:border-0">{name}</button>
                     ))}
                   </div>
                 )}
@@ -469,12 +469,12 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
               {/* Multi-Select Origin(s) */}
               <div className="space-y-4 md:col-span-2">
-                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><MapPin size={10} /> Origin(s)</label>
+                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2"><MapPin size={10} /> Origin(s)</label>
                 <div className="flex flex-wrap gap-2">
                   {originCountries.map(c => (
-                    <div key={c} className="flex items-center gap-2 rounded-xl bg-muted px-4 py-2 text-[10px] font-black uppercase border border-border group">
+                    <div key={c} className="flex items-center gap-2 rounded-xl bg-muted px-4 py-2 text-[11px] font-black uppercase border border-border group">
                       <span>{c}</span>
-                      <button type="button" onClick={() => setOriginCountries(n => n.filter(x => x !== c))} className="opacity-40 hover:opacity-100"><X size={12}/></button>
+                      <button type="button" onClick={() => setOriginCountries(n => n.filter(x => x !== c))} aria-label={`Remove ${c}`} className="opacity-70 hover:opacity-100"><X size={12}/></button>
                       <input type="hidden" name="origin_country" value={c} />
                     </div>
                   ))}
@@ -482,18 +482,18 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                 <div className="flex gap-2 bg-muted/50 rounded-2xl p-2 border border-border">
                   <input type="text" list="origin-list" value={currentOriginInput} onChange={e => setCurrentOriginInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleAddOrigin(currentOriginInput))} placeholder="Add Country..." className="flex-1 bg-transparent px-4 py-2 text-sm font-bold outline-none text-foreground" />
                   <datalist id="origin-list">{COMBINED_ORIGINS.map(o => <option key={o} value={o} />)}</datalist>
-                  <button type="button" onClick={() => handleAddOrigin(currentOriginInput)} className="h-10 w-10 flex items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus size={20}/></button>
+                  <button type="button" onClick={() => handleAddOrigin(currentOriginInput)} aria-label="Add origin" className="h-10 w-10 flex items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus size={20}/></button>
                 </div>
               </div>
 
               {/* Given Notes (formerly flavor notes) */}
               <div className="space-y-4 md:col-span-2">
-                <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 italic flex items-center gap-2"><Tag size={10} /> Given Notes</label>
+                <label className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground italic flex items-center gap-2"><Tag size={10} /> Given Notes</label>
                 <div className="flex flex-wrap gap-2">
                   {flavorNotes.map((note) => (
-                    <div key={note} className="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-[10px] font-black uppercase tracking-widest">
+                    <div key={note} className="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-[11px] font-black uppercase tracking-widest">
                       <span>{note}</span>
-                      <button type="button" onClick={() => setFlavorNotes(n => n.filter(x => x !== note))} className="opacity-60 hover:opacity-100"><X size={12} /></button>
+                      <button type="button" onClick={() => setFlavorNotes(n => n.filter(x => x !== note))} aria-label={`Remove ${note}`} className="opacity-70 hover:opacity-100"><X size={12} /></button>
                       <input type="hidden" name="flavor_notes" value={note} />
                     </div>
                   ))}
@@ -501,7 +501,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                 <div className="flex gap-2 bg-muted rounded-2xl p-2 border border-border">
                   <input type="text" list="lexicon-suggestions" value={currentNote} onChange={(e) => setCurrentNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddNote())} placeholder="Add sensory note..." className="flex-1 bg-transparent px-4 py-2 text-sm font-bold outline-none text-foreground" />
                   <datalist id="lexicon-suggestions">{LEXICON_NOTES.map(note => <option key={note} value={note} />)}</datalist>
-                  <button type="button" onClick={handleAddNote} className="h-10 w-10 flex items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus size={20}/></button>
+                  <button type="button" onClick={handleAddNote} aria-label="Add flavour note" className="h-10 w-10 flex items-center justify-center rounded-xl bg-primary text-primary-foreground"><Plus size={20}/></button>
                 </div>
               </div>
             </div>
@@ -509,17 +509,17 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
           {/* EXPANDABLE TECHNICAL SECTION */}
           <section className="space-y-6">
-            <button type="button" onClick={() => setShowAdvanced(!showAdvanced)} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 hover:text-foreground transition-colors"><Layers size={14} /> {showAdvanced ? 'Hide Technical Details' : 'Show Processing & Varietals'}</button>
+            <button type="button" onClick={() => setShowAdvanced(!showAdvanced)} className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"><Layers size={14} /> {showAdvanced ? 'Hide Technical Details' : 'Show Processing & Varietals'}</button>
             {showAdvanced && (
               <div className="p-6 bg-muted rounded-3xl space-y-8 animate-in fade-in zoom-in-95">
                 {/* Multi-Select Processing */}
                 <div className="space-y-4">
-                  <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><Beaker size={10} /> Processing Method(s)</label>
+                  <label className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2"><Beaker size={10} /> Processing Method(s)</label>
                   <div className="flex flex-wrap gap-2">
                     {processes.map(p => (
-                      <div key={p} className="flex items-center gap-2 rounded-xl bg-card px-3 py-1.5 text-[9px] font-black uppercase tracking-widest border border-border shadow-sm">
+                      <div key={p} className="flex items-center gap-2 rounded-xl bg-card px-3 py-1.5 text-[11px] font-black uppercase tracking-widest border border-border shadow-sm">
                         <span>{p}</span>
-                        <button type="button" onClick={() => setProcesses(n => n.filter(x => x !== p))} className="opacity-40"><X size={10}/></button>
+                        <button type="button" onClick={() => setProcesses(n => n.filter(x => x !== p))} aria-label={`Remove ${p}`} className="opacity-70 hover:opacity-100"><X size={10}/></button>
                         <input type="hidden" name="process" value={p} />
                       </div>
                     ))}
@@ -533,12 +533,12 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
                 {/* Multi-Select Varietal(s) */}
                 <div className="space-y-4">
-                  <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><Tag size={10} /> Varietal(s)</label>
+                  <label className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2"><Tag size={10} /> Varietal(s)</label>
                   <div className="flex flex-wrap gap-2">
                     {varieties.map(v => (
-                      <div key={v} className="flex items-center gap-2 rounded-xl bg-card px-3 py-1.5 text-[9px] font-black uppercase tracking-widest border border-border shadow-sm">
+                      <div key={v} className="flex items-center gap-2 rounded-xl bg-card px-3 py-1.5 text-[11px] font-black uppercase tracking-widest border border-border shadow-sm">
                         <span>{v}</span>
-                        <button type="button" onClick={() => setVarieties(n => n.filter(x => x !== v))} className="opacity-40"><X size={10}/></button>
+                        <button type="button" onClick={() => setVarieties(n => n.filter(x => x !== v))} aria-label={`Remove ${v}`} className="opacity-70 hover:opacity-100"><X size={10}/></button>
                         <input type="hidden" name="variety" value={v} />
                       </div>
                     ))}
@@ -553,8 +553,8 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                 {/* Caffeine Content */}
                 <div className="space-y-4 pt-4 border-t border-border/50">
                   <div className="flex justify-between items-center">
-                    <label className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40 flex items-center gap-2"><Zap size={10} /> Caffeine Content</label>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-foreground bg-card px-3 py-1 rounded-lg border border-border shadow-sm">{(CAFFEINE_LEVELS[Math.min(CAFFEINE_LEVELS.length - 1, Math.max(0, parseInt(caffeine) || 0))]).label}</span>
+                    <label className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2"><Zap size={10} /> Caffeine Content</label>
+                    <span className="text-[11px] font-black uppercase tracking-widest text-foreground bg-card px-3 py-1 rounded-lg border border-border shadow-sm">{(CAFFEINE_LEVELS[Math.min(CAFFEINE_LEVELS.length - 1, Math.max(0, parseInt(caffeine) || 0))]).label}</span>
                   </div>
                   <input type="range" name="caffeine" min="0" max="4" step="1" value={caffeine} onChange={(e) => setCaffeine(e.target.value)} className="w-full h-2 bg-muted-foreground/10 rounded-lg appearance-none cursor-pointer accent-primary" />
                 </div>
@@ -566,14 +566,14 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
           <section className="space-y-8 pt-4 border-t border-border">
             {/* Discovery Notes (additional notes) */}
             <div className="space-y-4">
-              <div className="flex items-center gap-3 text-muted-foreground/30"><MessageSquare size={14} /><label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Discovery Notes</label></div>
-              <textarea name="notes" value={notes} onChange={(e) => { setNotes(e.target.value); if (textareaRef.current) { textareaRef.current.style.height = 'auto'; textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`; } }} ref={textareaRef} rows={1} placeholder="What stood out? Anything you'd change next time (grind, ratio, temperature)?" className="w-full text-base font-bold text-foreground outline-none bg-transparent placeholder:text-muted-foreground/20 resize-none overflow-hidden min-h-[40px] leading-relaxed" />
+              <div className="flex items-center gap-3 text-muted-foreground"><MessageSquare size={14} /><label className="text-[11px] font-black uppercase tracking-[0.3em] italic">Discovery Notes</label></div>
+              <textarea name="notes" value={notes} onChange={(e) => { setNotes(e.target.value); if (textareaRef.current) { textareaRef.current.style.height = 'auto'; textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`; } }} ref={textareaRef} rows={1} placeholder="What stood out? Anything you'd change next time (grind, ratio, temperature)?" className="w-full text-base font-bold text-foreground outline-none bg-transparent placeholder:text-muted-foreground resize-none overflow-hidden min-h-[40px] leading-relaxed" />
             </div>
 
             {/* Drink Date (formerly service date) */}
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-muted-foreground/30"><Calendar size={14} /><label className="text-[10px] font-black uppercase tracking-[0.3em] italic">Drink Date</label></div>
-              <input type="date" name="logged_at" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} className="text-[10px] font-black uppercase tracking-widest text-foreground bg-muted px-4 py-2 rounded-xl border border-border outline-none cursor-pointer" />
+              <div className="flex items-center gap-2 text-muted-foreground"><Calendar size={14} /><label className="text-[11px] font-black uppercase tracking-[0.3em] italic">Drink Date</label></div>
+              <input type="date" name="logged_at" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} className="text-[11px] font-black uppercase tracking-widest text-foreground bg-muted px-4 py-2 rounded-xl border border-border outline-none cursor-pointer" />
             </div>
           </section>
         </div>
@@ -583,31 +583,31 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
           {/* Haven't tasted yet: log the bag now, score it later */}
           <label className="flex items-center justify-between gap-4 cursor-pointer">
             <span className="space-y-0.5">
-              <span className="block text-[10px] font-black uppercase tracking-[0.3em] italic">Haven&apos;t tasted yet</span>
-              <span className="block text-[10px] opacity-50">Log the bag now and add your score after you brew it.</span>
+              <span className="block text-[11px] font-black uppercase tracking-[0.3em] italic">Haven&apos;t tasted yet</span>
+              <span className="block text-[11px]">Log the bag now and add your score after you brew it.</span>
             </span>
             <input type="checkbox" className="sr-only peer" checked={untasted} onChange={e => setUntasted(e.target.checked)} aria-label="Haven't tasted yet" />
             <span aria-hidden className="relative h-7 w-12 shrink-0 rounded-full bg-primary-foreground/20 transition-colors peer-checked:bg-primary-foreground after:absolute after:top-1 after:left-1 after:h-5 after:w-5 after:rounded-full after:bg-primary after:transition-transform peer-checked:after:translate-x-5" />
           </label>
           {untasted && <input type="hidden" name="untasted" value="true" />}
-          {state?.error && <p role="alert" className="text-[10px] font-black uppercase tracking-wider text-primary-foreground bg-destructive/80 rounded-xl px-4 py-3">{state.error}</p>}
+          {state?.error && <p role="alert" className="text-[11px] font-black uppercase tracking-wider text-primary-foreground bg-destructive/80 rounded-xl px-4 py-3">{state.error}</p>}
 
           {!untasted && (
           <div className="space-y-10">
-            <div className="flex justify-between items-center">
-              <label className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 italic flex items-center gap-2"><Heart size={14} className="fill-current" /> Buy Again?</label>
+            <div className="flex flex-wrap justify-between items-center gap-4">
+              <label className="text-[11px] font-black uppercase tracking-[0.3em] italic flex items-center gap-2"><Heart size={14} className="fill-current" /> Buy Again?</label>
               <div className="flex gap-2 p-1 bg-primary-foreground/10 rounded-2xl">
                 {['No', 'Maybe', 'Yes'].map((opt) => (
                   <label key={opt} className="cursor-pointer">
                     <input type="radio" name="buy_again" value={opt} onChange={() => setBuyAgain(opt)} checked={buyAgain === opt} className="peer hidden" />
-                    <div className="px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all peer-checked:bg-primary-foreground peer-checked:text-primary opacity-40 peer-checked:opacity-100">{opt}</div>
+                    <div className="px-4 sm:px-6 py-3 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all peer-checked:bg-primary-foreground peer-checked:text-primary">{opt}</div>
                   </label>
                 ))}
               </div>
             </div>
             <div className="space-y-6">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 italic text-left">Personal Score</label>
+                <label className="text-[11px] font-black uppercase tracking-[0.3em] italic text-left">Personal Score</label>
                 <input
                   type="number"
                   inputMode="decimal"
@@ -654,7 +654,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
           <div className="flex gap-4">
             {initialData && (
-              <button type="button" onClick={async () => { if (confirm("Delete this coffee? This can't be undone.")) { await deleteCoffeeLog(initialData.id); onClose(); } }} className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[2rem] bg-primary-foreground/10 text-primary-foreground hover:bg-destructive hover:text-white active:scale-95 transition-all"><Trash2 size={24} /></button>
+              <button type="button" onClick={async () => { if (confirm("Delete this coffee? This can't be undone.")) { await deleteCoffeeLog(initialData.id); onClose(); } }} className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[2rem] bg-primary-foreground/10 text-primary-foreground hover:bg-destructive hover:text-destructive-foreground active:scale-95 transition-all"><Trash2 size={24} /></button>
             )}
             <button disabled={isPending} className="flex-1 rounded-[2.25rem] bg-primary-foreground py-6 text-xs font-black uppercase tracking-[0.3em] text-primary active:scale-[0.98] disabled:opacity-50 transition-all shadow-xl">
               {isPending ? 'Saving...' : initialData ? 'Update Entry' : 'Save Entry'}

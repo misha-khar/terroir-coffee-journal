@@ -63,19 +63,19 @@ export default function SettingsForm({
         {state?.error && (
           <div className="flex items-center gap-3 p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive animate-in fade-in slide-in-from-top-2">
             <AlertCircle size={16} />
-            <p className="text-[10px] font-black uppercase tracking-widest">{state.error}</p>
+            <p className="text-[11px] font-black uppercase tracking-widest">{state.error}</p>
           </div>
         )}
         {state?.success && (
           <div className="flex items-center gap-3 p-4 rounded-2xl bg-primary/10 border border-primary/20 text-primary animate-in fade-in slide-in-from-top-2">
             <CheckCircle2 size={16} />
-            <p className="text-[10px] font-black uppercase tracking-widest">{state.success}</p>
+            <p className="text-[11px] font-black uppercase tracking-widest">{state.success}</p>
           </div>
         )}
 
         {/* 1. Identity */}
         <div className="space-y-3">
-          <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic">Screen name</label>
+          <label className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic">Screen name</label>
           <input
             name="screen_name"
             defaultValue={currentScreenName}
@@ -86,14 +86,14 @@ export default function SettingsForm({
 
         {/* 2. Proficiency Selection */}
         <div className="space-y-4">
-          <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 flex items-center gap-2 italic">
+          <label className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2 italic">
             <Award size={14} /> Proficiency Level
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {['Beginner', 'Home Pro', 'Barista'].map((level) => (
               <label key={level} className="cursor-pointer group">
                 <input type="radio" name="experience_level" value={level} defaultChecked={currentExp === level} className="peer hidden" />
-                <div className="flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 text-[10px] font-black uppercase tracking-[0.2em] transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground group-hover:bg-muted/40 text-center">
+                <div className="flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 text-[11px] font-black uppercase tracking-[0.2em] transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground group-hover:bg-muted/40 text-center">
                   {level}
                 </div>
               </label>
@@ -103,7 +103,7 @@ export default function SettingsForm({
 
         {/* 3. Theme Picker */}
         <div className="space-y-6 pt-4 border-t border-border/50">
-          <label className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 flex items-center gap-2 italic">
+          <label className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2 italic">
             <Palette size={14} /> Theme
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
@@ -112,7 +112,7 @@ export default function SettingsForm({
                 <input type="radio" name="theme" value={t.id} defaultChecked={currentTheme === t.id} onChange={() => setPreviewTheme(t.id)} className="peer hidden" />
                 <div className="flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground hover:border-primary/30">
                   <div className={`h-8 w-8 rounded-full ${t.previewClass} mb-3 border-2 border-white/10 shadow-lg group-hover:scale-110 transition-transform`} />
-                  <span className="text-[9px] font-black uppercase tracking-widest">{t.name}</span>
+                  <span className="text-[11px] font-black uppercase tracking-widest">{t.name}</span>
                 </div>
               </label>
             ))}
@@ -127,7 +127,7 @@ export default function SettingsForm({
                 <Globe size={14} className={isGlobalEnabled ? "text-primary" : "text-muted-foreground/40"} /> 
                 Global Discovery
               </label>
-              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest leading-relaxed max-w-sm">
+              <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest leading-relaxed max-w-sm">
                 Sync with community data. Disable to only search your personal log history.
               </p>
             </div>
@@ -150,7 +150,7 @@ export default function SettingsForm({
                 {isPublic ? <Unlock size={14} className="text-primary" /> : <Lock size={14} className="text-muted-foreground/40" />}
                 Public Archive Sharing
               </label>
-              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest leading-relaxed max-w-sm">
+              <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest leading-relaxed max-w-sm">
                 {isPublic 
                   ? "Your share codes are active. Others can import your coffee logs." 
                   : "Your archive is private. Your share codes are deactivated."}
@@ -180,7 +180,7 @@ export default function SettingsForm({
       <div className="rounded-[2.5rem] border border-destructive/20 bg-destructive/5 overflow-hidden transition-all duration-500">
         <button 
           onClick={() => setIsDangerOpen(!isDangerOpen)}
-          className="w-full flex items-center justify-between p-6 text-[10px] font-black uppercase tracking-[0.3em] text-destructive hover:bg-destructive/10 transition-colors"
+          className="w-full flex items-center justify-between p-6 text-[11px] font-black uppercase tracking-[0.3em] text-destructive hover:bg-destructive/10 transition-colors"
         >
           <div className="flex items-center gap-3">
             <AlertTriangle size={16} /> Danger Zone
@@ -191,25 +191,25 @@ export default function SettingsForm({
         {isDangerOpen && (
           <div className="p-8 space-y-6 border-t border-destructive/10 animate-in fade-in slide-in-from-top-4">
             {deleteState?.error && (
-              <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-[10px] font-black uppercase tracking-widest flex items-center gap-2 italic">
+              <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-[11px] font-black uppercase tracking-widest flex items-center gap-2 italic">
                 <AlertCircle size={14} /> {deleteState.error}
               </div>
             )}
             
             <div className="space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-foreground italic">Delete Account</p>
-              <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground leading-relaxed">
+              <p className="text-[11px] font-black uppercase tracking-widest text-foreground italic">Delete Account</p>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground leading-relaxed">
                 This will permanently delete your profile and all coffee logs. This action cannot be undone.
               </p>
             </div>
 
             <div className="space-y-3">
-              <label className="text-[8px] font-black uppercase tracking-[0.2em] text-destructive/60 italic">Type &ldquo;DELETE&rdquo; to confirm</label>
+              <label className="text-[11px] font-black uppercase tracking-[0.2em] text-destructive/60 italic">Type &ldquo;DELETE&rdquo; to confirm</label>
               <input 
                 value={confirmDelete}
                 onChange={(e) => setConfirmDelete(e.target.value.toUpperCase())}
                 placeholder="DELETE"
-                className="w-full bg-transparent border-b border-destructive/20 pb-2 text-sm font-black uppercase tracking-widest outline-none focus:border-destructive text-destructive placeholder:text-destructive/20"
+                className="w-full bg-transparent border-b border-destructive/20 pb-2 text-sm font-black uppercase tracking-widest outline-none focus:border-destructive text-destructive placeholder:text-muted-foreground"
               />
             </div>
 
@@ -218,7 +218,7 @@ export default function SettingsForm({
                 type="submit"
                 disabled={confirmDelete !== 'DELETE' || isDeletePending}
                 variant="destructive"
-                className="w-full font-black uppercase tracking-[0.4em] text-[10px] py-6 rounded-2xl flex items-center gap-3"
+                className="w-full font-black uppercase tracking-[0.4em] text-[11px] py-6 rounded-2xl flex items-center gap-3"
               >
                 {isDeletePending ? 'Purging...' : <><Trash2 size={14} /> Wipe All Records</>}
               </Button>

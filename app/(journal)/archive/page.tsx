@@ -52,7 +52,7 @@ export default async function ArchivePage() {
       <nav className="mb-8">
         <Link 
           href="/dashboard" 
-          className="group inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/40 hover:text-primary transition-colors italic"
+          className="group inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground hover:text-primary transition-colors italic"
         >
           <div className="flex h-6 w-6 items-center justify-center rounded-full border border-border group-hover:border-primary/30 group-hover:bg-primary/10 transition-all">
             <ChevronLeft size={12} />

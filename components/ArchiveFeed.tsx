@@ -136,20 +136,20 @@ export default function ArchiveFeed({
     <div className="space-y-10 transition-colors duration-300">
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
         <div className="space-y-2">
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60 italic">Journal Entries</p>
+          <p className="text-[11px] font-black uppercase tracking-[0.4em] text-muted-foreground italic">Journal Entries</p>
           <h1 className="text-5xl md:text-7xl font-black italic uppercase tracking-tighter leading-none text-foreground">
             The<br />Shelf
           </h1>
         </div>
 
         <div className="flex flex-col gap-3">
-          <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 ml-1 italic">View Density</p>
+          <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground ml-1 italic">View Density</p>
           <div className="flex items-center gap-1 p-1 bg-muted rounded-2xl w-fit border border-border">
             {(['low', 'medium', 'high'] as DetailLevel[]).map((level) => (
               <button
                 key={level}
                 onClick={() => setDetailLevel(level)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${detailLevel === level ? 'bg-primary text-primary-foreground shadow-lg' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${detailLevel === level ? 'bg-primary text-primary-foreground shadow-lg' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 {level === 'low' && <AlignJustify size={14} />}
                 {level === 'medium' && <LayoutGrid size={14} />}
@@ -207,12 +207,12 @@ export default function ArchiveFeed({
                   </div>
                   
                   {detailLevel !== 'low' && (
-                     <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-3 italic">
+                     <p className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-3 italic">
                        By {log.roaster_name}
                      </p>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest italic">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-bold text-muted-foreground uppercase tracking-widest italic">
                     <span className="flex items-center gap-1"><Globe size={10} /> {log.origin_country}</span>
                     {log.cafe_name && <span className="flex items-center gap-1 text-orange-500/80"><MapPin size={10} /> {log.cafe_name}</span>}
                     {(() => {
@@ -228,7 +228,7 @@ export default function ArchiveFeed({
 
                 <div className="flex items-center gap-6 shrink-0 ml-4">
                   {log.rating == null ? (
-                    <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground bg-muted border border-border rounded-full px-3 py-1" data-testid="not-tasted">
+                    <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground bg-muted border border-border rounded-full px-3 py-1" data-testid="not-tasted">
                       Not tasted yet
                     </span>
                   ) : (
@@ -236,13 +236,13 @@ export default function ArchiveFeed({
                     <span className={`${detailLevel === 'low' ? 'text-2xl' : 'text-4xl'} font-black italic tracking-tighter text-foreground`}>
                       {Math.floor(log.rating)}
                     </span>
-                    <span className={`${detailLevel === 'low' ? 'text-sm' : 'text-lg'} font-bold text-muted-foreground/30`}>
+                    <span className={`${detailLevel === 'low' ? 'text-sm' : 'text-lg'} font-bold text-muted-foreground`}>
                       {log.rating % 1 === 0 ? '.0' : '.5'}
                     </span>
                   </div>
                   )}
                   {detailLevel !== 'low' && (
-                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground/50 group-hover:bg-primary group-hover:text-primary-foreground transition-all shadow-sm">
+                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-all shadow-sm">
                       <ChevronRight size={18} />
                     </div>
                   )}
@@ -253,11 +253,11 @@ export default function ArchiveFeed({
                 <div className="mt-6 pt-6 border-t border-border">
                   <div className="flex flex-wrap gap-2">
                     {log.flavor_notes.slice(0, 4).map((note, i) => (
-                      <span key={i} className="px-2 py-1 bg-muted rounded-lg text-[8px] font-black uppercase tracking-widest text-muted-foreground">
+                      <span key={i} className="px-2 py-1 bg-muted rounded-lg text-[11px] font-black uppercase tracking-widest text-muted-foreground">
                         {note}
                       </span>
                     ))}
-                    {log.flavor_notes.length > 4 && <span className="text-[8px] font-bold text-muted-foreground/30 self-center">+{log.flavor_notes.length - 4} MORE</span>}
+                    {log.flavor_notes.length > 4 && <span className="text-[11px] font-bold text-muted-foreground self-center">+{log.flavor_notes.length - 4} MORE</span>}
                   </div>
                 </div>
               )}

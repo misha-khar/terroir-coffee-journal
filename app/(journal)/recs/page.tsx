@@ -48,11 +48,11 @@ export default async function RecsPage() {
         <div className="mx-auto max-w-2xl flex items-center justify-between">
           <Link href="/dashboard" className="group flex items-center gap-3 bg-white border border-zinc-200 px-5 py-2.5 rounded-2xl hover:bg-zinc-900 transition-all shadow-sm">
             <ArrowLeft size={18} strokeWidth={3} className="text-zinc-400 group-hover:text-white" />
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-900 group-hover:text-white transition-colors">Home</span>
+            <span className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-900 group-hover:text-white transition-colors">Home</span>
           </Link>
-          <div className="flex items-center gap-2 text-zinc-300">
+          <div className="flex items-center gap-2 text-zinc-500">
             <Wand2 size={14} />
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] italic">AI Engine</span>
+            <span className="text-[11px] font-black uppercase tracking-[0.3em] italic">AI Engine</span>
           </div>
         </div>
       </nav>
@@ -60,7 +60,7 @@ export default async function RecsPage() {
       <main className="mx-auto max-w-2xl px-6 py-12 md:py-24 space-y-12">
         <header className="space-y-4">
           <h1 className="text-6xl md:text-8xl font-black italic uppercase tracking-tighter leading-[0.85]">Personal<br />Curations</h1>
-          <p className="text-zinc-400 text-[10px] font-black uppercase tracking-[0.4em] italic">Retail and Ordering Guide</p>
+          <p className="text-zinc-500 text-[11px] font-black uppercase tracking-[0.4em] italic">Retail and Ordering Guide</p>
         </header>
 
         <RecommendationEngine

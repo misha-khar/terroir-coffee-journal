@@ -35,14 +35,14 @@ export default function AdminViewSelector({
   return (
     <div className="relative flex items-center gap-2">
       {pendingCount > 0 && (
-        <span className="h-5 min-w-5 px-1.5 rounded-full bg-amber-500 text-white text-[9px] font-black flex items-center justify-center tabular-nums">
+        <span className="h-5 min-w-5 px-1.5 rounded-full bg-amber-500 text-white text-[11px] font-black flex items-center justify-center tabular-nums">
           {pendingCount}
         </span>
       )}
       <select
         value={currentView}
         onChange={handleChange}
-        className="appearance-none bg-zinc-900 text-white text-[10px] font-black uppercase tracking-widest rounded-xl px-4 py-2 pr-8 focus:outline-none cursor-pointer"
+        className="appearance-none bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest rounded-xl px-4 py-2 pr-8 focus:outline-none cursor-pointer"
         style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23fff' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center' }}
       >
         {VIEWS.map(v => (

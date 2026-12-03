@@ -349,7 +349,7 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
         type="button"
         onClick={() => { setOpen(true); setError(null) }}
         title="Describe the coffee by voice (beta)"
-        className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 hover:text-foreground active:scale-95 transition-all"
+        className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground active:scale-95 transition-all"
       >
         <Mic size={20} />
       </button>
@@ -358,10 +358,10 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
         <div className="fixed inset-0 z-[9999] bg-black/60 flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-label="Voice log">
           <div className="w-full max-w-xl rounded-t-[2rem] md:rounded-[2rem] bg-card border border-border p-6 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between">
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 italic flex items-center gap-2">
+              <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic flex items-center gap-2">
                 <Mic size={14} /> Voice log <span className="text-primary/70">· beta</span>
               </p>
-              <button type="button" onClick={close} aria-label="Close voice log" className="h-10 w-10 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 hover:text-foreground"><X size={18} /></button>
+              <button type="button" onClick={close} aria-label="Close voice log" className="h-10 w-10 flex items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground"><X size={18} /></button>
             </div>
 
             {phase === 'idle' && (
@@ -387,11 +387,11 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
             )}
 
             {engine && phase !== 'idle' && (
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/50">{ENGINE_LABEL[engine]}</p>
+              <p className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground">{ENGINE_LABEL[engine]}</p>
             )}
 
             {error && (
-              <p className="text-[10px] font-black uppercase tracking-wider text-destructive">{error}</p>
+              <p className="text-[11px] font-black uppercase tracking-wider text-destructive">{error}</p>
             )}
 
             <div className="flex gap-3">
@@ -401,7 +401,7 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
                 </button>
               )}
               {busy && (
-                <button type="button" onClick={stop} className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-destructive text-white py-4 text-[11px] font-black uppercase tracking-[0.3em]">
+                <button type="button" onClick={stop} className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-destructive text-destructive-foreground py-4 text-[11px] font-black uppercase tracking-[0.3em]">
                   <Square size={14} /> Stop {phase === 'listening' ? `· ${elapsed}s` : ''}
                 </button>
               )}

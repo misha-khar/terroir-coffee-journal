@@ -22,13 +22,13 @@ export default async function UpdatePasswordPage({
 
         <div className="text-center">
           <h1 className="text-5xl font-black italic uppercase tracking-tighter text-zinc-900">Terroir</h1>
-          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-400">Set a new password</p>
+          <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">Set a new password</p>
         </div>
 
         {params?.error && (
           <div className="flex items-center gap-3 p-4 rounded-xl bg-red-50 border border-red-100 text-red-600 animate-in fade-in">
             <AlertCircle size={16} />
-            <p className="text-[10px] font-black uppercase tracking-widest">{params.error}</p>
+            <p className="text-[11px] font-black uppercase tracking-widest">{params.error}</p>
           </div>
         )}
 
@@ -39,18 +39,18 @@ export default async function UpdatePasswordPage({
             placeholder="New Password"
             required
             minLength={6}
-            className="flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
+            className="placeholder:text-zinc-600 flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
           />
           <input
             name="confirm_password"
             type="password"
             placeholder="Confirm New Password"
             required
-            className="flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
+            className="placeholder:text-zinc-600 flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
           />
           <Button
             type="submit"
-            className="w-full font-black uppercase tracking-widest text-[10px] py-6 shadow-lg"
+            className="w-full font-black uppercase tracking-widest text-[11px] py-6 shadow-lg"
           >
             Update Password
           </Button>
@@ -59,7 +59,7 @@ export default async function UpdatePasswordPage({
         <div className="text-center">
           <Link
             href="/"
-            className="text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:text-zinc-900 transition-colors"
+            className="text-[11px] font-black uppercase tracking-widest text-zinc-500 hover:text-zinc-900 transition-colors"
           >
             Back to sign in
           </Link>

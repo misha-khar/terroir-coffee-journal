@@ -83,36 +83,36 @@ export default function AdminUsersPanel({ users }: Props) {
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-black uppercase italic tracking-tight text-zinc-900">{u.name}</span>
                   {u.aiRequestedAt && u.accessTier === ACCESS_TIER.GLOBAL && !u.isAdmin && (
-                    <span className="bg-amber-100 text-amber-800 text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
+                    <span className="bg-amber-100 text-amber-800 text-[11px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
                       <Hand size={8} /> Requested AI
                     </span>
                   )}
                   {u.isAdmin && (
-                    <span className="bg-zinc-900 text-white text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
+                    <span className="bg-zinc-900 text-white text-[11px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
                       <ShieldCheck size={8} /> Admin
                     </span>
                   )}
                   {u.accessTier === ACCESS_TIER.ADVANCED && (
-                    <span className="bg-zinc-900 text-white text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
+                    <span className="bg-zinc-900 text-white text-[11px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
                       <Zap size={8} className="fill-white" /> AI
                     </span>
                   )}
                   {u.accessTier === ACCESS_TIER.BETA && (
-                    <span className="bg-zinc-900 text-white text-[7px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
+                    <span className="bg-zinc-900 text-white text-[11px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
                       <FlaskConical size={8} /> Beta
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] font-bold text-zinc-400 font-mono">{u.email}</p>
+                <p className="text-[11px] font-bold text-zinc-500 font-mono">{u.email}</p>
               </div>
               <div className="text-right">
                 <span className="text-2xl font-black italic tracking-tighter text-zinc-900">{u.entryCount}</span>
-                <p className="text-[8px] font-black uppercase tracking-widest text-zinc-300">Entries</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-zinc-500">Entries</p>
               </div>
             </button>
           ))
         ) : (
-          <div className="p-16 text-center text-[10px] font-black uppercase tracking-widest text-zinc-300 italic">No users yet.</div>
+          <div className="p-16 text-center text-[11px] font-black uppercase tracking-widest text-zinc-500 italic">No users yet.</div>
         )}
       </div>
 
@@ -128,11 +128,11 @@ export default function AdminUsersPanel({ users }: Props) {
           >
             {/* Header */}
             <div className="flex items-center justify-between px-8 pt-8 pb-4">
-              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400 italic">User Access</p>
+              <p className="text-[11px] font-black uppercase tracking-[0.3em] text-zinc-500 italic">User Access</p>
               <button
                 onClick={closeModal}
                 disabled={isPending}
-                className="h-8 w-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 transition-all disabled:opacity-50"
+                className="h-8 w-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-600 hover:bg-zinc-200 hover:text-zinc-700 transition-all disabled:opacity-50"
               >
                 <X size={14} />
               </button>
@@ -142,13 +142,13 @@ export default function AdminUsersPanel({ users }: Props) {
               {/* User identity */}
               <div className="space-y-1">
                 <p className="text-xl font-black italic uppercase tracking-tight text-zinc-900">{selected.name}</p>
-                <p className="text-[10px] font-bold text-zinc-400 font-mono">{selected.email}</p>
-                <p className="text-[9px] font-bold text-zinc-300 uppercase tracking-widest">{selected.entryCount} entries</p>
+                <p className="text-[11px] font-bold text-zinc-500 font-mono">{selected.email}</p>
+                <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest">{selected.entryCount} entries</p>
               </div>
 
               {/* Access level */}
               <div className="space-y-2" role="radiogroup" aria-label="Access level">
-                <p className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400 italic">Access level</p>
+                <p className="text-[11px] font-black uppercase tracking-[0.3em] text-zinc-500 italic">Access level</p>
                 {ACCESS_TIERS.map((tier) => {
                   const active = localTier === tier
                   return (
@@ -164,20 +164,20 @@ export default function AdminUsersPanel({ users }: Props) {
                       }`}
                     >
                       <span className="space-y-0.5">
-                        <span className="block text-[10px] font-black uppercase tracking-widest">{ACCESS_TIER_LABEL[tier]}</span>
-                        <span className={`block text-[9px] font-bold ${active ? 'text-white/60' : 'text-zinc-400'}`}>{TIER_DESCRIPTION[tier]}</span>
+                        <span className="block text-[11px] font-black uppercase tracking-widest">{ACCESS_TIER_LABEL[tier]}</span>
+                        <span className={`block text-[11px] font-bold ${active ? 'text-white/60' : 'text-zinc-600'}`}>{TIER_DESCRIPTION[tier]}</span>
                       </span>
                       {active && <Check size={14} className="shrink-0 mt-0.5" />}
                     </button>
                   )
                 })}
                 {selected.aiRequestedAt && selected.accessTier === ACCESS_TIER.GLOBAL && !selected.isAdmin && (
-                  <p className="text-[9px] font-bold text-amber-700 flex items-center gap-1.5 pt-1">
+                  <p className="text-[11px] font-bold text-amber-700 flex items-center gap-1.5 pt-1">
                     <Hand size={11} /> Requested AI access on {new Date(selected.aiRequestedAt).toLocaleDateString()}. Choosing a higher level grants it.
                   </p>
                 )}
                 {selected.isAdmin && (
-                  <p className="text-[9px] font-bold text-zinc-400 flex items-center gap-1.5 pt-1">
+                  <p className="text-[11px] font-bold text-zinc-500 flex items-center gap-1.5 pt-1">
                     <ShieldCheck size={11} /> Admins have every feature, whatever their level.
                   </p>
                 )}
@@ -185,7 +185,7 @@ export default function AdminUsersPanel({ users }: Props) {
 
               {/* Error */}
               {saveError && (
-                <p className="text-[9px] font-bold text-red-500 uppercase tracking-widest text-center">{saveError}</p>
+                <p className="text-[11px] font-bold text-red-500 uppercase tracking-widest text-center">{saveError}</p>
               )}
 
               {/* Actions */}
@@ -193,14 +193,14 @@ export default function AdminUsersPanel({ users }: Props) {
                 <button
                   onClick={closeModal}
                   disabled={isPending}
-                  className="flex-1 py-3 rounded-2xl border border-zinc-200 text-[9px] font-black uppercase tracking-widest text-zinc-500 hover:bg-zinc-50 active:scale-95 transition-all disabled:opacity-50"
+                  className="flex-1 py-3 rounded-2xl border border-zinc-200 text-[11px] font-black uppercase tracking-widest text-zinc-500 hover:bg-zinc-50 active:scale-95 transition-all disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSave}
                   disabled={isPending || !isDirty}
-                  className="flex-1 py-3 rounded-2xl bg-zinc-900 text-white text-[9px] font-black uppercase tracking-widest hover:bg-zinc-700 active:scale-95 transition-all shadow-md disabled:opacity-40"
+                  className="flex-1 py-3 rounded-2xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-700 active:scale-95 transition-all shadow-md disabled:opacity-40"
                 >
                   {isPending ? 'Saving…' : 'Save'}
                 </button>

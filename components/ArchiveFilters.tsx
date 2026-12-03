@@ -72,12 +72,12 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
             placeholder="Search name, roaster, or origin..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-white border border-zinc-100 rounded-2xl py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus:border-zinc-900 transition-all"
+            className="placeholder:text-zinc-500 w-full bg-white border border-zinc-100 rounded-2xl py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus:border-zinc-900 transition-all"
           />
         </div>
         <button 
           onClick={() => setIsFilterOpen(!isFilterOpen)}
-          className={`flex items-center justify-center gap-3 px-6 py-4 rounded-2xl border font-black uppercase text-[10px] tracking-widest transition-all ${isFilterOpen ? 'bg-zinc-900 border-zinc-900 text-white shadow-xl' : 'bg-white border-zinc-100 text-zinc-400 hover:border-zinc-900 hover:text-zinc-900'}`}
+          className={`flex items-center justify-center gap-3 px-6 py-4 rounded-2xl border font-black uppercase text-[11px] tracking-widest transition-all ${isFilterOpen ? 'bg-zinc-900 border-zinc-900 text-white shadow-xl' : 'bg-white border-zinc-100 text-zinc-500 hover:border-zinc-900 hover:text-zinc-900'}`}
         >
           <SlidersHorizontal size={16} />
           Filters {activeCount > 0 && `(${activeCount})`}
@@ -91,7 +91,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
           
           {/* Sensory Search */}
           <div className="space-y-3">
-            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2">
+            <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 flex items-center gap-2">
               <Sparkles size={12} /> Sensory Search
             </h4>
             <input 
@@ -99,14 +99,14 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
               placeholder="Search flavors (comma separated)..."
               value={flavorSearch}
               onChange={(e) => setFlavorSearch(e.target.value)}
-              className="w-full bg-zinc-50 border-none rounded-2xl px-5 py-3 text-[10px] font-black uppercase tracking-widest outline-none focus:bg-zinc-100 transition-colors"
+              className="placeholder:text-zinc-600 w-full bg-zinc-50 border-none rounded-2xl px-5 py-3 text-[11px] font-black uppercase tracking-widest outline-none focus:bg-zinc-100 transition-colors"
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-4">
             {/* Roasters List */}
             <div className="space-y-4">
-              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2">
+              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 flex items-center gap-2">
                 <MapPin size={12} /> Roasters
               </h4>
               <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto pr-2 custom-scrollbar">
@@ -114,7 +114,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
                   <button
                     key={r}
                     onClick={() => toggleSelection(selectedRoasters, setSelectedRoasters, r)}
-                    className={`px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-tighter border transition-all ${selectedRoasters.includes(r) ? 'bg-zinc-900 border-zinc-900 text-white' : 'bg-zinc-50 border-transparent text-zinc-400 hover:bg-zinc-100'}`}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-tighter border transition-all ${selectedRoasters.includes(r) ? 'bg-zinc-900 border-zinc-900 text-white' : 'bg-zinc-50 border-transparent text-zinc-600 hover:bg-zinc-100'}`}
                   >
                     {r}
                   </button>
@@ -124,7 +124,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
 
             {/* Process List */}
             <div className="space-y-4">
-              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2">
+              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 flex items-center gap-2">
                 <Filter size={12} /> Process
               </h4>
               <div className="flex flex-wrap gap-2">
@@ -132,7 +132,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
                   <button
                     key={p}
                     onClick={() => toggleSelection(selectedProcesses, setSelectedProcesses, p)}
-                    className={`px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-tighter border transition-all ${selectedProcesses.includes(p) ? 'bg-zinc-900 border-zinc-900 text-white' : 'bg-zinc-50 border-transparent text-zinc-400 hover:bg-zinc-100'}`}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-tighter border transition-all ${selectedProcesses.includes(p) ? 'bg-zinc-900 border-zinc-900 text-white' : 'bg-zinc-50 border-transparent text-zinc-600 hover:bg-zinc-100'}`}
                   >
                     {p}
                   </button>
@@ -142,7 +142,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
 
             {/* Country List */}
             <div className="space-y-4">
-              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300 flex items-center gap-2">
+              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 flex items-center gap-2">
                 <Globe size={12} /> Country
               </h4>
               <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto pr-2 custom-scrollbar">
@@ -150,7 +150,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
                   <button
                     key={c}
                     onClick={() => toggleSelection(selectedCountries, setSelectedCountries, c)}
-                    className={`px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-tighter border transition-all ${selectedCountries.includes(c) ? 'bg-zinc-900 border-zinc-900 text-white' : 'bg-zinc-50 border-transparent text-zinc-400 hover:bg-zinc-100'}`}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-tighter border transition-all ${selectedCountries.includes(c) ? 'bg-zinc-900 border-zinc-900 text-white' : 'bg-zinc-50 border-transparent text-zinc-600 hover:bg-zinc-100'}`}
                   >
                     {c}
                   </button>
@@ -160,12 +160,12 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
           </div>
 
           <div className="mt-8 pt-6 border-t border-zinc-50 flex justify-between items-center">
-            <p className="text-[9px] font-bold text-zinc-300 uppercase tracking-widest">
+            <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest">
               {activeMatchCount} matches found
             </p>
             <button 
               onClick={resetFilters}
-              className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-zinc-900 hover:text-red-500 transition-colors"
+              className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-zinc-900 hover:text-red-500 transition-colors"
             >
               <RotateCcw size={14} /> Reset Vault
             </button>

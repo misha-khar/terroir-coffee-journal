@@ -65,14 +65,14 @@ export default function InstallPrompt() {
           </div>
           <div className="space-y-0.5">
             <h3 className="text-sm font-black uppercase tracking-widest italic">Add to Home Screen</h3>
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-tight">Access the Vault instantly from your home screen.</p>
+            <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-tight">Access the Vault instantly from your home screen.</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             onClick={handleInstall}
-            className="bg-white text-zinc-900 px-5 py-3 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] active:scale-95 transition-all shadow-lg"
+            className="bg-white text-zinc-900 px-5 py-3 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] active:scale-95 transition-all shadow-lg"
           >
             Install
           </button>

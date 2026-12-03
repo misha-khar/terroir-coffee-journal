@@ -104,11 +104,11 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
       {/* Bento Header */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         <div className="bg-white border border-zinc-100 p-6 rounded-[2rem] flex flex-col justify-between h-32 shadow-sm">
-          <span className="text-[9px] font-black uppercase tracking-widest text-zinc-300">Total Archive</span>
+          <span className="text-[11px] font-black uppercase tracking-widest text-zinc-500">Total Archive</span>
           <span className="text-4xl font-black italic tracking-tighter leading-none">{totalArchive}</span>
         </div>
         <div className="bg-white border border-zinc-100 p-6 rounded-[2rem] flex flex-col justify-between h-32 shadow-sm">
-          <span className="text-[9px] font-black uppercase tracking-widest text-zinc-300">Roasters Logged</span>
+          <span className="text-[11px] font-black uppercase tracking-widest text-zinc-500">Roasters Logged</span>
           <span className="text-4xl font-black italic tracking-tighter leading-none">{uniqueRoasters}</span>
         </div>
       </div>
@@ -121,7 +121,7 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
         <div className="h-10 w-10 rounded-full bg-zinc-100 flex items-center justify-center group-hover:bg-zinc-900 group-hover:text-white transition-all">
           <Plus size={20} />
         </div>
-        <span className="text-xs font-black uppercase tracking-[0.3em] text-zinc-400 group-hover:text-zinc-900">Initialize New Discovery</span>
+        <span className="text-xs font-black uppercase tracking-[0.3em] text-zinc-500 group-hover:text-zinc-900">Initialize New Discovery</span>
       </button>
 
       {/* The Shelf Feed */}
@@ -135,7 +135,7 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
             {/* Timeline Column */}
             <div className="flex md:flex-col items-center md:items-start justify-between w-full md:w-24 md:border-r border-zinc-100 md:pr-6">
               <span className="text-xs font-black text-zinc-900 italic tracking-tighter">{formatDate(log.logged_at)}</span>
-              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-300">{log.entry_type}</span>
+              <span className="text-[11px] font-black uppercase tracking-widest text-zinc-500">{log.entry_type}</span>
             </div>
 
             {/* Content Column */}
@@ -148,10 +148,10 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
               </div>
               
               {log.coffee_name && (
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 mb-3 italic">By {log.roaster_name}</p>
+                <p className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 mb-3 italic">By {log.roaster_name}</p>
               )}
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] font-bold text-zinc-400 uppercase tracking-widest italic">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-bold text-zinc-500 uppercase tracking-widest italic">
                 <span className="flex items-center gap-1"><Globe size={10} /> {log.origin_country}</span>
                 {log.cafe_name && <span className="flex items-center gap-1 text-orange-400"><MapPin size={10} /> {log.cafe_name}</span>}
                 
@@ -168,9 +168,9 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
             <div className="flex items-center justify-between md:justify-end gap-6 shrink-0 pt-4 md:pt-0 border-t md:border-none border-zinc-50">
               <div className="flex items-baseline gap-1">
                 <span className="text-4xl font-black italic tracking-tighter text-zinc-900">{log.rating}</span>
-                <span className="text-lg font-bold text-zinc-200">.0</span>
+                <span className="text-lg font-bold text-zinc-500">.0</span>
               </div>
-              <div className="h-12 w-12 rounded-full bg-zinc-50 flex items-center justify-center text-zinc-200 group-hover:bg-zinc-900 group-hover:text-white transition-all shadow-sm">
+              <div className="h-12 w-12 rounded-full bg-zinc-50 flex items-center justify-center text-zinc-600 group-hover:bg-zinc-900 group-hover:text-white transition-all shadow-sm">
                 <ChevronRight size={20} />
               </div>
             </div>

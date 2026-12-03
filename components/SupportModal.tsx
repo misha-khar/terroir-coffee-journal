@@ -35,9 +35,9 @@ export default function SupportModal() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {/* Updated trigger with requested text */}
-        <button className="p-3 text-zinc-400 hover:text-zinc-900 transition-colors rounded-xl hover:bg-zinc-50 flex items-center gap-2">
+        <button className="p-3 text-muted-foreground hover:text-zinc-900 transition-colors rounded-xl hover:bg-zinc-50 flex items-center gap-2">
           <MessageCircle size={20} />
-          <span className="hidden md:inline text-[10px] font-black uppercase tracking-widest">
+          <span className="hidden md:inline text-[11px] font-black uppercase tracking-widest">
             Submit Feedback / Report Bug
           </span>
         </button>
@@ -54,7 +54,7 @@ export default function SupportModal() {
           <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">
             Contact
           </DialogTitle>
-          <DialogDescription className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+          <DialogDescription className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
             Send feedback or report an archive bug
           </DialogDescription>
         </DialogHeader>
@@ -62,12 +62,12 @@ export default function SupportModal() {
         {status === 'success' ? (
           <div className="py-12 flex flex-col items-center gap-4 animate-in fade-in zoom-in-95">
             <CheckCircle2 size={48} className="text-green-500" />
-            <p className="text-[10px] font-black uppercase tracking-widest">Message Received</p>
+            <p className="text-[11px] font-black uppercase tracking-widest">Message Received</p>
           </div>
         ) : (
           <form action={handleSubmit} className="space-y-6 pt-4">
             <div className="space-y-2">
-              <label className="text-[9px] font-black uppercase tracking-widest text-zinc-300">Request Type</label>
+              <label className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">Request Type</label>
               <select 
                 name="type" 
                 required 
@@ -80,18 +80,18 @@ export default function SupportModal() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[9px] font-black uppercase tracking-widest text-zinc-300">Description</label>
+              <label className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">Description</label>
               <textarea 
                 name="description" 
                 required 
                 placeholder="Provide details..." 
                 rows={4}
-                className="w-full p-4 rounded-2xl bg-zinc-50 border border-zinc-100 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none resize-none"
+                className="placeholder:text-zinc-600 w-full p-4 rounded-2xl bg-zinc-50 border border-zinc-100 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none resize-none"
               />
             </div>
 
             {status === 'error' && (
-              <div className="flex items-center gap-2 text-red-500 text-[9px] font-black uppercase">
+              <div className="flex items-center gap-2 text-red-500 text-[11px] font-black uppercase">
                 <AlertCircle size={14} /> Failed to send
               </div>
             )}
@@ -99,7 +99,7 @@ export default function SupportModal() {
             <Button 
               type="submit"
               disabled={status === 'pending'} 
-              className="w-full py-6 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-zinc-100 active:scale-[0.98] transition-all bg-zinc-900 text-white hover:bg-zinc-800"
+              className="w-full py-6 rounded-2xl font-black uppercase tracking-widest text-[11px] shadow-xl shadow-zinc-100 active:scale-[0.98] transition-all bg-zinc-900 text-white hover:bg-zinc-800"
             >
               {status === 'pending' ? 'Sending...' : 'Send Message'}
             </Button>

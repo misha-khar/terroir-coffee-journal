@@ -46,13 +46,13 @@ export default function AdminCatalogFilter({
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           placeholder="Search roasts..."
-          className={`w-full sm:w-40 bg-white border border-zinc-100 rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest focus:outline-none focus:ring-1 focus:ring-zinc-900 transition-opacity ${isPending ? 'opacity-50' : 'opacity-100'}`}
+          className={`placeholder:text-zinc-500 w-full sm:w-40 bg-white border border-zinc-100 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest focus:outline-none focus:ring-1 focus:ring-zinc-900 transition-opacity ${isPending ? 'opacity-50' : 'opacity-100'}`}
         />
       </div>
       <select 
         defaultValue={initialSort}
         onChange={handleSortChange}
-        className="bg-white border border-zinc-100 rounded-lg px-2 py-1.5 text-[10px] font-bold uppercase tracking-widest focus:outline-none cursor-pointer h-[30px]"
+        className="bg-white border border-zinc-100 rounded-lg px-2 py-1.5 text-[11px] font-bold uppercase tracking-widest focus:outline-none cursor-pointer h-[30px]"
       >
         <option value="total_logs">Most Logged</option>
         <option value="avg_rating">Top Rated</option>

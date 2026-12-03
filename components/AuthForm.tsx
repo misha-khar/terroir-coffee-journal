@@ -22,13 +22,13 @@ export default function AuthForm({ searchParams }: {
       {mode !== 'reset' && searchParams?.error && (
         <div className="flex items-center gap-3 p-4 rounded-xl bg-red-50 border border-red-100 text-red-600 animate-in fade-in slide-in-from-top-2">
           <AlertCircle size={16} />
-          <p className="text-[10px] font-black uppercase tracking-widest">{searchParams.error}</p>
+          <p className="text-[11px] font-black uppercase tracking-widest">{searchParams.error}</p>
         </div>
       )}
       {mode !== 'reset' && searchParams?.message && (
         <div className="flex items-center gap-3 p-4 rounded-xl bg-green-50 border border-green-100 text-green-600 animate-in fade-in slide-in-from-top-2">
           <CheckCircle2 size={16} />
-          <p className="text-[10px] font-black uppercase tracking-widest">{searchParams.message}</p>
+          <p className="text-[11px] font-black uppercase tracking-widest">{searchParams.message}</p>
         </div>
       )}
 
@@ -38,13 +38,13 @@ export default function AuthForm({ searchParams }: {
           {resetState?.error && (
             <div className="flex items-center gap-3 p-4 rounded-xl bg-red-50 border border-red-100 text-red-600 animate-in fade-in">
               <AlertCircle size={16} />
-              <p className="text-[10px] font-black uppercase tracking-widest">{resetState.error}</p>
+              <p className="text-[11px] font-black uppercase tracking-widest">{resetState.error}</p>
             </div>
           )}
           {resetState?.success ? (
             <div className="flex items-center gap-3 p-4 rounded-xl bg-green-50 border border-green-100 text-green-600 animate-in fade-in">
               <CheckCircle2 size={16} />
-              <p className="text-[10px] font-black uppercase tracking-widest">{resetState.success}</p>
+              <p className="text-[11px] font-black uppercase tracking-widest">{resetState.success}</p>
             </div>
           ) : (
             <input
@@ -52,14 +52,14 @@ export default function AuthForm({ searchParams }: {
               type="email"
               placeholder="Email Address"
               required
-              className="flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
+              className="placeholder:text-zinc-600 flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
             />
           )}
           {!resetState?.success && (
             <Button
               type="submit"
               disabled={resetPending}
-              className="w-full font-black uppercase tracking-widest text-[10px] py-6 shadow-lg"
+              className="w-full font-black uppercase tracking-widest text-[11px] py-6 shadow-lg"
             >
               {resetPending ? 'Sending...' : 'Send Reset Link'}
             </Button>
@@ -67,7 +67,7 @@ export default function AuthForm({ searchParams }: {
           <button
             type="button"
             onClick={() => setMode('login')}
-            className="text-zinc-400 hover:text-zinc-900 text-[10px] font-black uppercase tracking-widest transition-colors"
+            className="text-zinc-500 hover:text-zinc-900 text-[11px] font-black uppercase tracking-widest transition-colors"
           >
             Back to sign in
           </button>
@@ -85,14 +85,14 @@ export default function AuthForm({ searchParams }: {
               type="email"
               placeholder="Email Address"
               required
-              className="flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
+              className="placeholder:text-zinc-600 flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
             />
             <input
               name="password"
               type="password"
               placeholder="Password"
               required
-              className="flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
+              className="placeholder:text-zinc-600 flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
             />
             {mode === 'signup' && (
               <input
@@ -100,7 +100,7 @@ export default function AuthForm({ searchParams }: {
                 type="password"
                 placeholder="Confirm Password"
                 required
-                className="flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none animate-in fade-in"
+                className="placeholder:text-zinc-600 flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none animate-in fade-in"
               />
             )}
           </div>
@@ -109,7 +109,7 @@ export default function AuthForm({ searchParams }: {
             <Button
               formAction={mode === 'login' ? login : signup}
               disabled={isPending}
-              className="w-full font-black uppercase tracking-widest text-[10px] py-6 shadow-lg"
+              className="w-full font-black uppercase tracking-widest text-[11px] py-6 shadow-lg"
             >
               {isPending ? 'Loading...' : mode === 'login' ? 'Sign In' : 'Create Account'}
             </Button>
@@ -119,7 +119,7 @@ export default function AuthForm({ searchParams }: {
                 <button
                   type="button"
                   onClick={() => setMode('reset')}
-                  className="text-zinc-400 hover:text-zinc-900 text-[10px] font-black uppercase tracking-widest transition-colors"
+                  className="text-zinc-500 hover:text-zinc-900 text-[11px] font-black uppercase tracking-widest transition-colors"
                 >
                   Forgot password?
                 </button>
@@ -127,7 +127,7 @@ export default function AuthForm({ searchParams }: {
               <button
                 type="button"
                 onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setIsPending(false) }}
-                className="text-zinc-400 hover:text-zinc-900 text-[10px] font-black uppercase tracking-widest transition-colors"
+                className="text-zinc-500 hover:text-zinc-900 text-[11px] font-black uppercase tracking-widest transition-colors"
               >
                 {mode === 'login' ? 'Create an account' : 'Already have an account? Sign in'}
               </button>

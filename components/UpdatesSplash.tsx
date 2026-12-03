@@ -35,14 +35,14 @@ export default function UpdatesSplash() {
             <div className="h-12 w-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md">
               <Zap size={24} className="fill-current" />
             </div>
-            <button onClick={handleClose} className="opacity-40 hover:opacity-100 transition-opacity">
+            <button onClick={handleClose} aria-label="Close" className="opacity-80 hover:opacity-100 transition-opacity">
               <X size={24} />
             </button>
           </div>
           <h2 className="text-4xl font-black italic uppercase tracking-tighter leading-none">
             Journal Update<br />Deployed
           </h2>
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-60 mt-4 italic">
+          <p className="text-[11px] font-black uppercase tracking-[0.3em] mt-4 italic">
             Version {LATEST_VERSION}
           </p>
         </div>
@@ -69,7 +69,7 @@ export default function UpdatesSplash() {
 
           <button 
             onClick={handleClose}
-            className="w-full py-6 bg-primary text-primary-foreground rounded-2xl font-black uppercase tracking-[0.3em] text-[10px] shadow-lg active:scale-[0.98] transition-all"
+            className="w-full py-6 bg-primary text-primary-foreground rounded-2xl font-black uppercase tracking-[0.3em] text-[11px] shadow-lg active:scale-[0.98] transition-all"
           >
             Enter the Journal
           </button>
@@ -87,7 +87,7 @@ function UpdateItem({ icon, title, desc }: { icon: React.ReactNode, title: strin
       </div>
       <div className="space-y-1">
         <h4 className="text-[11px] font-black uppercase tracking-widest text-foreground italic">{title}</h4>
-        <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-tight">
+        <p className="text-[11px] font-bold text-muted-foreground leading-relaxed uppercase tracking-tight">
           {desc}
         </p>
       </div>

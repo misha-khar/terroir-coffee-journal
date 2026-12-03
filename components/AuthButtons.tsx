@@ -54,7 +54,7 @@ export default async function AuthButtons({ variant = "default", searchParams }:
             <Coffee className="w-6 h-6" />
           </div>
           <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Journal Access</DialogTitle>
-          <DialogDescription className="uppercase tracking-widest text-[10px] font-bold text-zinc-500">
+          <DialogDescription className="uppercase tracking-widest text-[11px] font-bold text-zinc-500">
             Sign in with your credentials to continue
           </DialogDescription>
         </DialogHeader>
@@ -64,7 +64,7 @@ export default async function AuthButtons({ variant = "default", searchParams }:
 
         <div className="relative">
           <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
-          <div className="relative flex justify-center text-[10px] uppercase font-black tracking-widest"><span className="bg-background px-4 text-zinc-300">Auth Sync</span></div>
+          <div className="relative flex justify-center text-[11px] uppercase font-black tracking-widest"><span className="bg-background px-4 text-muted-foreground">Auth Sync</span></div>
         </div>
 
         {/* UPDATED: Google Form with Hidden Next Input */}
