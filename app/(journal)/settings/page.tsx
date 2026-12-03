@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import SettingsForm from '@/components/SettingsForm'
 import BrewEquipmentForm from '@/components/BrewEquipmentForm'
+import PinnedFeaturesSettings from '@/components/PinnedFeaturesSettings'
+import { visibleFeatures, resolvePins } from '@/lib/features'
 import { canUse } from '@/lib/access'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -52,6 +54,19 @@ export default async function SettingsPage() {
         currentTheme={profile?.theme || 'default'}
         currentIsPublic={!!profile?.is_public_archive}
       />
+
+      {profile?.approved === true && (() => {
+        const visible = visibleFeatures(profile)
+        return (
+          <div className="mt-6">
+            <PinnedFeaturesSettings
+              visible={visible}
+              initialPins={resolvePins(profile.pinned_features, visible)}
+              usingDefaults={profile.pinned_features == null}
+            />
+          </div>
+        )
+      })()}
 
       {canUse(profile, 'brewBuddy') && (
         <div className="mt-6">

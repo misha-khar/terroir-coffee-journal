@@ -1,6 +1,6 @@
 // app/(journal)/dashboard/page.tsx
 import { createClient } from '@/lib/supabase/server'
-import { canUse } from '@/lib/access'
+import { visibleFeatures, resolvePins, splitTiles, adminTile } from '@/lib/features'
 import { signOut } from '@/app/actions'
 import DashboardHub from '@/components/DashboardHub'
 import { Settings, LogOut } from 'lucide-react'
@@ -19,19 +19,17 @@ export default async function DashboardPage() {
   // This resolves the Supabase warning by avoiding client-editable user_metadata
   const { data: profile } = await supabase
     .from('profiles')
-    .select('screen_name, experience_level, is_admin, access_tier')
+    .select('screen_name, experience_level, is_admin, access_tier, pinned_features')
     .eq('id', user.id)
     .single()
 
   // Fallback to defaults if profile sync is pending
   const displayName = profile?.screen_name || 'Taster'
   const experienceLevel = profile?.experience_level || 'Casual'
-  const isAdmin = profile?.is_admin === true
-  const canTrain = canUse(profile, 'train')
-  const canCompare = canUse(profile, 'comparison')
-  const canMatch = canUse(profile, 'coffeeMatch')
-  const canBrew = canUse(profile, 'brewBuddy')
-
+  // Home screen: Log a Coffee, then the user's pins, then View more, then Admin.
+  const visible = visibleFeatures(profile)
+  const { pinned, more } = splitTiles(visible, resolvePins(profile?.pinned_features, visible))
+  const admin = adminTile(profile)
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans selection:bg-zinc-900 selection:text-white flex flex-col">
       <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-zinc-100 px-6 py-4">
@@ -65,15 +63,13 @@ export default async function DashboardPage() {
           </h1>
         </header>
 
-        {/* Pass the verified isAdmin status down to the Hub */}
+        {/* Tiles are filtered to what this user can see, on the server */}
         <DashboardHub
           user={user}
           experienceLevel={experienceLevel}
-          isAdmin={isAdmin}
-          canTrain={canTrain}
-          canCompare={canCompare}
-          canMatch={canMatch}
-          canBrew={canBrew}
+          pinned={pinned}
+          moreCount={more.length}
+          admin={admin}
         />
       </main>
     </div>
