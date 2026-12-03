@@ -10,6 +10,7 @@ import {
   AlignJustify, LayoutGrid, Maximize2, Filter as FilterIcon,
 } from 'lucide-react'
 import { fuzzyMatch } from '@/lib/utils'
+import Link from 'next/link'
 
 // --- Interfaces ---
 export interface CoffeeLog {
@@ -48,8 +49,15 @@ function getBrewLabel(brewingType: string | null): string | null {
 }
 
 // Updated Interface to include isPublic
+/** A row as it comes from the database (some fields may be missing or null). */
+type RawLog = Omit<CoffeeLog, 'flavor_notes' | 'notes' | 'metadata'> & {
+  flavor_notes?: unknown
+  notes?: string | null
+  metadata?: { variety?: string | null; elevation?: string | null; process?: string | null; caffeine?: string | null } | null
+}
+
 interface ArchiveFeedProps {
-  initialLogs: any[]
+  initialLogs: RawLog[]
   experienceLevel: string
   isPublic: boolean // <--- The Sovereignty Flag
   savedRecipes?: SavedRecipe[]
@@ -65,6 +73,8 @@ export default function ArchiveFeed({
   const [editingLog, setEditingLog] = useState<CoffeeLog | null>(null)
   const [relogLog, setRelogLog] = useState<CoffeeLog | null>(null)
   const [filters, setFilters] = useState<FilterCriteria | null>(null)
+  // Bumped by "Clear filters" to remount ArchiveFilters with empty inputs.
+  const [filterKey, setFilterKey] = useState(0)
 
   // 1. Data Sanitization and Memoization
   const initialLogs = useMemo<CoffeeLog[]>(() => {
@@ -152,6 +162,7 @@ export default function ArchiveFeed({
       </header>
 
       <ArchiveFilters 
+        key={filterKey}
         options={filterOptions} 
         onFilterChange={handleFilterChange} 
         activeMatchCount={filteredLogs.length}
@@ -160,9 +171,23 @@ export default function ArchiveFeed({
       {/* Zero State Guard */}
       {filteredLogs.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 border border-dashed border-border rounded-[2.5rem] bg-muted/5 animate-in fade-in duration-500">
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/40 italic">
-            Zero logs found in the Journal
-          </p>
+          {initialLogs.length === 0 ? (
+            <div className="text-center space-y-4 px-6" data-testid="archive-empty">
+              <p className="text-sm font-black uppercase tracking-[0.2em] text-foreground">No coffees yet</p>
+              <p className="text-sm text-muted-foreground">Your journal fills up as you log what you drink.</p>
+              <Link href="/dashboard?log=1" className="inline-block rounded-full bg-primary px-6 py-3 text-[11px] font-black uppercase tracking-widest text-primary-foreground">
+                Log your first coffee
+              </Link>
+            </div>
+          ) : (
+            <div className="text-center space-y-4 px-6" data-testid="archive-no-match">
+              <p className="text-sm font-black uppercase tracking-[0.2em] text-foreground">No coffees match these filters</p>
+              <button type="button" onClick={() => { setFilters(null); setFilterKey(k => k + 1) }}
+                className="rounded-full border border-border px-6 py-3 text-[11px] font-black uppercase tracking-widest text-foreground hover:bg-muted">
+                Clear filters
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className={`grid gap-4 ${detailLevel === 'high' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>

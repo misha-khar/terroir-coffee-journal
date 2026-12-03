@@ -5,10 +5,8 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { notifyNewUserPendingApproval } from '@/lib/discord';
 import { createAdminClient } from '@/lib/supabase/admin';
-import BadWordsNext from 'bad-words-next';
-import en from 'bad-words-next/lib/en';
 import { google } from "@ai-sdk/google";
-import { generateText, tool } from "ai";
+import { generateText } from "ai";
 import { User } from '@supabase/supabase-js';
 import { generateCleanCode } from '@/lib/utils';
 import { canUse, parseAccessTier, toAccessTier, AI_ACCESS_MIN_ENTRIES } from '@/lib/access';
@@ -18,12 +16,10 @@ import { ensurePalateProfile } from '@/lib/palate-server';
 import { indexEntries, highlightIds } from '@/lib/palate';
 import { profileContext } from '@/lib/palate-ai';
 import { BREW_METHODS } from '@/lib/coffee-data';
+import { validateProfileSettings } from '@/lib/profile-settings';
 
 
 // --- CONFIG & CONSTANTS ---
-const badwords = new BadWordsNext({ data: en });
-
-type ExperienceLevel = 'Beginner' | 'Home Pro' | 'Barista';
 
 interface ActionResponse {
   success?: boolean | string;
@@ -32,28 +28,6 @@ interface ActionResponse {
   analysis?: string;
   generatedAt?: string;
 }
-
-interface CoffeeLogPayload {
-  user_id: string;
-  coffee_name: string | null;
-  roaster_name: string;
-  origin_country: string;
-  entry_type: string;
-  cafe_name: string | null;
-  brewing_type: string | null;
-  logged_at: string;
-  buy_again: string | null;
-  rating: number;
-  flavor_notes: string[];
-  notes: string;
-  metadata: {
-    variety: string | null;
-    elevation: string | null;
-    process: string | null;
-    caffeine: string;
-  };
-}
-
 
 // --- INTERNAL HELPERS ---
 
@@ -258,10 +232,10 @@ export async function updatePassword(formData: FormData): Promise<never> {
 
 // --- ACCOUNT & PROFILE ACTIONS ---
 
-export async function updateProfile(prevState: any, formData: FormData) {
+export async function updateProfile(_prevState: unknown, formData: FormData) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: "Identity Verification Failed." }
+  if (!user) return { error: "Please sign in again." }
 
   const { data: approvalCheck } = await supabase.from('profiles').select('approved').eq('id', user.id).single()
   if (!approvalCheck?.approved) return { error: "Account pending approval." }
@@ -269,17 +243,18 @@ export async function updateProfile(prevState: any, formData: FormData) {
   // 1. Extract values exactly as named in the form
   const isPublic = formData.get('is_public_archive') === 'true'
   const isGlobal = formData.get('global_roaster_search') === 'true'
-  const screenName = formData.get('screen_name') as string
-  const expLevel = formData.get('experience_level') as string
-  const theme = formData.get('theme') as string
+  const checked = validateProfileSettings({
+    screenName: formData.get('screen_name'),
+    experienceLevel: formData.get('experience_level'),
+    theme: formData.get('theme'),
+  })
+  if (!checked.ok) return { error: checked.error }
 
   // 2. Perform the Update
   const { error } = await supabase
     .from('profiles')
     .update({
-      screen_name: screenName,
-      experience_level: expLevel,
-      theme: theme,
+      ...checked.value,
       global_roaster_search: isGlobal,
       is_public_archive: isPublic,
       updated_at: new Date().toISOString()
@@ -302,11 +277,11 @@ export async function updateProfile(prevState: any, formData: FormData) {
 }
 
 
-export async function deleteAccount(prevState: any) {
+export async function deleteAccount() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) return { error: "Identity Verification Failed." };
+  if (!user) return { error: "Please sign in again." };
 
   // Call the RPC we created earlier
   const { error } = await supabase.rpc('delete_user_account');
@@ -329,7 +304,7 @@ export async function deleteAccount(prevState: any) {
  */
 export async function upsertCoffeeLog(
   id: string | null,
-  prevState: any,
+  _prevState: unknown,
   formData: FormData
 ) {
   const supabase = await createClient();
@@ -426,7 +401,10 @@ export async function upsertCoffeeLog(
     .select('id, coffee_name, roaster_name, origin_country, metadata')
     .single();
 
-  if (error) return { error: `Sync failed: ${error.message}` };
+  if (error) {
+    console.error('Coffee save failed:', error.message);
+    return { error: "Couldn't save — please try again." };
+  }
 
   // 6. GHOST CLERK TRIGGER: Run AI in the background
   if (newEntry) {
@@ -738,28 +716,6 @@ export async function getUserCoffeeNames(): Promise<{ name: string; method: stri
 /**
  * Fetches the most recent entry for a specific coffee name to pre-fill a re-log.
  */
-export async function getLatestEntryByName(coffeeName: string) {
-  try {
-    const supabase = await createClient();
-    const user = await getAuthUser();
-    await ensureApproved(user);
-    const { data, error } = await supabase
-      .from('coffee_entries')
-      .select('*')
-      .eq('user_id', user.id)
-      .eq('coffee_name', coffeeName)
-      .order('logged_at', { ascending: false })
-      .limit(1)
-      .single();
-
-    if (error) throw error;
-    return data;
-  } catch (err) {
-    console.error("Fetch latest entry error:", err);
-    return null;
-  }
-}
-
 // --- FEEDBACK ACTIONS ---
 
 export async function submitSupportRequest(formData: FormData): Promise<ActionResponse> {
@@ -944,7 +900,6 @@ export async function approveUser(formData: FormData): Promise<void> {
 }
 
 export async function dismissWaitlistUser(formData: FormData): Promise<void> {
-  const supabase = await createClient();
   const user = await getAuthUser();
   await ensureAdmin(user);
 
@@ -958,7 +913,6 @@ export async function dismissWaitlistUser(formData: FormData): Promise<void> {
 }
 
 export async function setUserAccessTier(formData: FormData): Promise<{ error?: string }> {
-  const supabase = await createClient();
   const user = await getAuthUser();
   await ensureAdmin(user);
 
@@ -1251,7 +1205,8 @@ export async function saveComparisonAction(formData: FormData) {
     }]);
 
   if (error) {
-    return redirect(`/dashboard/comparison?error=${encodeURIComponent(error.message)}`);
+    console.error('Comparison save failed:', error.message);
+    return redirect('/dashboard/comparison?error=Save+failed');
   }
 
   revalidatePath('/dashboard');

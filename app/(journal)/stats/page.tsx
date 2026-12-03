@@ -87,7 +87,7 @@ export default async function StatsPage() {
             className="group flex items-center gap-3 bg-card border border-border px-5 py-2.5 rounded-2xl hover:bg-primary hover:border-primary transition-all shadow-sm active:scale-95"
           >
             <ArrowLeft size={18} strokeWidth={3} className="text-muted-foreground group-hover:text-primary-foreground transition-colors" />
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] group-hover:text-primary-foreground transition-colors">Hub</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.2em] group-hover:text-primary-foreground transition-colors">Home</span>
           </Link>
           <div className="flex items-center gap-2 text-muted-foreground/40">
             <Activity size={14} />

@@ -35,7 +35,7 @@ export default function MoreFeatures({ visible, initialPins }: { visible: TileDa
         <div className="mx-auto max-w-2xl flex items-center justify-between">
           <Link href="/dashboard" className="group flex items-center gap-3 bg-zinc-900 px-5 py-2.5 rounded-2xl hover:bg-zinc-700 transition-all shadow-sm">
             <ArrowLeft size={18} strokeWidth={3} className="text-white" />
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Back to home</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Home</span>
           </Link>
           <span className="text-[10px] font-black uppercase tracking-[0.3em] italic text-zinc-300">{pins.length} of {MAX_PINS} pinned</span>
         </div>

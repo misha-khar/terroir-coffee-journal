@@ -3,15 +3,19 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import type { SavedRecipe } from '@/lib/saved-recipes'
+import type { CoffeeLog } from './LogEntryForm'
 import {
   X, PencilLine, Globe, MapPin, Heart, Calendar,
-  Tag, MessageSquare, Beaker, Mountain, Zap, Copy, Check, RotateCcw, Star
+  Tag, MessageSquare, Beaker, Copy, Check, RotateCcw, Star
 } from 'lucide-react'
 
 const CAFFEINE_LABELS = ['Decaf', '25% Caf', 'Half Caf', '75% Caf', 'Full Caf']
 
+/** A journal entry; older entries may still carry an elevation. */
+export type ViewLog = CoffeeLog & { metadata: CoffeeLog['metadata'] & { elevation?: string | null } }
+
 interface CoffeeViewCardProps {
-  log: any;
+  log: ViewLog;
   experienceLevel: string;
   isPublic: boolean;
   savedRecipes?: SavedRecipe[];
@@ -43,7 +47,7 @@ export default function CoffeeViewCard({
     await navigator.clipboard.writeText(shareUrl) // Copies the full URL
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
-  } catch (err) {
+  } catch {
     console.error('Journal Link Error')
   }
 }
@@ -90,6 +94,8 @@ export default function CoffeeViewCard({
 
           <button 
             onClick={onClose} 
+            aria-label="Close"
+            title="Close"
             className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground/40 hover:text-foreground hover:bg-muted/80 transition-all"
           >
             <X size={24} />
@@ -227,7 +233,7 @@ export default function CoffeeViewCard({
         {/* Persistent Score Footer */}
         <section className="bg-primary p-8 md:p-12 text-primary-foreground shrink-0 flex items-center justify-between">
           <div className="flex flex-col">
-            <span className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 italic">Palate Consensus</span>
+            <span className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 italic">Your score</span>
             {log.rating == null ? (
               <div className="space-y-1 pt-1">
                 <span className="block text-2xl font-black italic uppercase tracking-tighter text-primary-foreground leading-none">Not tasted yet</span>

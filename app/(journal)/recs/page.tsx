@@ -48,7 +48,7 @@ export default async function RecsPage() {
         <div className="mx-auto max-w-2xl flex items-center justify-between">
           <Link href="/dashboard" className="group flex items-center gap-3 bg-white border border-zinc-200 px-5 py-2.5 rounded-2xl hover:bg-zinc-900 transition-all shadow-sm">
             <ArrowLeft size={18} strokeWidth={3} className="text-zinc-400 group-hover:text-white" />
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-900 group-hover:text-white transition-colors">Hub</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-900 group-hover:text-white transition-colors">Home</span>
           </Link>
           <div className="flex items-center gap-2 text-zinc-300">
             <Wand2 size={14} />

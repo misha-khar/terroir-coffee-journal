@@ -3,12 +3,19 @@
 import { useState, useEffect } from 'react'
 import { Plus, X } from 'lucide-react'
 
+// Chrome's install prompt event (not in TypeScript's DOM types yet).
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
+
 export default function InstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [isVisible, setIsVisible] = useState(false)
 
   useEffect(() => {
-    const handler = (e: any) => {
+    const handler = (event: Event) => {
+      const e = event as BeforeInstallPromptEvent
       // Prevent the mini-infobar from appearing on mobile
       e.preventDefault()
       // Stash the event so it can be triggered later

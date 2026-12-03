@@ -11,6 +11,7 @@ export const ARCHIVE_THEMES: ArchiveTheme[] = [
   { id: 'nordic', name: 'Nordic', previewClass: 'bg-[#4a5568]' },
   { id: 'forest', name: 'Forest', previewClass: 'bg-[#4c6b5b]' },
   { id: 'midnight', name: 'Midnight', previewClass: 'bg-black' },
-  // Adding a new theme is now as easy as adding a line here:
+  // To add a theme: add a line here, add its id to THEME_IDS in
+  // lib/profile-settings.ts, and widen the profiles_theme_valid DB check.
   // { id: 'espresso', name: 'Espresso', previewClass: 'bg-[#2c1e1a]' },
 ]

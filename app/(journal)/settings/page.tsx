@@ -35,16 +35,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="flex h-6 w-6 items-center justify-center rounded-full border border-border group-hover:border-primary/30 group-hover:bg-primary/10 transition-all">
             <ChevronLeft size={12} />
           </div>
-          Back to Home
+          Home
         </Link>
       </nav>
 
       <header className="mb-12 space-y-2">
         <h1 className="text-5xl font-black italic uppercase tracking-tighter text-foreground">
-          Archive Settings
+          Settings
         </h1>
         <p className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/40 italic">
-          Identity / Aesthetic / Sovereignty
+          Profile, appearance and privacy
         </p>
       </header>
 

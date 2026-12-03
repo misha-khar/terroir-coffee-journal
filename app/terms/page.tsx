@@ -27,7 +27,7 @@ export default function TermsPage() {
 
         <section className="space-y-4">
           <h2 className="text-lg font-black uppercase tracking-tight">3. Disclaimer</h2>
-          <p>Terroir is provided "as is" without warranty. We are not responsible for any data loss resulting from service interruptions or user error.</p>
+          <p>Terroir is provided &ldquo;as is&rdquo; without warranty. We are not responsible for any data loss resulting from service interruptions or user error.</p>
         </section>
       </div>
     </div>

@@ -1,26 +1,26 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { X, Zap, Coffee, ShieldCheck, Link as LinkIcon, Fingerprint, Share2 } from 'lucide-react'
+import { useState, useSyncExternalStore } from 'react'
+import { X, Zap, ShieldCheck, Fingerprint, Share2 } from 'lucide-react'
 
 // Current Journal Version
 const LATEST_VERSION = '1.4.0' 
+const noSubscribe = () => () => {}
 
 export default function UpdatesSplash() {
-  const [isOpen, setIsOpen] = useState(false)
-
-  useEffect(() => {
-    // Check journal_version for consistency with the new terminology
-    const savedVersion = localStorage.getItem('journal_version')
-    
-    if (savedVersion !== LATEST_VERSION) {
-      setIsOpen(true)
-    }
-  }, [])
+  // Unseen if this browser hasn't dismissed this version yet. Read from
+  // localStorage on the client only (the server render shows nothing).
+  const unseen = useSyncExternalStore(
+    noSubscribe,
+    () => localStorage.getItem('journal_version') !== LATEST_VERSION,
+    () => false,
+  )
+  const [closed, setClosed] = useState(false)
+  const isOpen = unseen && !closed
 
   const handleClose = () => {
     localStorage.setItem('journal_version', LATEST_VERSION)
-    setIsOpen(false)
+    setClosed(true)
   }
 
   if (!isOpen) return null
