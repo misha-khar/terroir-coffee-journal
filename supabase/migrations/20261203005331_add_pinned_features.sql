@@ -1,4 +1,4 @@
--- Status: NOT YET APPLIED. Additive; apply before the app deploy.
+-- Status: APPLIED to production 2026-12-03 (version 20261203005331). Additive; applied before the app deploy.
 -- Each user's pinned home-screen features: an ordered list of up to 3 feature
 -- ids from lib/features.ts. NULL = never chosen (use the defaults);
 -- '{}' = deliberately pinned nothing. The ids aren't constrained to a fixed
