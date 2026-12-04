@@ -6,7 +6,7 @@ import type { SavedRecipe } from '@/lib/saved-recipes'
 import type { CoffeeLog } from './LogEntryForm'
 import {
   X, PencilLine, Globe, MapPin, Heart, Calendar,
-  Tag, MessageSquare, Beaker, Copy, Check, RotateCcw, Star
+  Tag, MessageSquare, Beaker, Copy, Check, RotateCcw, Star, ShoppingBag
 } from 'lucide-react'
 
 const CAFFEINE_LABELS = ['Decaf', '25% Caf', 'Half Caf', '75% Caf', 'Full Caf']
@@ -18,6 +18,8 @@ interface CoffeeViewCardProps {
   log: ViewLog;
   experienceLevel: string;
   isPublic: boolean;
+  /** In the top 10% of this person's scores (see lib/favorites). */
+  isFavorite?: boolean;
   savedRecipes?: SavedRecipe[];
   onClose: () => void;
   onEdit: () => void;
@@ -28,6 +30,7 @@ export default function CoffeeViewCard({
   log,
   experienceLevel,
   isPublic,
+  isFavorite = false,
   savedRecipes = [],
   onClose,
   onEdit,
@@ -110,15 +113,20 @@ export default function CoffeeViewCard({
               <h2 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter leading-none text-foreground break-words">
                 {log.coffee_name || log.roaster_name}
               </h2>
-              {log.buy_again === 'Yes' && (
-                <div className="h-12 w-12 bg-primary/10 rounded-2xl flex items-center justify-center shrink-0 mt-1 animate-pulse">
-                  <Heart size={24} className="fill-primary text-primary" />
+              {isFavorite && (
+                <div role="img" aria-label="Favourite: one of your top-rated coffees" title="One of your top-rated coffees" data-testid="favorite-heart" className="h-12 w-12 bg-red-500/10 rounded-2xl flex items-center justify-center shrink-0 mt-1">
+                  <Heart size={24} className="fill-red-500 text-red-500" />
                 </div>
               )}
             </div>
             <p className="text-sm font-black uppercase tracking-[0.2em] text-muted-foreground italic">
               Processed by {log.roaster_name}
             </p>
+            {log.buy_again === 'Yes' && (
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-[11px] font-black uppercase tracking-widest text-foreground" data-testid="buy-again-tag">
+                <ShoppingBag size={12} /> Would buy again
+              </p>
+            )}
           </section>
 
           {/* Core Specs */}
