@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useActionState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { useState, useActionState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react'
 import {
   upsertCoffeeLog,
   deleteCoffeeLog,
@@ -103,7 +103,11 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   const [ratingText, setRatingText] = useState(String(fillSource?.rating || 5))
   // Editing an unrated entry keeps it unrated until the user switches this off.
   const [untasted, setUntasted] = useState(initialData ? initialData.rating == null : defaultUntasted)
-  const [notes, setNotes] = useState(initialData?.notes || '')   // blank for relog — fresh session
+  // Relogging copies the notes too: they often hold coffee details that have no
+  // field of their own (producer, farm, altitude). They're flagged for review.
+  const copiedNotesText = !initialData && prefillData?.notes?.trim() ? prefillData.notes : ''
+  const [notes, setNotes] = useState(initialData?.notes || copiedNotesText)
+  const [reviewCopiedNotes, setReviewCopiedNotes] = useState(copiedNotesText !== '')
   const [caffeine, setCaffeine] = useState(fillSource?.metadata?.caffeine || '4')
   const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || new Date().toISOString().split('T')[0])   // today for relog
   const [buyAgain, setBuyAgain] = useState(fillSource?.buy_again || 'Maybe')
@@ -158,6 +162,15 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   const roasterRef = useRef<HTMLDivElement>(null)
   const coffeeRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  // Grow the notes box to fit its text, including text that was filled in
+  // (editing, relogging, a scan) rather than typed.
+  useLayoutEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    // scrollHeight leaves out the border; add it back so nothing is clipped.
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
+  }, [notes])
 
   // --- Autocomplete Data ---
   const [allUserCoffees, setAllUserCoffees] = useState<{ name: string; method: string | null }[]>([])
@@ -283,8 +296,8 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
           {prefillData && (
             <div className="flex items-center gap-2.5 rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3">
               <RotateCcw size={14} className="text-primary shrink-0" />
-              <p className="text-[11px] font-black uppercase tracking-[0.15em] text-primary/80">
-                {prefillNote ?? `Relogging ${prefillData.coffee_name || prefillData.roaster_name} — adjust as needed`}
+              <p className="text-[11px] font-black uppercase tracking-[0.15em] text-primary">
+                {prefillNote ?? `Relogging ${prefillData.coffee_name || prefillData.roaster_name} — adjust as needed${copiedNotesText ? '. Your notes were copied: review them below' : ''}`}
               </p>
             </div>
           )}
@@ -293,8 +306,8 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
           {extractionApplied && (
             <div className="flex items-center gap-2.5 rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3">
               <ScanLine size={14} className="text-primary shrink-0" />
-              <p className="text-[11px] font-black uppercase tracking-[0.15em] text-primary/80">Fields auto-filled from {extractionSource === 'voice' ? 'voice' : 'image'} — please review before saving</p>
-              <button type="button" onClick={() => setExtractionApplied(false)} className="ml-auto text-muted-foreground hover:text-foreground transition-colors shrink-0"><X size={12} /></button>
+              <p className="text-[11px] font-black uppercase tracking-[0.15em] text-primary">Fields auto-filled from {extractionSource === 'voice' ? 'voice' : 'image'} — please review before saving</p>
+              <button type="button" onClick={() => setExtractionApplied(false)} aria-label="Dismiss" className="ml-auto text-muted-foreground hover:text-foreground transition-colors shrink-0"><X size={12} /></button>
             </div>
           )}
 
@@ -564,10 +577,22 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
           {/* SECONDARY SECTION (Bottom) */}
           <section className="space-y-8 pt-4 border-t border-border">
-            {/* Discovery Notes (additional notes) */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 text-muted-foreground"><MessageSquare size={14} /><label className="text-[11px] font-black uppercase tracking-[0.3em] italic">Discovery Notes</label></div>
-              <textarea name="notes" value={notes} onChange={(e) => { setNotes(e.target.value); if (textareaRef.current) { textareaRef.current.style.height = 'auto'; textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`; } }} ref={textareaRef} rows={1} placeholder="What stood out? Anything you'd change next time (grind, ratio, temperature)?" className="w-full text-base font-bold text-foreground outline-none bg-transparent placeholder:text-muted-foreground resize-none overflow-hidden min-h-[40px] leading-relaxed" />
+            {/* Notes: the user's own words, plus details that have no field above */}
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <label htmlFor="log-notes" className="flex items-center gap-2 text-sm font-black uppercase tracking-[0.2em] italic text-foreground"><MessageSquare size={16} /> Your Notes</label>
+                <p id="log-notes-help" className="text-xs text-muted-foreground">How it tasted, what you&apos;d change next time, and anything that doesn&apos;t fit above, like the producer, farm or altitude.</p>
+              </div>
+              {reviewCopiedNotes && (
+                <div role="status" className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3">
+                  <p className="flex gap-2 text-xs font-bold text-amber-900"><RotateCcw size={14} className="mt-px shrink-0 text-amber-800" /> Copied from your last log of this coffee. Keep the coffee details and update the rest for this bag.</p>
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => setReviewCopiedNotes(false)} className="rounded-xl bg-amber-900 px-3 py-1.5 text-[11px] font-black uppercase tracking-widest text-white active:scale-95">Looks good</button>
+                    <button type="button" onClick={() => { setNotes(''); setReviewCopiedNotes(false); textareaRef.current?.focus() }} className="rounded-xl border border-amber-900/40 px-3 py-1.5 text-[11px] font-black uppercase tracking-widest text-amber-900 active:scale-95">Clear</button>
+                  </div>
+                </div>
+              )}
+              <textarea id="log-notes" name="notes" aria-describedby="log-notes-help" value={notes} onChange={(e) => setNotes(e.target.value)} ref={textareaRef} rows={3} placeholder="e.g. Juicy and sweet, a little sour at 1:16 — try finer next time. Producer: …" className={`w-full rounded-2xl border-2 bg-card px-4 py-3 text-base font-medium text-foreground outline-none placeholder:text-muted-foreground resize-none overflow-hidden min-h-[6rem] leading-relaxed shadow-sm transition-colors focus:border-primary ${reviewCopiedNotes ? 'border-amber-400' : 'border-border'}`} />
             </div>
 
             {/* Drink Date (formerly service date) */}
@@ -654,7 +679,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
           <div className="flex gap-4">
             {initialData && (
-              <button type="button" onClick={async () => { if (confirm("Delete this coffee? This can't be undone.")) { await deleteCoffeeLog(initialData.id); onClose(); } }} className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[2rem] bg-primary-foreground/10 text-primary-foreground hover:bg-destructive hover:text-destructive-foreground active:scale-95 transition-all"><Trash2 size={24} /></button>
+              <button type="button" aria-label="Delete entry" onClick={async () => { if (confirm("Delete this coffee? This can't be undone.")) { await deleteCoffeeLog(initialData.id); onClose(); } }} className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[2rem] bg-primary-foreground/10 text-primary-foreground hover:bg-destructive hover:text-destructive-foreground active:scale-95 transition-all"><Trash2 size={24} /></button>
             )}
             <button disabled={isPending} className="flex-1 rounded-[2.25rem] bg-primary-foreground py-6 text-xs font-black uppercase tracking-[0.3em] text-primary active:scale-[0.98] disabled:opacity-50 transition-all shadow-xl">
               {isPending ? 'Saving...' : initialData ? 'Update Entry' : 'Save Entry'}
