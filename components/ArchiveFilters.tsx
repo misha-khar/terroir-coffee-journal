@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { 
   Search, SlidersHorizontal, MapPin, Filter, 
-  Globe, Sparkles, RotateCcw, ChevronUp, ChevronDown 
+  Globe, Sparkles, RotateCcw, ChevronUp, ChevronDown, Heart
 } from 'lucide-react'
 
 // Define the shape of our filter state for the parent
@@ -13,6 +13,7 @@ export interface FilterCriteria {
   selectedRoasters: string[]
   selectedProcesses: string[]
   selectedCountries: string[]
+  favoritesOnly: boolean
 }
 
 interface ArchiveFiltersProps {
@@ -23,9 +24,11 @@ interface ArchiveFiltersProps {
   }
   onFilterChange: (criteria: FilterCriteria) => void
   activeMatchCount: number
+  /** How many coffees have a heart; the Favourites button shows only when there are some. */
+  favoriteCount?: number
 }
 
-export default function ArchiveFilters({ options, onFilterChange, activeMatchCount }: ArchiveFiltersProps) {
+export default function ArchiveFilters({ options, onFilterChange, activeMatchCount, favoriteCount = 0 }: ArchiveFiltersProps) {
   const [isFilterOpen, setIsFilterOpen] = useState(false)
   
   // Internal Filter State
@@ -34,6 +37,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
   const [selectedRoasters, setSelectedRoasters] = useState<string[]>([])
   const [selectedProcesses, setSelectedProcesses] = useState<string[]>([])
   const [selectedCountries, setSelectedCountries] = useState<string[]>([])
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
 
   // Notify parent whenever any internal state changes
   useEffect(() => {
@@ -42,9 +46,10 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
       flavorSearch,
       selectedRoasters,
       selectedProcesses,
-      selectedCountries
+      selectedCountries,
+      favoritesOnly
     })
-  }, [searchTerm, flavorSearch, selectedRoasters, selectedProcesses, selectedCountries, onFilterChange])
+  }, [searchTerm, flavorSearch, selectedRoasters, selectedProcesses, selectedCountries, favoritesOnly, onFilterChange])
 
   const toggleSelection = (list: string[], setList: (v: string[]) => void, value: string) => {
     setList(list.includes(value) ? list.filter(i => i !== value) : [...list, value])
@@ -56,10 +61,12 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
     setSelectedRoasters([])
     setSelectedProcesses([])
     setSelectedCountries([])
+    setFavoritesOnly(false)
   }
 
   const activeCount = (searchTerm ? 1 : 0) + (flavorSearch ? 1 : 0) + 
-                     selectedRoasters.length + selectedProcesses.length + selectedCountries.length
+                     selectedRoasters.length + selectedProcesses.length + selectedCountries.length +
+                     (favoritesOnly ? 1 : 0)
 
   return (
     <section className="space-y-6">
@@ -75,14 +82,28 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
             className="placeholder:text-zinc-500 w-full bg-white border border-zinc-100 rounded-2xl py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus:border-zinc-900 transition-all"
           />
         </div>
+        <div className="flex gap-3">
+        {favoriteCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setFavoritesOnly(f => !f)}
+            aria-pressed={favoritesOnly}
+            title="Your top 10% of scores"
+            className={`flex flex-1 md:flex-none min-w-0 items-center justify-center gap-2 px-4 py-4 rounded-2xl border font-black uppercase text-[11px] tracking-widest whitespace-nowrap transition-all ${favoritesOnly ? 'bg-zinc-900 border-zinc-900 text-white shadow-xl' : 'bg-white border-zinc-100 text-zinc-600 hover:border-zinc-900 hover:text-zinc-900'}`}
+          >
+            <Heart size={14} className="fill-red-500 text-red-500" />
+            Favourites ({favoriteCount})
+          </button>
+        )}
         <button 
           onClick={() => setIsFilterOpen(!isFilterOpen)}
-          className={`flex items-center justify-center gap-3 px-6 py-4 rounded-2xl border font-black uppercase text-[11px] tracking-widest transition-all ${isFilterOpen ? 'bg-zinc-900 border-zinc-900 text-white shadow-xl' : 'bg-white border-zinc-100 text-zinc-500 hover:border-zinc-900 hover:text-zinc-900'}`}
+          className={`flex flex-1 md:flex-none min-w-0 items-center justify-center gap-2 px-4 py-4 rounded-2xl border font-black uppercase text-[11px] tracking-widest whitespace-nowrap transition-all ${isFilterOpen ? 'bg-zinc-900 border-zinc-900 text-white shadow-xl' : 'bg-white border-zinc-100 text-zinc-500 hover:border-zinc-900 hover:text-zinc-900'}`}
         >
           <SlidersHorizontal size={16} />
           Filters {activeCount > 0 && `(${activeCount})`}
           {isFilterOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
         </button>
+        </div>
       </div>
 
       {/* Expanded Filter Panel */}

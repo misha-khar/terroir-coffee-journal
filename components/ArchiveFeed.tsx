@@ -10,6 +10,7 @@ import {
   AlignJustify, LayoutGrid, Maximize2, Filter as FilterIcon,
 } from 'lucide-react'
 import { fuzzyMatch } from '@/lib/utils'
+import { favoriteLine, isFavorite } from '@/lib/favorites'
 import Link from 'next/link'
 
 // --- Interfaces ---
@@ -100,6 +101,10 @@ export default function ArchiveFeed({
 
   const [detailLevel, setDetailLevel] = useState<DetailLevel>(getDefaultDetail())
 
+  // Hearts: the top 10% of this person's own scores (see lib/favorites).
+  const favLine = useMemo(() => favoriteLine(initialLogs.map(l => l.rating)), [initialLogs])
+  const favoriteIds = useMemo(() => new Set(initialLogs.filter(l => isFavorite(l.rating, favLine)).map(l => l.id)), [initialLogs, favLine])
+
   // 3. Filter Option Generation
   const filterOptions = useMemo(() => ({
     roasters: Array.from(new Set(initialLogs.map(l => l.roaster_name))).sort(),
@@ -124,9 +129,11 @@ export default function ArchiveFeed({
       const matchesProcess = filters.selectedProcesses.length === 0 || filters.selectedProcesses.includes(log.metadata?.process || '')
       const matchesCountry = filters.selectedCountries.length === 0 || filters.selectedCountries.includes(log.origin_country)
 
-      return matchesSearch && matchesFlavors && matchesRoaster && matchesProcess && matchesCountry
+      const matchesFavorite = !filters.favoritesOnly || favoriteIds.has(log.id)
+
+      return matchesSearch && matchesFlavors && matchesRoaster && matchesProcess && matchesCountry && matchesFavorite
     })
-  }, [initialLogs, filters])
+  }, [initialLogs, filters, favoriteIds])
 
   const handleFilterChange = useCallback((newCriteria: FilterCriteria) => {
     setFilters(newCriteria)
@@ -166,6 +173,7 @@ export default function ArchiveFeed({
         options={filterOptions} 
         onFilterChange={handleFilterChange} 
         activeMatchCount={filteredLogs.length}
+        favoriteCount={favoriteIds.size}
       />
 
       {/* Zero State Guard */}
@@ -203,7 +211,11 @@ export default function ArchiveFeed({
                     <h3 className={`${detailLevel === 'low' ? 'text-lg' : 'text-2xl md:text-3xl'} font-black italic uppercase tracking-tighter text-foreground leading-[0.9] break-words`}>
                       {log.coffee_name || log.roaster_name}
                     </h3>
-                    {log.buy_again === 'Yes' && <Heart size={detailLevel === 'low' ? 12 : 14} className="fill-red-500 text-red-500 shrink-0 animate-pulse" />}
+                    {favoriteIds.has(log.id) && (
+                      <span role="img" aria-label="Favourite" title="One of your top-rated coffees" data-testid="favorite-heart" className="shrink-0">
+                        <Heart size={detailLevel === 'low' ? 12 : 14} className="fill-red-500 text-red-500" />
+                      </span>
+                    )}
                   </div>
                   
                   {detailLevel !== 'low' && (
@@ -271,6 +283,7 @@ export default function ArchiveFeed({
         <CoffeeViewCard
           key={`view-${viewingLog.id}`}
           log={viewingLog}
+          isFavorite={favoriteIds.has(viewingLog.id)}
           experienceLevel={experienceLevel}
           isPublic={isPublic}
           savedRecipes={savedRecipes.filter(s => coffeeKey(s.roaster, s.coffeeName) === coffeeKey(viewingLog.roaster_name, viewingLog.coffee_name))}
