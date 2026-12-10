@@ -48,6 +48,7 @@ export interface DialInRecord {
   step: DialInStep
   brewIndex: number
   savedAt: string | null     // set by the server on every save
+  journalEntryCreated: boolean  // the dial-in already made a journal entry for this coffee (never make a second)
   coffee: {
     entryId: string | null
     name: string | null
@@ -205,6 +206,7 @@ export function sanitizeDialInRecord(raw: unknown): DialInRecord {
     status,
     step,
     brewIndex,
+    journalEntryCreated: r.journalEntryCreated === true,
     savedAt: typeof r.savedAt === 'string' && r.savedAt.length <= 40 && !Number.isNaN(Date.parse(r.savedAt)) ? r.savedAt : null,
     coffee: {
       entryId,

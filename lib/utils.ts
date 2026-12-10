@@ -44,3 +44,10 @@ export function generateCleanCode(length = 5): string {
 
   return code;
 }
+
+/** Lowercase, non-alphanumerics to single hyphens (used for canonical_slug). */
+export const slugify = (str: string) =>
+  str.toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]/g, '-')
+    .replace(/-+/g, '-')

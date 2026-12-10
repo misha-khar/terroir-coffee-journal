@@ -8,7 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { User } from '@supabase/supabase-js';
-import { generateCleanCode } from '@/lib/utils';
+import { generateCleanCode, slugify } from '@/lib/utils';
 import { canUse, parseAccessTier, toAccessTier, AI_ACCESS_MIN_ENTRIES } from '@/lib/access';
 import { waitUntil } from '@vercel/functions';
 import { ghostClerkNormalize } from './actions/normalization';
@@ -78,11 +78,6 @@ async function ensureApproved(user: User): Promise<void> {
   }
 }
 
-const slugify = (str: string) =>
-  str.toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]/g, '-')
-    .replace(/-+/g, '-'); // Prevent double hyphens
 
 /**
  * Returns a safe, same-origin relative redirect target, or '/dashboard' if the

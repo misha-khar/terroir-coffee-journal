@@ -555,7 +555,9 @@ export default function DialInSession({ saved = null, notFound = false, inProgre
       if ('error' in res) setSaveError(res.error)
       else {
         // Edits made while saving stay marked unsaved.
-        setS(p => ({ ...p, savedId: res.id, status, savedAt: new Date().toISOString(), dirty: p === snapshot ? false : p.dirty }))
+        // The server may have created (or kept) the journal entry for this coffee.
+        setS(p => ({ ...p, savedId: res.id, status, savedAt: new Date().toISOString(), dirty: p === snapshot ? false : p.dirty,
+          coffee: res.entryId && p.coffee.entryId !== res.entryId ? { ...p.coffee, entryId: res.entryId } : p.coffee }))
         if (status === 'in_progress') setSaveMsg('Saved. Pick it up any time from History.')
       }
     } catch {
@@ -871,6 +873,7 @@ export default function DialInSession({ saved = null, notFound = false, inProgre
           ) : (
             <div className="space-y-4">
               <p role="status" className="text-sm font-bold text-zinc-900">Saved to your training history. Reopen it from History any time to add TDS or notes.</p>
+              {s.coffee.entryId && <p className="text-sm font-medium text-zinc-700">This coffee is in <Link href="/archive" className="underline underline-offset-4">your journal</Link> too.</p>}
               {s.coffee.entryId && (
                 <div className="space-y-2">
                   <button type="button" className={SECONDARY} onClick={saveRecipe} disabled={recipeSaving}>
