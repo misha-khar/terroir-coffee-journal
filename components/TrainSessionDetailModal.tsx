@@ -3,6 +3,7 @@
 import { X, Calendar, Coffee, Tag } from 'lucide-react'
 import { BREWERS_CUP_ATTRS, SENSORY_CARD_ATTRS } from '@/lib/train-attrs'
 import type { TrainHistorySession, TrainSideData } from '@/app/actions/train-history'
+import DialInReadout from '@/components/DialInReadout'
 
 interface Props {
   session: TrainHistorySession
@@ -87,7 +88,7 @@ function TrainSideColumn({
 }: {
   label: string | null
   brewNotes: string
-  scoringMode: 'simple' | 'sensory_card' | 'brewers_cup'
+  scoringMode: 'simple' | 'sensory_card' | 'brewers_cup' | 'dial_in'
   sessionData: TrainSideData | undefined
 }) {
   return (
@@ -121,6 +122,8 @@ export default function TrainSessionDetailModal({ session, coffeeNames, onClose 
   const title =
     session.kind === 'flavor'
       ? 'Flavor Wheel Session'
+      : session.scoring_mode === 'dial_in'
+      ? 'Dial-in Session'
       : session.scoring_mode === 'brewers_cup'
       ? 'Brewers Cup Session'
       : session.scoring_mode === 'sensory_card'
@@ -153,6 +156,7 @@ export default function TrainSessionDetailModal({ session, coffeeNames, onClose 
           </div>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="h-10 w-10 flex items-center justify-center rounded-full bg-zinc-100 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200 transition-all shrink-0"
           >
             <X size={20} />
@@ -189,6 +193,8 @@ export default function TrainSessionDetailModal({ session, coffeeNames, onClose 
                 </div>
               </div>
             </>
+          ) : session.scoring_mode === 'dial_in' ? (
+            <DialInReadout record={session.sessionData?.dial_in} />
           ) : (
             <div className={isMulti ? 'grid grid-cols-1 md:grid-cols-2 gap-6' : ''}>
               <TrainSideColumn

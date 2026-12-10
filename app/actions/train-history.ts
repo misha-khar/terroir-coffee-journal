@@ -18,10 +18,10 @@ export type TrainHistorySession =
       created_at: string
       entry_mode: 'single' | 'multi'
       multi_type: string | null
-      scoring_mode: 'simple' | 'sensory_card' | 'brewers_cup'
+      scoring_mode: 'simple' | 'sensory_card' | 'brewers_cup' | 'dial_in'
       coffeeAId: string | null
       coffeeBId: string | null
-      sessionData: { a?: TrainSideData; b?: TrainSideData }
+      sessionData: { a?: TrainSideData; b?: TrainSideData; dial_in?: unknown }
     }
   | {
       kind: 'flavor'

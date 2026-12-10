@@ -1,8 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
-import { canUse } from '@/lib/access'
+import { canUse, isAdmin } from '@/lib/access'
 import { redirect } from 'next/navigation'
 import TrainSession from '@/components/TrainSession'
 import TrainHistoryView from '@/components/TrainHistoryView'
+import DialInSession from '@/components/DialInSession'
 import { getTrainHistory } from '@/app/actions/train-history'
 
 export default async function TrainPage({
@@ -28,16 +29,20 @@ export default async function TrainPage({
   }
 
   const params = await searchParams
-  const view = params.view === 'history' ? 'history' : 'new'
+  // Dial-in is admin-only; anyone else asking for it gets the normal Train view.
+  const admin = isAdmin(profile)
+  const view = params.view === 'history' ? 'history' : params.view === 'dial-in' && admin ? 'dial-in' : 'new'
 
   const historyData = view === 'history' ? await getTrainHistory() : null
 
   return (
     <main className="min-h-screen bg-[#FAFAFA] p-4 md:p-8 pb-24 font-sans">
       {view === 'history' && historyData ? (
-        <TrainHistoryView groups={historyData.groups} coffeeNames={historyData.coffeeNames} />
+        <TrainHistoryView groups={historyData.groups} coffeeNames={historyData.coffeeNames} showDialIn={admin} />
+      ) : view === 'dial-in' ? (
+        <DialInSession />
       ) : (
-        <TrainSession />
+        <TrainSession showDialIn={admin} />
       )}
     </main>
   )
