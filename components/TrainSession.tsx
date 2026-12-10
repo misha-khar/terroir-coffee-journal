@@ -158,7 +158,7 @@ function ChoiceCard({ title, subtitle, onClick }: {
   )
 }
 
-export default function TrainSession() {
+export default function TrainSession({ showDialIn = false }: { showDialIn?: boolean }) {
   const [step, setStep] = useState<Step>('mode')
   const [entryMode, setEntryMode] = useState<EntryMode>('single')
   const [multiType, setMultiType] = useState<MultiType | null>(null)
@@ -186,7 +186,7 @@ export default function TrainSession() {
     <div className="max-w-2xl mx-auto">
       {step !== 'flavor_wizard' && (
         <>
-          <nav className="mb-8 flex items-center justify-between">
+          <nav className="mb-8 flex flex-wrap items-center justify-between gap-3">
             {step !== 'mode' ? (
               <button
                 type="button"
@@ -206,7 +206,7 @@ export default function TrainSession() {
               </Link>
             )}
             {step === 'mode' ? (
-              <TrainViewSelector currentView="new" />
+              <TrainViewSelector currentView="new" showDialIn={showDialIn} />
             ) : (
               <span className="text-[11px] font-black uppercase tracking-[0.3em] text-zinc-500 italic">Train</span>
             )}

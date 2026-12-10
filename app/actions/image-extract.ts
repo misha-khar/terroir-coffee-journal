@@ -13,6 +13,10 @@ export interface ExtractedCoffeeData {
   process:        string[] | null
   flavor_notes:   string[] | null
   notes:          string | null
+  // Read for the Brewers Cup dial-in helper; the log form ignores them.
+  altitude:       string | null
+  roast_level:    string | null
+  roast_date:     string | null   // YYYY-MM-DD
 }
 
 // Runtime sanitizer — Gemini occasionally returns a string where an array is expected.
@@ -39,6 +43,11 @@ function sanitize(raw: unknown): ExtractedCoffeeData {
     return null
   }
 
+  const toDate = (v: unknown): string | null => {
+    const s = toStr(v)
+    return s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) ? s : null
+  }
+
   return {
     coffee_name:    toStr(r.coffee_name),
     roaster_name:   toStr(r.roaster_name),
@@ -47,6 +56,9 @@ function sanitize(raw: unknown): ExtractedCoffeeData {
     process:        toArr(r.process),
     flavor_notes:   toArr(r.flavor_notes),
     notes:          toStr(r.notes),
+    altitude:       toStr(r.altitude)?.slice(0, 60) ?? null,
+    roast_level:    toStr(r.roast_level)?.slice(0, 40) ?? null,
+    roast_date:     toDate(r.roast_date),
   }
 }
 
@@ -124,6 +136,9 @@ Fields to extract:
 - process: string[] | null  — match to this list when possible: ${PROCESSES.join(', ')}
 - flavor_notes: string[] | null  — copy the exact words printed on the bag; do NOT paraphrase or substitute synonyms
 - notes: string | null  (other useful details: farm, lot, elevation, producer — not tasting copy)
+- altitude: string | null  (growing altitude exactly as printed, e.g. "1,950–2,100 masl")
+- roast_level: string | null  (only if printed, e.g. "Light", "Medium")
+- roast_date: string | null  (roast date as YYYY-MM-DD, only if printed with a full day, month and year)
 
 Rules:
 - Return null for any field you cannot confidently read from the image.

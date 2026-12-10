@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, MessageSquare, Beaker, Award, Sparkles } from 'lucide-react'
+import { ArrowLeft, MessageSquare, Beaker, Award, Sparkles, Target } from 'lucide-react'
+import { isDialInRecord } from '@/lib/dial-in-record'
 import TrainViewSelector from '@/components/TrainViewSelector'
 import TrainSessionDetailModal from '@/components/TrainSessionDetailModal'
 import type { TrainHistoryData, TrainHistoryGroup, TrainHistorySession, TrainSideData } from '@/app/actions/train-history'
@@ -12,6 +13,7 @@ const MODE_META: Record<string, { label: string; icon: React.ElementType; badge:
   sensory_card: { label: 'Sensory Card',  icon: Beaker,         badge: 'bg-indigo-50 text-indigo-600' },
   brewers_cup:  { label: 'Brewers Cup',   icon: Award,          badge: 'bg-amber-50 text-amber-600' },
   flavor:       { label: 'Flavor Wheel',  icon: Sparkles,       badge: 'bg-emerald-50 text-emerald-600' },
+  dial_in:      { label: 'Dial-in',       icon: Target,         badge: 'bg-sky-50 text-sky-700' },
 }
 
 function modeKeyFor(session: TrainHistorySession): string {
@@ -22,6 +24,12 @@ function quickMetric(session: TrainHistorySession): string | null {
   if (session.kind === 'flavor') {
     const n = session.flavors.length
     return `${n} flavor${n === 1 ? '' : 's'} identified`
+  }
+  if (session.scoring_mode === 'dial_in') {
+    const d = session.sessionData?.dial_in
+    if (!isDialInRecord(d)) return null
+    const n = d.brews.length
+    return `${n} brew${n === 1 ? '' : 's'} · ${d.descriptorTotal} / 18`
   }
   if (session.scoring_mode === 'brewers_cup') {
     const a = session.sessionData?.a?.scores?.raw_total
@@ -63,14 +71,14 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-export default function TrainHistoryView({ groups, coffeeNames }: TrainHistoryData) {
+export default function TrainHistoryView({ groups, coffeeNames, showDialIn = false }: TrainHistoryData & { showDialIn?: boolean }) {
   const [activeSession, setActiveSession] = useState<TrainHistorySession | null>(null)
 
   const isEmpty = groups.length === 0
 
   return (
     <div className="max-w-2xl mx-auto">
-      <nav className="mb-8 flex items-center justify-between">
+      <nav className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/dashboard"
           className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 hover:text-zinc-900 transition-colors group"
@@ -78,7 +86,7 @@ export default function TrainHistoryView({ groups, coffeeNames }: TrainHistoryDa
           <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
           Dashboard
         </Link>
-        <TrainViewSelector currentView="history" />
+        <TrainViewSelector currentView="history" showDialIn={showDialIn} />
       </nav>
 
       <header className="mb-10 text-center">
@@ -118,7 +126,7 @@ export default function TrainHistoryView({ groups, coffeeNames }: TrainHistoryDa
 
               <div className="divide-y divide-zinc-50">
                 {group.sessions.map(session => {
-                  const meta = MODE_META[modeKeyFor(session)]
+                  const meta = MODE_META[modeKeyFor(session)] ?? MODE_META.simple
                   const Icon = meta.icon
                   const metric = quickMetric(session)
                   const vs = vsLabel(session, group, coffeeNames)
