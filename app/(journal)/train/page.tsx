@@ -5,11 +5,12 @@ import TrainSession from '@/components/TrainSession'
 import TrainHistoryView from '@/components/TrainHistoryView'
 import DialInSession from '@/components/DialInSession'
 import { getTrainHistory } from '@/app/actions/train-history'
+import { getDialInSession, getLatestInProgressDialIn } from '@/app/actions/dial-in'
 
 export default async function TrainPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>
+  searchParams: Promise<{ view?: string; session?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -34,13 +35,22 @@ export default async function TrainPage({
   const view = params.view === 'history' ? 'history' : params.view === 'dial-in' && admin ? 'dial-in' : 'new'
 
   const historyData = view === 'history' ? await getTrainHistory() : null
+  // Reopening a saved dial-in session from history (own sessions only).
+  const opened = view === 'dial-in' && params.session ? await getDialInSession(params.session) : null
+  // Starting fresh: offer to continue the latest session saved halfway through.
+  const inProgress = view === 'dial-in' && !params.session ? await getLatestInProgressDialIn() : null
 
   return (
     <main className="min-h-screen bg-[#FAFAFA] p-4 md:p-8 pb-24 font-sans">
       {view === 'history' && historyData ? (
         <TrainHistoryView groups={historyData.groups} coffeeNames={historyData.coffeeNames} showDialIn={admin} />
       ) : view === 'dial-in' ? (
-        <DialInSession />
+        <DialInSession
+          key={opened?.id ?? 'new'}
+          saved={opened ? { id: opened.id, createdAt: opened.createdAt, record: opened.record } : null}
+          notFound={!!params.session && !opened}
+          inProgress={inProgress}
+        />
       ) : (
         <TrainSession showDialIn={admin} />
       )}

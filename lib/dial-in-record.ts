@@ -4,7 +4,7 @@
 import { SENSORY_CARD_ATTRS } from '@/lib/train-attrs'
 import {
   DESCRIPTOR_MAX_PER_ATTR, TEMP_MAX_C, TEMP_MIN_C, descriptorTotal, extractionYield,
-  type CoffeeProfile, type DensityLever, type Recipe, type Taste,
+  type CoffeeProfile, type DensityLever, type NextKind, type Recipe, type Taste,
 } from '@/lib/dial-in'
 
 export const DESCRIPTOR_ATTRS = SENSORY_CARD_ATTRS.map(a => ({ key: a.key, label: a.label }))
@@ -13,19 +13,41 @@ const ATTR_KEYS = DESCRIPTOR_ATTRS.map(a => a.key)
 export const MAX_BREWS = 4
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export interface DialInBrew {
+export const DIAL_IN_STEPS = ['setup', 'cupping', 'reveal', 'brew', 'descriptors', 'notes', 'done'] as const
+export type DialInStep = (typeof DIAL_IN_STEPS)[number]
+export type DialInStatus = 'in_progress' | 'complete'
+
+export interface SavedNext {
+  kind: NextKind
+  taste: Exclude<Taste, 'good'> | null
+  level: 1 | 2 | null
+  change: string
+  why: string
+  notes: string[]
   recipe: Recipe
+}
+
+export interface DialInBrew {
+  recipe: Recipe             // what was actually brewed
+  suggested: Recipe | null   // what the helper suggested (differs when overridden by hand)
+  plan: string[]             // why this recipe
+  overrideNote: string | null
   drainEndS: number | null
   taste: Taste | null
   tds: number | null
   beverageG: number | null
   ey: number | null
-  change: string | null      // the change suggested after this brew
+  next: SavedNext | null     // the suggestion made after this brew
+  change: string | null      // = next.change (kept for older readers)
   why: string | null
 }
 
 export interface DialInRecord {
   v: 1
+  status: DialInStatus
+  step: DialInStep
+  brewIndex: number
+  savedAt: string | null     // set by the server on every save
   coffee: {
     entryId: string | null
     name: string | null
@@ -37,7 +59,10 @@ export interface DialInRecord {
     roastLevel: string | null
     roastDate: string | null
   }
-  profile: CoffeeProfile & { densityLever: DensityLever; providedWater: boolean }
+  /** Null only for an in-progress session saved before the coffee was revealed. */
+  profile: (CoffeeProfile & { densityLever: DensityLever; providedWater: boolean }) | null
+  densityLever: DensityLever
+  providedWater: boolean
   budget: { dayG: number; reserveG: number }
   cupped: boolean
   cuppingNotes: string | null
@@ -99,36 +124,66 @@ function recipe(v: unknown): Recipe | null {
   }
 }
 
-/** Throws if the record is unusable (no profile or no valid brew); otherwise cleans every field. */
+const NEXT_KINDS = ['drain', 'taste', 'keep'] as const
+const PROBLEMS = TASTES.filter(t => t !== 'good') as Exclude<Taste, 'good'>[]
+
+function savedNext(v: unknown): SavedNext | null {
+  const o = obj(v)
+  const kind = oneOf(o.kind, NEXT_KINDS)
+  const rec = recipe(o.recipe)
+  const change = text(o.change, 200)
+  if (!kind || !rec || !change) return null
+  const level = o.level === 1 || o.level === 2 ? o.level : null
+  return { kind, taste: oneOf(o.taste, PROBLEMS), level, change, why: text(o.why, 300) ?? '', notes: list(o.notes, 6, 300), recipe: rec }
+}
+
+/**
+ * Cleans every field. A complete session needs the coffee profile and at least
+ * one brew; an in-progress one can be saved at any point. Throws otherwise.
+ */
 export function sanitizeDialInRecord(raw: unknown): DialInRecord {
   const r = obj(raw)
   const c = obj(r.coffee)
   const p = obj(r.profile)
+  const status: DialInStatus = r.status === 'in_progress' ? 'in_progress' : 'complete'
   const process = oneOf(p.process, PROCESSES)
   const density = oneOf(p.density, DENSITIES)
   const roast = oneOf(p.roast, ROASTS)
-  if (!process || !density || !roast) throw new Error('Incomplete coffee profile')
+  const hasProfile = !!(process && density && roast)
+  if (!hasProfile && status === 'complete') throw new Error('Incomplete coffee profile')
 
   const brews: DialInBrew[] = []
-  for (const b of Array.isArray(r.brews) ? r.brews : []) {
-    const o = obj(b)
-    const rec = recipe(o.recipe)
-    if (!rec) continue
-    const tds = num(o.tds, 0.1, 5)
-    const beverageG = num(o.beverageG, 1, 600)
-    brews.push({
-      recipe: rec,
-      drainEndS: num(o.drainEndS, 0, 900),
-      taste: oneOf(o.taste, TASTES),
-      tds,
-      beverageG,
-      ey: tds !== null && beverageG !== null ? extractionYield(tds, beverageG, rec.doseG) : null,
-      change: text(o.change, 200),
-      why: text(o.why, 300),
-    })
-    if (brews.length >= MAX_BREWS) break
+  if (hasProfile) {
+    for (const b of Array.isArray(r.brews) ? r.brews : []) {
+      const o = obj(b)
+      const rec = recipe(o.recipe)
+      if (!rec) continue
+      const tds = num(o.tds, 0.1, 5)
+      const beverageG = num(o.beverageG, 1, 600)
+      const next = savedNext(o.next)
+      brews.push({
+        recipe: rec,
+        suggested: recipe(o.suggested),
+        plan: list(o.plan, 8, 200),
+        overrideNote: text(o.overrideNote, 300),
+        drainEndS: num(o.drainEndS, 0, 900),
+        taste: oneOf(o.taste, TASTES),
+        tds,
+        beverageG,
+        ey: tds !== null && beverageG !== null ? extractionYield(tds, beverageG, rec.doseG) : null,
+        next,
+        change: next?.change ?? text(o.change, 200),
+        why: next?.why ?? text(o.why, 300),
+      })
+      if (brews.length >= MAX_BREWS) break
+    }
   }
-  if (brews.length === 0) throw new Error('No brews')
+  if (brews.length === 0 && status === 'complete') throw new Error('No brews')
+  const densityLever = oneOf(p.densityLever, LEVERS) ?? oneOf(r.densityLever, LEVERS) ?? 'auto'
+  const providedWater = p.providedWater === true || r.providedWater === true
+  let step: DialInStep = oneOf(r.step, DIAL_IN_STEPS) ?? (status === 'complete' ? 'done' : 'setup')
+  if (step === 'brew' && brews.length === 0) step = hasProfile ? 'reveal' : 'setup'
+  const brewIndex = Math.min(Math.max(0, Math.round(num(r.brewIndex, 0, MAX_BREWS) ?? brews.length - 1)), Math.max(0, brews.length - 1))
 
   const descriptors: Record<string, string> = {}
   const dIn = obj(r.descriptors)
@@ -147,6 +202,10 @@ export function sanitizeDialInRecord(raw: unknown): DialInRecord {
 
   return {
     v: 1,
+    status,
+    step,
+    brewIndex,
+    savedAt: typeof r.savedAt === 'string' && r.savedAt.length <= 40 && !Number.isNaN(Date.parse(r.savedAt)) ? r.savedAt : null,
     coffee: {
       entryId,
       name: text(c.name, 120),
@@ -158,12 +217,14 @@ export function sanitizeDialInRecord(raw: unknown): DialInRecord {
       roastLevel: text(c.roastLevel, 40),
       roastDate,
     },
-    profile: {
-      process, density, roast,
+    profile: hasProfile ? {
+      process: process!, density: density!, roast: roast!,
       roastedDaysAgo: days === null ? null : Math.round(days),
-      densityLever: oneOf(p.densityLever, LEVERS) ?? 'auto',
-      providedWater: p.providedWater === true,
-    },
+      densityLever,
+      providedWater,
+    } : null,
+    densityLever,
+    providedWater,
     budget: {
       dayG: num(obj(r.budget).dayG, 1, 1000) ?? 56,
       reserveG: num(obj(r.budget).reserveG, 0, 1000) ?? 18,
@@ -182,5 +243,14 @@ export function sanitizeDialInRecord(raw: unknown): DialInRecord {
 /** Shape check for rows read back from the database (history view). */
 export function isDialInRecord(v: unknown): v is DialInRecord {
   const r = obj(v)
-  return r.v === 1 && Array.isArray(r.brews) && typeof r.profile === 'object' && r.profile !== null && typeof r.coffee === 'object' && r.coffee !== null
+  return r.v === 1 && Array.isArray(r.brews) && typeof r.profile === 'object' && typeof r.coffee === 'object' && r.coffee !== null
+}
+
+/**
+ * A stored record (any age) → the current shape. Sessions saved before resume
+ * existed have no status/step/suggested/plan: they read as complete, unchanged.
+ */
+export function readDialInRecord(v: unknown): DialInRecord | null {
+  if (!isDialInRecord(v)) return null
+  try { return sanitizeDialInRecord(v) } catch { return null }
 }

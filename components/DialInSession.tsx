@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight, Check, EyeOff, Loader2, Pause, Play, RotateCcw, Target, TriangleAlert } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { ArrowLeft, ArrowRight, Check, EyeOff, Loader2, Pause, PencilLine, Play, RotateCcw, Target, TriangleAlert } from 'lucide-react'
+import DialInPathway, { type PathBrew } from '@/components/DialInPathway'
 import CoffeeSearch from '@/components/CoffeeSearch'
 import ImageCapture from '@/components/ImageCapture'
 import TrainViewSelector from '@/components/TrainViewSelector'
@@ -13,10 +15,10 @@ import {
   BUDGET, CUPPING, CUPPING_CUES, DENSITY_LABEL, DRAIN_TARGET, PROCESS_LABEL, ROAST_LABEL, TASTE_LABEL, TDS_LIMIT,
   brewCues, budget, buildBrew1, bypassFor, cueAt, daysSince, drainVerdict, estimateBeverage, extractionYield,
   formatGrind, formatTime, inferDensity, inferProcess, inferRoast, matchDescriptor, nextStep, parseAltitude,
-  parseTime, recipeWarnings, toBrewRecipe,
-  type BrewLog, type Density, type DensityLever, type NextStep, type Process, type Recipe, type Roast, type Taste, type TimerCue,
+  parseTime, recipeWarnings, toBrewRecipe, RECIPE_FIELDS, parseField, recipeDiff, recipeProblems,
+  type BrewLog, type Density, type DensityLever, type NextStep, type Process, type Recipe, type RecipeField, type Roast, type Taste, type TimerCue,
 } from '@/lib/dial-in'
-import { DESCRIPTOR_ATTRS, MAX_BREWS } from '@/lib/dial-in-record'
+import { DESCRIPTOR_ATTRS, MAX_BREWS, type DialInRecord, type DialInStatus } from '@/lib/dial-in-record'
 
 // ── State ───────────────────────────────────────────────────────────────────
 
@@ -24,7 +26,9 @@ type StepId = 'setup' | 'cupping' | 'reveal' | 'brew' | 'descriptors' | 'notes' 
 const STEPS: StepId[] = ['setup', 'cupping', 'reveal', 'brew', 'descriptors', 'notes', 'done']
 
 interface BrewState {
-  recipe: Recipe
+  recipe: Recipe            // what is actually brewed
+  suggested: Recipe         // what the helper suggested; differs when changed by hand
+  overrideNote: string
   plan: string[]            // why this recipe (brew 1: the tree; later: the change)
   drainEnd: string          // "m:ss"
   taste: Taste | null
@@ -55,9 +59,14 @@ interface State {
   descriptorScores: Record<string, number>
   reflection: string
   savedId: string | null
+  status: 'draft' | DialInStatus   // draft = never saved to the account
+  dirty: boolean                   // edits not yet saved to the account
+  savedAt: string | null
 }
 
 const STORAGE_KEY = 'terroir.dialin.v1'
+/** Drafts are kept per session, so reopening an old session never clobbers a new one. */
+const keyFor = (id: string | null) => `${STORAGE_KEY}:${id ?? 'new'}`
 
 const fresh = (): State => ({
   v: 1,
@@ -77,6 +86,9 @@ const fresh = (): State => ({
   descriptorScores: {},
   reflection: '',
   savedId: null,
+  status: 'draft',
+  dirty: false,
+  savedAt: null,
 })
 
 const splitList = (s: string) => s.split(',').map(x => x.trim()).filter(Boolean)
@@ -87,6 +99,79 @@ function looksLikeState(v: unknown): v is State {
   const o = v as Record<string, unknown>
   return o.v === 1 && typeof o.step === 'string' && STEPS.includes(o.step as StepId) && Array.isArray(o.brews) &&
     typeof o.coffee === 'object' && o.coffee !== null && typeof o.profile === 'object' && o.profile !== null
+}
+
+/** Fill fields that drafts saved by an older version don't have. */
+function normalize(st: State): State {
+  return {
+    ...fresh(), ...st,
+    brews: st.brews.map(b => ({ ...b, suggested: b.suggested ?? b.recipe, overrideNote: b.overrideNote ?? '' })),
+    status: st.status ?? (st.savedId ? 'complete' : 'draft'),
+    dirty: st.dirty ?? true,
+    savedAt: st.savedAt ?? null,
+  }
+}
+
+function readLocal(key: string): State | null {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
+    return looksLikeState(v) ? normalize(v) : null
+  } catch { return null }
+}
+
+const fmtTime = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+/** A saved record (from the account) → editable session state. */
+function fromRecord(rec: DialInRecord, id: string, createdAt: string): State {
+  const p = rec.profile
+  return {
+    ...fresh(),
+    startedAt: createdAt,
+    step: rec.step,
+    brewIndex: rec.brewIndex,
+    coffee: {
+      entryId: rec.coffee.entryId, name: rec.coffee.name ?? '', roaster: rec.coffee.roaster ?? '',
+      origin: rec.coffee.origin.join(', '), variety: rec.coffee.variety.join(', '), process: rec.coffee.process.join(', '),
+      altitude: rec.coffee.altitudeM ? `${rec.coffee.altitudeM} m` : '', roastLevel: rec.coffee.roastLevel ?? '', roastDate: rec.coffee.roastDate ?? '',
+    },
+    dayG: String(rec.budget.dayG),
+    reserveG: String(rec.budget.reserveG),
+    providedWater: rec.providedWater,
+    cupped: rec.cupped,
+    cuppingNotes: rec.cuppingNotes ?? '',
+    descriptors: { ...rec.descriptors },
+    profile: { process: p?.process ?? null, density: p?.density ?? null, roast: p?.roast ?? null, densityLever: rec.densityLever },
+    brews: rec.brews.map(b => ({
+      recipe: b.recipe,
+      suggested: b.suggested ?? b.recipe,
+      overrideNote: b.overrideNote ?? '',
+      plan: b.plan,
+      drainEnd: b.drainEndS !== null ? formatTime(b.drainEndS) : '',
+      taste: b.taste,
+      tds: b.tds !== null ? String(b.tds) : '',
+      beverage: b.beverageG !== null ? String(b.beverageG) : '',
+      next: b.next ? { ...b.next, taste: b.next.taste ?? undefined, level: b.next.level ?? undefined } : null,
+    })),
+    roasterNotes: rec.roasterNotes.join(', '),
+    descriptorScores: { ...rec.descriptorScores },
+    reflection: rec.reflection ?? '',
+    savedId: id,
+    status: rec.status,
+    dirty: false,
+    savedAt: rec.savedAt,
+  }
+}
+
+const isOverridden = (b: BrewState) => recipeDiff(b.suggested, b.recipe).length > 0
+
+function toPath(b: BrewState): PathBrew {
+  const l = toLog(b)
+  const bev = l.beverageG ?? estimateBeverage(b.recipe)
+  return {
+    recipe: b.recipe, suggested: b.suggested, overrideNote: b.overrideNote || null, plan: b.plan,
+    drainEndS: l.drainEndS, taste: b.taste, tds: l.tds, ey: l.tds !== null ? extractionYield(l.tds, bev, b.recipe.doseG) : null,
+    next: b.next ? { kind: b.next.kind, change: b.next.change } : null,
+  }
 }
 
 /** Worth saving or offering to resume: past setup, or a coffee entered. */
@@ -100,6 +185,7 @@ function toLog(b: BrewState): BrewLog {
     tds: toNum(b.tds),
     beverageG: toNum(b.beverage),
     next: b.next,
+    followed: !isOverridden(b),
   }
 }
 
@@ -273,33 +359,53 @@ function Warnings({ items }: { items: string[] }) {
 
 // ── Main ────────────────────────────────────────────────────────────────────
 
-export default function DialInSession() {
-  const [s, setS] = useState<State>(fresh)
+export interface SavedDialIn { id: string; createdAt: string; record: DialInRecord }
+export interface InProgressDialIn { id: string; name: string | null; savedAt: string }
+
+export default function DialInSession({ saved = null, notFound = false, inProgress = null }: {
+  saved?: SavedDialIn | null
+  notFound?: boolean
+  inProgress?: InProgressDialIn | null    // latest unfinished session in the account, offered on a fresh start
+} = {}) {
+  const router = useRouter()
+  const [s, setS] = useState<State>(() => (saved ? fromRecord(saved.record, saved.id, saved.createdAt) : fresh()))
   const [pendingResume, setPendingResume] = useState<State | null>(null)
   const [ready, setReady] = useState(false)       // don't overwrite a saved session before the choice
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [saveMsg, setSaveMsg] = useState<string | null>(null)
+  const [offerInProgress, setOfferInProgress] = useState(true)
   const [recipeMsg, setRecipeMsg] = useState<string | null>(null)
   const [recipeSaving, setRecipeSaving] = useState(false)
   const [scanMsg, setScanMsg] = useState<string | null>(null)
 
+  const savedId = saved?.id ?? null
   useEffect(() => {
-    let saved: unknown = null
-    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') } catch { saved = null }
     // Reading storage after mount avoids a hydration mismatch.
-    if (looksLikeState(saved) && !saved.savedId && hasProgress(saved)) setPendingResume(saved)
+    if (savedId) {
+      // Unsaved edits to this same session made earlier on this device.
+      const local = readLocal(keyFor(savedId))
+      if (local && local.dirty && local.savedId === savedId) setPendingResume(local)
+      else setReady(true)
+      return
+    }
+    const local = readLocal(keyFor(null)) ?? readLocal(STORAGE_KEY)   // STORAGE_KEY: drafts from before per-session keys
+    if (local && hasProgress(local) && (local.dirty || !local.savedId)) setPendingResume(local)
     else setReady(true)
-  }, [])
+  }, [savedId])
 
   useEffect(() => {
     if (!ready) return
     try {
-      if (hasProgress(s) && !s.savedId) localStorage.setItem(STORAGE_KEY, JSON.stringify(s))
-      else localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(STORAGE_KEY)
+      if (s.savedId) localStorage.removeItem(keyFor(null))
+      const key = keyFor(s.savedId)
+      if (hasProgress(s) && s.dirty) localStorage.setItem(key, JSON.stringify(s))
+      else localStorage.removeItem(key)
     } catch { /* storage full or blocked */ }
   }, [s, ready])
 
-  const update = useCallback((f: (prev: State) => State) => setS(prev => f(prev)), [])
+  const update = useCallback((f: (prev: State) => State) => setS(prev => ({ ...f(prev), dirty: true })), [])
   const go = (step: StepId) => { update(p => ({ ...p, step })); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }) }
 
   const dayG = toNum(s.dayG) ?? BUDGET.dayG
@@ -335,7 +441,7 @@ export default function DialInSession() {
     update(p => ({
       ...p,
       profile: { ...p.profile, process: eff.process, density: eff.density, roast: eff.roast },
-      brews: [{ recipe: plan.recipe, plan: plan.changes.map(c => c.text), drainEnd: '', taste: null, tds: '', beverage: '', next: null }],
+      brews: [{ recipe: plan.recipe, suggested: plan.recipe, overrideNote: '', plan: plan.changes.map(c => c.text), drainEnd: '', taste: null, tds: '', beverage: '', next: null }],
       brewIndex: 0,
       step: 'brew',
     }))
@@ -368,6 +474,22 @@ export default function DialInSession() {
   const setBrew = (f: (b: BrewState) => BrewState) =>
     update(p => ({ ...p, brews: p.brews.map((b, i) => (i === p.brewIndex ? { ...f(b), next: null } : b)) }))
 
+  /** TDS and cup weight can be added any time (even to earlier brews) without undoing later brews. */
+  const setMeasure = (index: number, patch: Partial<Pick<BrewState, 'tds' | 'beverage'>>) =>
+    update(p => {
+      const brews = p.brews.map((b, i) => (i === index ? { ...b, ...patch } : b))
+      const b = brews[index]
+      if (b.next) {
+        // Only the notes can change (TDS over the limit); the suggested change depends on drain and taste.
+        const recomputed = nextStep(brews.slice(0, index + 1).map(toLog))
+        brews[index] = { ...b, next: { ...b.next, notes: recomputed.notes } }
+      }
+      return { ...p, brews }
+    })
+
+  const applyOverride = (recipe: Recipe, note: string) =>
+    update(p => ({ ...p, brews: p.brews.map((b, i) => (i === p.brewIndex ? { ...b, recipe, overrideNote: note.trim(), next: null } : b)) }))
+
   const computeNext = () => {
     update(p => {
       const logs = p.brews.slice(0, p.brewIndex + 1).map(toLog)
@@ -383,7 +505,7 @@ export default function DialInSession() {
       const plan = cur.next.kind === 'keep' ? ['Same recipe: repeat it to confirm.'] : [cur.next.change, cur.next.why]
       return {
         ...p,
-        brews: [...p.brews, { recipe: cur.next.recipe, plan, drainEnd: '', taste: null, tds: '', beverage: '', next: null }],
+        brews: [...p.brews, { recipe: cur.next.recipe, suggested: cur.next.recipe, overrideNote: '', plan, drainEnd: '', taste: null, tds: '', beverage: '', next: null }],
         brewIndex: p.brewIndex + 1,
       }
     })
@@ -395,7 +517,12 @@ export default function DialInSession() {
     update(p => ({ ...p, brews: p.brews.slice(0, p.brewIndex + 1).map((b, i) => (i === p.brewIndex ? { ...b, next: null } : b)) }))
   }
 
-  const record = () => ({
+  const record = (status: DialInStatus) => ({
+    status,
+    step: s.step,
+    brewIndex: s.brewIndex,
+    densityLever: s.profile.densityLever,
+    providedWater: s.providedWater,
     coffee: {
       entryId: s.coffee.entryId, name: s.coffee.name || null, roaster: s.coffee.roaster || null,
       origin: splitList(s.coffee.origin), variety: splitList(s.coffee.variety), process: splitList(s.coffee.process),
@@ -408,19 +535,29 @@ export default function DialInSession() {
     descriptors: s.descriptors,
     brews: s.brews.map(b => {
       const l = toLog(b)
-      return { recipe: b.recipe, drainEndS: l.drainEndS, taste: b.taste, tds: l.tds, beverageG: l.beverageG ?? estimateBeverage(b.recipe), change: b.next?.change ?? null, why: b.next?.why ?? null }
+      return {
+        recipe: b.recipe, suggested: b.suggested, plan: b.plan, overrideNote: b.overrideNote || null,
+        drainEndS: l.drainEndS, taste: b.taste, tds: l.tds, beverageG: l.beverageG ?? estimateBeverage(b.recipe),
+        next: b.next ? { kind: b.next.kind, taste: b.next.taste ?? null, level: b.next.level ?? null, change: b.next.change, why: b.next.why, notes: b.next.notes, recipe: b.next.recipe } : null,
+      }
     }),
     roasterNotes: splitList(s.roasterNotes),
     descriptorScores: s.descriptorScores,
     reflection: s.reflection,
   })
 
-  const save = async () => {
-    setSaving(true); setSaveError(null)
+  /** in_progress = "finish later"; complete = finished (or changes to a finished session). */
+  const save = async (status: DialInStatus) => {
+    setSaving(true); setSaveError(null); setSaveMsg(null)
+    const snapshot = s
     try {
-      const res = await saveDialInSession(record())
+      const res = await saveDialInSession(record(status), s.savedId)
       if ('error' in res) setSaveError(res.error)
-      else update(p => ({ ...p, savedId: res.id }))
+      else {
+        // Edits made while saving stay marked unsaved.
+        setS(p => ({ ...p, savedId: res.id, status, savedAt: new Date().toISOString(), dirty: p === snapshot ? false : p.dirty }))
+        if (status === 'in_progress') setSaveMsg('Saved. Pick it up any time from History.')
+      }
     } catch {
       setSaveError("Couldn't save right now. Try again.")
     } finally {
@@ -447,9 +584,23 @@ export default function DialInSession() {
   }
 
   const startOver = () => {
-    try { localStorage.removeItem(STORAGE_KEY) } catch { /* ignore */ }
-    setS(fresh()); setPendingResume(null); setReady(true); setRecipeMsg(null); setSaveError(null); setScanMsg(null)
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(keyFor(null)) } catch { /* ignore */ }
+    if (saved) { router.push('/train?view=dial-in'); return }   // leave the reopened session
+    setS(fresh()); setPendingResume(null); setReady(true); setRecipeMsg(null); setSaveError(null); setSaveMsg(null); setScanMsg(null)
   }
+
+  const discardLocal = () => {
+    try { localStorage.removeItem(keyFor(savedId)) } catch { /* ignore */ }
+    setPendingResume(null); setReady(true)
+  }
+
+  // Just opening a brew to look at or add TDS isn't an edit.
+  const editBrew = (i: number) => { setS(p => ({ ...p, step: 'brew', brewIndex: i })); window.scrollTo({ top: 0 }) }
+  const finished = s.status === 'complete'
+  const saveStatus = s.savedAt
+    ? `Saved ${fmtTime(s.savedAt)}${s.dirty ? '. You have unsaved changes.' : '.'}`
+    : s.savedId ? (s.dirty ? 'You have unsaved changes.' : `Opened from history${finished ? '' : ' (in progress)'}.`)
+      : 'Not saved to your account yet. Progress is kept on this device.'
 
   const stepIdx = STEPS.indexOf(s.step)
   const back = () => {
@@ -481,15 +632,34 @@ export default function DialInSession() {
         <TrainViewSelector currentView="dial-in" showDialIn />
       </nav>
 
+      {notFound && (
+        <p role="alert" className="mb-6 rounded-2xl border-2 border-red-300 bg-red-50 p-4 text-sm font-bold text-red-900" data-testid="not-found">
+          That session couldn&apos;t be found. You can start a new one below.
+        </p>
+      )}
+
       {pendingResume && (
         <div role="status" className="mb-6 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 space-y-3" data-testid="resume">
           <p className="text-sm font-bold text-amber-950">
-            You have an unfinished session from {new Date(pendingResume.startedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
-            {pendingResume.coffee.name ? ` (${pendingResume.coffee.name})` : ''}.
+            {saved
+              ? 'This device has changes to this session that were never saved to your account.'
+              : <>You have an unfinished session from {fmtTime(pendingResume.startedAt)}{pendingResume.coffee.name ? ` (${pendingResume.coffee.name})` : ''}.</>}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={PRIMARY} onClick={() => { setS(pendingResume); setPendingResume(null); setReady(true) }}>Resume</button>
-            <button type="button" className={SECONDARY} onClick={startOver}>Start over</button>
+            <button type="button" className={PRIMARY} onClick={() => { setS(pendingResume); setPendingResume(null); setReady(true) }}>{saved ? 'Use those changes' : 'Resume'}</button>
+            <button type="button" className={SECONDARY} onClick={saved ? discardLocal : startOver}>{saved ? 'Use the saved version' : 'Start over'}</button>
+          </div>
+        </div>
+      )}
+
+      {!saved && !pendingResume && inProgress && inProgress.id !== s.savedId && offerInProgress && !hasProgress(s) && (
+        <div role="status" className="mb-6 rounded-2xl border-2 border-zinc-300 bg-white p-4 space-y-3" data-testid="in-progress">
+          <p className="text-sm font-bold text-zinc-900">
+            You have a session in progress{inProgress.name ? ` (${inProgress.name})` : ''}, saved {fmtTime(inProgress.savedAt)}.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/train?view=dial-in&session=${inProgress.id}`} className={PRIMARY}>Continue it</Link>
+            <button type="button" className={SECONDARY} onClick={() => setOfferInProgress(false)}>Start a new one</button>
           </div>
         </div>
       )}
@@ -632,6 +802,8 @@ export default function DialInSession() {
           budgetBar={<BudgetBar dayG={dayG} reserveG={reserveG} usedG={usedG} />}
           canBrewAgain={left >= brew.recipe.doseG && s.brews.length < MAX_BREWS}
           onChange={setBrew}
+          onMeasure={patch => setMeasure(s.brewIndex, patch)}
+          onOverride={applyOverride}
           onNext={computeNext}
           onStartNext={startNextBrew}
           onForward={() => update(p => ({ ...p, brewIndex: p.brewIndex + 1 }))}
@@ -676,24 +848,29 @@ export default function DialInSession() {
 
       {!pendingResume && s.step === 'done' && (
         <div className="space-y-6">
-          {header(s.savedId ? 'Saved' : 'Save the session', `${s.brews.length} brew${s.brews.length === 1 ? '' : 's'} · descriptors ${Object.values(s.descriptorScores).reduce((a, b) => a + b, 0)} / 18`)}
+          {header(finished && !s.dirty ? 'Saved' : finished ? 'Save changes' : 'Finish the session',
+            `${s.brews.length} brew${s.brews.length === 1 ? '' : 's'} · descriptors ${Object.values(s.descriptorScores).reduce((a, b) => a + b, 0)} / 18`)}
           {bestBrew && (
             <section className={CARD}>
               <h2 className={LABEL}>{bestBrew.taste === 'good' ? 'Your dialled-in recipe' : 'Your last recipe'}</h2>
               <RecipeCard recipe={bestBrew.recipe} />
             </section>
           )}
+          <section className={CARD}>
+            <h2 className={LABEL}>The pathway</h2>
+            <DialInPathway brews={s.brews.map(toPath)} onEdit={editBrew} />
+          </section>
           {saveError && <p role="alert" className="text-sm font-bold text-red-700">{saveError}</p>}
-          {!s.savedId ? (
+          {!finished || s.dirty ? (
             <div className="flex flex-wrap justify-end gap-3">
               <button type="button" className={SECONDARY} onClick={() => go('notes')}>Back</button>
-              <button type="button" className={PRIMARY} onClick={save} disabled={saving}>
-                {saving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Check size={14} aria-hidden="true" />} Save session
+              <button type="button" className={PRIMARY} onClick={() => save('complete')} disabled={saving}>
+                {saving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Check size={14} aria-hidden="true" />} {finished ? 'Save changes' : 'Save session'}
               </button>
             </div>
           ) : (
             <div className="space-y-4">
-              <p role="status" className="text-sm font-bold text-zinc-900">Saved to your training history.</p>
+              <p role="status" className="text-sm font-bold text-zinc-900">Saved to your training history. Reopen it from History any time to add TDS or notes.</p>
               {s.coffee.entryId && (
                 <div className="space-y-2">
                   <button type="button" className={SECONDARY} onClick={saveRecipe} disabled={recipeSaving}>
@@ -708,6 +885,23 @@ export default function DialInSession() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {!pendingResume && s.step !== 'done' && hasProgress(s) && (
+        <div className="mt-10 border-t border-zinc-200 pt-4 space-y-2" data-testid="save-bar">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-medium text-zinc-700" data-testid="save-status">{saveStatus}</p>
+            <button type="button" className={SECONDARY} onClick={() => save(finished ? 'complete' : 'in_progress')} disabled={saving || (!!s.savedId && !s.dirty)}>
+              {saving && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {finished ? 'Save changes' : 'Save & finish later'}
+            </button>
+          </div>
+          {saveMsg && (
+            <p role="status" className="text-sm font-bold text-zinc-900">
+              {saveMsg} <Link href="/train?view=history" className="underline underline-offset-4">Go to History</Link>
+            </p>
+          )}
+          {saveError && <p role="alert" className="text-sm font-bold text-red-700">{saveError}</p>}
         </div>
       )}
     </div>
@@ -775,13 +969,15 @@ function ScoreForm({ descriptors, roasterNotes, scores, onChange }: {
   )
 }
 
-function BrewStep({ index, brew, isLatest, budgetBar, canBrewAgain, onChange, onNext, onStartNext, onForward, onEdit, onFinish, header }: {
+function BrewStep({ index, brew, isLatest, budgetBar, canBrewAgain, onChange, onMeasure, onOverride, onNext, onStartNext, onForward, onEdit, onFinish, header }: {
   index: number
   brew: BrewState
   isLatest: boolean
   budgetBar: React.ReactNode
   canBrewAgain: boolean
   onChange: (f: (b: BrewState) => BrewState) => void
+  onMeasure: (patch: Partial<Pick<BrewState, 'tds' | 'beverage'>>) => void
+  onOverride: (recipe: Recipe, note: string) => void
   onNext: () => void
   onStartNext: () => void
   onForward: () => void
@@ -797,6 +993,8 @@ function BrewStep({ index, brew, isLatest, budgetBar, canBrewAgain, onChange, on
   const ey = tds !== null ? extractionYield(tds, bev, r.doseG) : null
   const bypass = tds !== null ? bypassFor(tds, bev) : 0
   const locked = !isLatest
+  const [editing, setEditing] = useState(false)
+  const overrides = recipeDiff(brew.suggested, r)
   const drainText: Record<string, string> = {
     fast: 'too fast', borderline_fast: 'a little fast (keep the grind)', on_target: 'on target',
     borderline_slow: 'a little slow (keep the grind)', slow: 'too slow',
@@ -812,15 +1010,42 @@ function BrewStep({ index, brew, isLatest, budgetBar, canBrewAgain, onChange, on
         <ul className="space-y-1" data-testid="plan">
           {brew.plan.map(p => <li key={p} className="text-sm font-bold text-zinc-900">{p}</li>)}
         </ul>
-        <RecipeCard recipe={r} testId="recipe" />
+        {overrides.length > 0 && (
+          <div className="rounded-xl bg-amber-50 border border-amber-300 p-3 space-y-1" data-testid="override">
+            <p className="text-[11px] font-black uppercase tracking-widest text-amber-950">Changed by hand</p>
+            <ul className="space-y-0.5">
+              {overrides.map(o => <li key={o.key} className="text-sm font-bold text-amber-950">{o.label}: {o.to} <span className="font-medium">(suggested {o.from})</span></li>)}
+            </ul>
+            {brew.overrideNote && <p className="text-sm font-medium text-amber-950">&ldquo;{brew.overrideNote}&rdquo;</p>}
+          </div>
+        )}
+        {editing ? (
+          <OverrideEditor
+            recipe={r}
+            suggested={brew.suggested}
+            note={brew.overrideNote}
+            onCancel={() => setEditing(false)}
+            onApply={(rec, note) => { onOverride(rec, note); setEditing(false) }}
+          />
+        ) : (
+          <>
+            <RecipeCard recipe={r} testId="recipe" />
+            {!locked && (
+              <button type="button" className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-zinc-800 underline underline-offset-4 hover:text-zinc-950" onClick={() => setEditing(true)}>
+                <PencilLine size={14} aria-hidden="true" /> {overrides.length > 0 ? 'Edit your changes' : 'Change something by hand'}
+              </button>
+            )}
+          </>
+        )}
         <Warnings items={recipeWarnings(r)} />
       </section>
 
-      {!locked && <Timer cues={brewCues(r)} testId="brew-timer" onDrained={sec => onChange(b => ({ ...b, drainEnd: formatTime(sec) }))} />}
+      {!locked && !editing && <Timer cues={brewCues(r)} testId="brew-timer" onDrained={sec => onChange(b => ({ ...b, drainEnd: formatTime(sec) }))} />}
 
       <section className={CARD}>
         <h2 className={LABEL}>Result</h2>
         <fieldset disabled={locked} className="space-y-4">
+          {locked && <p className="text-sm font-medium text-zinc-700">Later brews were based on this result. You can still add TDS and cup weight.</p>}
           <Field id={`di-drain-${index}`} label="Drain finished at (m:ss)" hint={drain ? `${drain.drainS} s from opening: ${drainText[drain.verdict]} (target ${DRAIN_TARGET.minS}–${DRAIN_TARGET.maxS} s)` : 'Tap "Drained" on the timer, or type it.'}>
             <input id={`di-drain-${index}`} inputMode="numeric" className={INPUT} placeholder="e.g. 2:55" value={brew.drainEnd} aria-describedby={`di-drain-${index}-hint`}
               onChange={e => { const v = e.target.value; onChange(b => ({ ...b, drainEnd: v })) }} />
@@ -836,20 +1061,20 @@ function BrewStep({ index, brew, isLatest, budgetBar, canBrewAgain, onChange, on
               ))}
             </div>
           </fieldset>
-          <div className="grid grid-cols-2 gap-3">
-            <Field id={`di-tds-${index}`} label="TDS % (optional)">
-              <input id={`di-tds-${index}`} inputMode="decimal" className={INPUT} placeholder="e.g. 1.40" value={brew.tds} onChange={e => { const v = e.target.value; onChange(b => ({ ...b, tds: v })) }} />
-            </Field>
-            <Field id={`di-bev-${index}`} label="Cup weight (g)" hint={`Blank = about ${estimateBeverage(r)} g`}>
-              <input id={`di-bev-${index}`} inputMode="decimal" className={INPUT} aria-describedby={`di-bev-${index}-hint`} value={brew.beverage} onChange={e => { const v = e.target.value; onChange(b => ({ ...b, beverage: v })) }} />
-            </Field>
-          </div>
-          {ey !== null && (
-            <p className="text-sm font-bold text-zinc-900" data-testid="ey">
-              Extraction {ey.toFixed(1)}%{bypass > 0 ? ` · over the ${TDS_LIMIT.toFixed(1)}% TDS limit: add about ${bypass} g bypass water` : ''}
-            </p>
-          )}
         </fieldset>
+        <div className="grid grid-cols-2 gap-3">
+          <Field id={`di-tds-${index}`} label="TDS % (optional)">
+            <input id={`di-tds-${index}`} inputMode="decimal" className={INPUT} placeholder="e.g. 1.40" value={brew.tds} onChange={e => onMeasure({ tds: e.target.value })} />
+          </Field>
+          <Field id={`di-bev-${index}`} label="Cup weight (g)" hint={`Blank = about ${estimateBeverage(r)} g`}>
+            <input id={`di-bev-${index}`} inputMode="decimal" className={INPUT} aria-describedby={`di-bev-${index}-hint`} value={brew.beverage} onChange={e => onMeasure({ beverage: e.target.value })} />
+          </Field>
+        </div>
+        {ey !== null && (
+          <p className="text-sm font-bold text-zinc-900" data-testid="ey">
+            Extraction {ey.toFixed(1)}%{bypass > 0 ? ` · over the ${TDS_LIMIT.toFixed(1)}% TDS limit: add about ${bypass} g bypass water` : ''}
+          </p>
+        )}
       </section>
 
       {!brew.next && !locked && (
@@ -883,6 +1108,67 @@ function BrewStep({ index, brew, isLatest, budgetBar, canBrewAgain, onChange, on
             )}
           </>
         ) : null}
+      </div>
+    </div>
+  )
+}
+
+const editValue = (key: RecipeField, v: number) => {
+  const f = RECIPE_FIELDS.find(x => x.key === key)!
+  return f.unit === 'grind' ? formatGrind(v) : f.unit === 'time' ? formatTime(v) : String(v)
+}
+const FIELD_HINT: Record<string, string> = { grind: 'e.g. 0.6.5', time: 'm:ss', g: 'grams', c: '°C' }
+
+/** Change any recipe value by hand. The change is logged against the suggestion. */
+function OverrideEditor({ recipe, suggested, note, onApply, onCancel }: {
+  recipe: Recipe; suggested: Recipe; note: string; onApply: (r: Recipe, note: string) => void; onCancel: () => void
+}) {
+  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(RECIPE_FIELDS.map(f => [f.key, editValue(f.key, recipe[f.key])])))
+  const [why, setWhy] = useState(note)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [problems, setProblems] = useState<string[]>([])
+
+  const apply = () => {
+    const errs: Record<string, string> = {}
+    const next = { ...recipe }
+    for (const f of RECIPE_FIELDS) {
+      const v = parseField(f.key, vals[f.key] ?? '')
+      if (v === null) errs[f.key] = f.unit === 'grind' ? 'Use rotation.number.click, e.g. 0.6.5' : f.unit === 'time' ? 'Use m:ss, e.g. 2:00' : 'Enter a number'
+      else next[f.key] = v
+    }
+    setErrors(errs)
+    if (Object.keys(errs).length > 0) { setProblems([]); return }
+    const p = recipeProblems(next)
+    setProblems(p)
+    if (p.length === 0) onApply(next, why)
+  }
+
+  return (
+    <div className="rounded-xl border-2 border-zinc-900 p-4 space-y-4" data-testid="override-editor">
+      <p className="text-sm font-medium text-zinc-800">Change any value. It&apos;s logged as a hand change next to the suggestion, and the next suggestion starts from what you actually brewed.</p>
+      <div className="grid grid-cols-2 gap-3">
+        {RECIPE_FIELDS.map(f => {
+          const changed = parseField(f.key, vals[f.key] ?? '') !== suggested[f.key]
+          return (
+            <Field key={f.key} id={`di-ov-${f.key}`} label={f.label} hint={errors[f.key] ?? (changed ? `Suggested ${editValue(f.key, suggested[f.key])}` : FIELD_HINT[f.unit])}>
+              <input id={`di-ov-${f.key}`} className={errors[f.key] ? INPUT.replace('border-zinc-200', 'border-red-600') : changed ? INPUT.replace('border-zinc-200', 'border-amber-500') : INPUT}
+                inputMode={f.unit === 'grind' ? 'decimal' : f.unit === 'time' ? 'numeric' : 'decimal'}
+                aria-invalid={!!errors[f.key]} aria-describedby={`di-ov-${f.key}-hint`}
+                value={vals[f.key] ?? ''} onChange={e => { const v = e.target.value; setVals(p => ({ ...p, [f.key]: v })) }} />
+            </Field>
+          )
+        })}
+      </div>
+      <Field id="di-ov-note" label="Why? (optional)">
+        <input id="di-ov-note" className={INPUT} placeholder="e.g. Kettle only reaches 93 °C" value={why} onChange={e => setWhy(e.target.value)} />
+      </Field>
+      {problems.length > 0 && (
+        <ul role="alert" className="space-y-1">{problems.map(p => <li key={p} className="text-sm font-bold text-red-700">{p}</li>)}</ul>
+      )}
+      <div className="flex flex-wrap justify-end gap-3">
+        <button type="button" className={SECONDARY} onClick={() => setVals(Object.fromEntries(RECIPE_FIELDS.map(f => [f.key, editValue(f.key, suggested[f.key])])))}>Back to the suggestion</button>
+        <button type="button" className={SECONDARY} onClick={onCancel}>Cancel</button>
+        <button type="button" className={PRIMARY} onClick={apply}>Use this recipe</button>
       </div>
     </div>
   )
