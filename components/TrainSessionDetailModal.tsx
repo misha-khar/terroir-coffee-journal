@@ -194,7 +194,7 @@ export default function TrainSessionDetailModal({ session, coffeeNames, onClose 
               </div>
             </>
           ) : session.scoring_mode === 'dial_in' ? (
-            <DialInReadout record={session.sessionData?.dial_in} />
+            <DialInReadout record={session.sessionData?.dial_in} sessionId={session.id} />
           ) : (
             <div className={isMulti ? 'grid grid-cols-1 md:grid-cols-2 gap-6' : ''}>
               <TrainSideColumn

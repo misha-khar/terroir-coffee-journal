@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, MessageSquare, Beaker, Award, Sparkles, Target } from 'lucide-react'
-import { isDialInRecord } from '@/lib/dial-in-record'
+import { readDialInRecord } from '@/lib/dial-in-record'
 import TrainViewSelector from '@/components/TrainViewSelector'
 import TrainSessionDetailModal from '@/components/TrainSessionDetailModal'
 import type { TrainHistoryData, TrainHistoryGroup, TrainHistorySession, TrainSideData } from '@/app/actions/train-history'
@@ -26,10 +26,10 @@ function quickMetric(session: TrainHistorySession): string | null {
     return `${n} flavor${n === 1 ? '' : 's'} identified`
   }
   if (session.scoring_mode === 'dial_in') {
-    const d = session.sessionData?.dial_in
-    if (!isDialInRecord(d)) return null
+    const d = readDialInRecord(session.sessionData?.dial_in)
+    if (!d) return null
     const n = d.brews.length
-    return `${n} brew${n === 1 ? '' : 's'} · ${d.descriptorTotal} / 18`
+    return `${d.status === 'in_progress' ? 'In progress · ' : ''}${n} brew${n === 1 ? '' : 's'} · ${d.descriptorTotal} / 18`
   }
   if (session.scoring_mode === 'brewers_cup') {
     const a = session.sessionData?.a?.scores?.raw_total

@@ -308,6 +308,8 @@ export interface BrewLog {
   beverageG: number | null
   /** The change that was suggested after this brew (filled in by the session). */
   next?: NextStep | null
+  /** False when this brew's recipe was overridden by hand instead of following the suggestion. */
+  followed?: boolean
 }
 
 export type NextKind = 'drain' | 'taste' | 'keep'
@@ -399,8 +401,10 @@ export function nextStep(brews: BrewLog[]): NextStep {
     notes.push(`TDS ${last.tds.toFixed(2)}% is over the ${TDS_LIMIT.toFixed(1)}% limit: add bypass water.`)
   }
 
+  // A hand override means the last suggestion wasn't tested, so "if still off" doesn't apply.
+  const overridden = last.followed === false && prev !== null
   const tasteFix = (t: Exclude<Taste, 'good'>): { level: 1 | 2; fix: Fix; cycled: boolean } => {
-    const stillOff = prev?.kind === 'taste' && prev.taste === t
+    const stillOff = !overridden && prev?.kind === 'taste' && prev.taste === t
     const level: 1 | 2 = stillOff && prev?.level === 1 ? 2 : 1
     return { level, fix: TASTE_TABLE[t][level - 1], cycled: stillOff && prev?.level === 2 }
   }
@@ -430,6 +434,7 @@ export function nextStep(brews: BrewLog[]): NextStep {
   }
 
   if (tf.cycled) notes.push('Both fixes for this problem have been tried: starting the table again.')
+  if (overridden && prev?.kind === 'taste' && prev.taste === taste) notes.push('You overrode the last suggestion, so this starts from the first fix again.')
   const { recipe, text } = applyFix(r, tf.fix)
   const col = tf.level === 1 ? 'first fix' : 'still off after the first fix'
   return {
@@ -442,6 +447,56 @@ function drainWhy(d: { verdict: DrainVerdict; drainS: number }): string {
   return d.verdict === 'fast'
     ? `Drained in ${d.drainS} s from opening (target ${DRAIN_TARGET.minS}–${DRAIN_TARGET.maxS} s): too fast, so grind finer first.`
     : `Drained in ${d.drainS} s from opening (target ${DRAIN_TARGET.minS}–${DRAIN_TARGET.maxS} s): too slow, so grind coarser first.`
+}
+
+// ── Manual overrides ────────────────────────────────────────────────────────
+
+export type RecipeField = keyof Recipe
+
+export const RECIPE_FIELDS: { key: RecipeField; label: string; unit: 'g' | 'c' | 'grind' | 'time' }[] = [
+  { key: 'grindClicks', label: 'Grind', unit: 'grind' },
+  { key: 'tempC', label: 'Water temperature', unit: 'c' },
+  { key: 'doseG', label: 'Dose', unit: 'g' },
+  { key: 'waterG', label: 'Water', unit: 'g' },
+  { key: 'bloomG', label: 'First pour', unit: 'g' },
+  { key: 'closeAtS', label: 'Close the valve', unit: 'time' },
+  { key: 'pourEndS', label: 'Finish pouring', unit: 'time' },
+  { key: 'openAtS', label: 'Open the valve', unit: 'time' },
+]
+
+export function formatField(key: RecipeField, v: number): string {
+  const f = RECIPE_FIELDS.find(x => x.key === key)!
+  return f.unit === 'grind' ? formatGrind(v) : f.unit === 'time' ? formatTime(v) : f.unit === 'c' ? `${v} °C` : `${v} g`
+}
+
+/** Parse what someone typed for a field ("0.6.2", "2:05", "94"); null if invalid. */
+export function parseField(key: RecipeField, s: string): number | null {
+  const f = RECIPE_FIELDS.find(x => x.key === key)!
+  const t = s.trim()
+  if (f.unit === 'grind') return parseGrind(t)
+  if (f.unit === 'time') return parseTime(t)
+  const n = Number(t.replace(/\s*(g|°?c)$/i, ''))
+  if (!t || !Number.isFinite(n)) return null
+  if (f.unit === 'c') return n >= TEMP_MIN_C && n <= 100 ? n : null
+  return n > 0 && n <= 1000 ? Math.round(n * 10) / 10 : null
+}
+
+export interface FieldChange { key: RecipeField; label: string; from: string; to: string }
+
+/** What differs between two recipes, in display order. */
+export function recipeDiff(from: Recipe, to: Recipe): FieldChange[] {
+  return RECIPE_FIELDS.filter(f => from[f.key] !== to[f.key])
+    .map(f => ({ key: f.key, label: f.label, from: formatField(f.key, from[f.key]), to: formatField(f.key, to[f.key]) }))
+}
+
+/** Problems with a hand-edited recipe (the timeline must make sense). */
+export function recipeProblems(r: Recipe): string[] {
+  const p: string[] = []
+  if (r.bloomG > r.waterG) p.push('The first pour is more than the total water.')
+  if (r.closeAtS > r.pourEndS) p.push('Close the valve before you finish pouring.')
+  if (r.pourEndS > r.openAtS) p.push('Finish pouring before you open the valve.')
+  if (r.waterG / r.doseG < 8 || r.waterG / r.doseG > 25) p.push('That ratio is outside 1:8–1:25.')
+  return p
 }
 
 // ── Extraction and warnings ─────────────────────────────────────────────────
