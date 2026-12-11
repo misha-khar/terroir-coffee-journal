@@ -17,6 +17,7 @@ import { indexEntries, highlightIds } from '@/lib/palate';
 import { profileContext } from '@/lib/palate-ai';
 import { BREW_METHODS } from '@/lib/coffee-data';
 import { validateProfileSettings } from '@/lib/profile-settings';
+import type { CoffeePreset } from '@/lib/coffee-presets';
 
 
 // --- CONFIG & CONSTANTS ---
@@ -703,6 +704,29 @@ export async function getUserCoffeeNames(): Promise<{ name: string; method: stri
       name,
       method
     }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Shared coffee presets (e.g. the PGH '26 Advent calendar) for the Name box.
+ * Small list, so it's fetched once and matched in the browser. RLS also limits
+ * reads to approved users.
+ */
+export async function getCoffeePresets(): Promise<CoffeePreset[]> {
+  try {
+    const supabase = await createClient();
+    const user = await getAuthUser();
+    await ensureApproved(user);
+    const { data, error } = await supabase
+      .from('coffee_presets')
+      .select('id, collection, sort_order, coffee_name, roaster_name, origin_countries, varieties, processes, flavor_notes, notes')
+      .order('collection')
+      .order('sort_order')
+      .limit(500);
+    if (error || !data) return [];
+    return data as CoffeePreset[];
   } catch {
     return [];
   }

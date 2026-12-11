@@ -7,8 +7,10 @@ import {
   getGlobalSuggestions,
   getUserCafeSuggestions,
   getUserCoffeeNames,
+  getCoffeePresets,
   fetchCoffeeByCode
 } from '@/app/actions'
+import { matchPresets, mergePresetNotes, presetCollectionLabel, type CoffeePreset } from '@/lib/coffee-presets'
 import { BREW_METHODS, VARIETIES, PROCESSES, LEXICON_NOTES, SPECIALTY_REGIONS } from '@/lib/coffee-data'
 import { fuzzyMatch } from '@/lib/utils'
 import countries from 'world-countries'
@@ -209,6 +211,8 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   // --- Autocomplete Data ---
   const [allUserCoffees, setAllUserCoffees] = useState<{ name: string; method: string | null }[]>([])
   const [allUserCafes, setAllUserCafes] = useState<string[]>([])
+  const [presets, setPresets] = useState<CoffeePreset[]>([])
+  const [presetApplied, setPresetApplied] = useState<string | null>(null)
   const [roasterSuggestions, setRoasterSuggestions] = useState<string[]>([])
   const [isImporting, setIsImporting] = useState(false)
   const [shareCodeInput, setShareCodeInput] = useState(initialImportCode?.toUpperCase() || '')
@@ -221,6 +225,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   useEffect(() => {
     getUserCoffeeNames().then(setAllUserCoffees)
     getUserCafeSuggestions().then(setAllUserCafes)
+    getCoffeePresets().then(setPresets)
   }, [])
 
   useEffect(() => {
@@ -282,10 +287,29 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
     if (shareCodeInput.length === 5) handleImportCode(shareCodeInput)
   }, [shareCodeInput, handleImportCode])
 
+  const presetSuggestions = useMemo(() => matchPresets(coffeeName, presets), [coffeeName, presets])
   const coffeeSuggestions = useMemo(() => {
     if (coffeeName.length < 2) return []
-    return allUserCoffees.filter(item => fuzzyMatch(coffeeName, item.name)).slice(0, 5)
-  }, [coffeeName, allUserCoffees])
+    // A preset with the same name is shown instead: picking it fills the details.
+    const presetNames = new Set(presetSuggestions.map(p => p.coffee_name.toLowerCase()))
+    return allUserCoffees.filter(item => fuzzyMatch(coffeeName, item.name) && !presetNames.has(item.name.toLowerCase())).slice(0, 5)
+  }, [coffeeName, allUserCoffees, presetSuggestions])
+
+  // Picking a preset fills in the bag's details. Score, impressions and the
+  // rest stay the user's; notes already written are kept.
+  const applyPreset = (p: CoffeePreset) => {
+    setCoffeeName(p.coffee_name)
+    setRoasterName(p.roaster_name)
+    setOriginCountries(p.origin_countries)
+    setVarieties(p.varieties)
+    setProcesses(p.processes)
+    setFlavorNotes(p.flavor_notes)
+    setNotes(prev => mergePresetNotes(prev, p.notes))
+    if (!initialData) setEntryType('At Home')
+    if (p.varieties.length || p.processes.length) setShowAdvanced(true)
+    setShowCoffeeMenu(false)
+    setPresetApplied(presetCollectionLabel(p.collection))
+  }
 
   const cafeSuggestionsFiltered = useMemo(() => {
     if (cafeName.length < 2) return []
@@ -519,9 +543,18 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
             {/* Coffee Name with Autocomplete */}
             <div className="relative space-y-1.5 border-b border-border pb-4" ref={coffeeRef}>
               <label className="text-[11px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2"><Bookmark size={10} />Coffee Name</label>
-              <input name="coffee_name" value={coffeeName} onFocus={() => setShowCoffeeMenu(true)} onChange={(e) => { setCoffeeName(e.target.value); setShowCoffeeMenu(true); }} placeholder="e.g. Ethiopia Guji..." autoComplete="off" className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent text-foreground placeholder:text-muted-foreground" />
-              {showCoffeeMenu && coffeeSuggestions.length > 0 && (
-                <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden">
+              <input name="coffee_name" value={coffeeName} onFocus={() => setShowCoffeeMenu(true)} onChange={(e) => { setCoffeeName(e.target.value); setShowCoffeeMenu(true); setPresetApplied(null); }} placeholder="e.g. Ethiopia Guji or PGH '26..." autoComplete="off" className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent text-foreground placeholder:text-muted-foreground" />
+              {presetApplied && (
+                <p data-testid="preset-applied" className="text-[11px] font-bold text-primary">Filled in from the {presetApplied} list. Add your score and your own impressions.</p>
+              )}
+              {showCoffeeMenu && (presetSuggestions.length > 0 || coffeeSuggestions.length > 0) && (
+                <div data-testid="coffee-name-menu" className="absolute z-50 w-full mt-1 bg-card border border-border rounded-2xl shadow-2xl overflow-y-auto max-h-80 overscroll-contain">
+                  {presetSuggestions.map((p) => (
+                    <button key={p.id} type="button" onClick={() => applyPreset(p)} data-testid="preset-option" className="w-full text-left px-5 py-3 hover:bg-primary hover:text-primary-foreground border-b border-border last:border-0 group">
+                      <span className="block text-[11px] font-black uppercase tracking-widest">{p.coffee_name}</span>
+                      <span className="block text-[11px] font-bold text-muted-foreground group-hover:text-primary-foreground/80 truncate">{presetCollectionLabel(p.collection)} · {p.notes.split('\n')[0].replace(/^Coffee:\s*/, '')}</span>
+                    </button>
+                  ))}
                   {coffeeSuggestions.map((item) => (
                     <button key={item.name} type="button" onClick={() => { setCoffeeName(item.name); setShowCoffeeMenu(false); }} className="w-full text-left px-5 py-4 hover:bg-primary hover:text-primary-foreground text-[11px] font-black uppercase tracking-widest border-b border-border last:border-0">{item.name}</button>
                   ))}
