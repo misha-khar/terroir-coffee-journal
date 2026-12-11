@@ -35,8 +35,10 @@ export function normalizeForSearch(s: string): string {
     .trim()
 }
 
-const haystack = (p: CoffeePreset) =>
-  ` ${normalizeForSearch([p.coffee_name, p.roaster_name, p.notes.split('\n')[0] ?? ''].join(' '))} `
+// Only the preset's name is searched (e.g. "PGH '26 - Day 04"). Matching on
+// the roaster or the coffee's own name would reveal which day is which, so
+// the Advent coffees stay a surprise until picked.
+const haystack = (p: CoffeePreset) => ` ${normalizeForSearch(p.coffee_name)} `
 
 const dayOf = (p: CoffeePreset) => {
   const m = /\bday\s*0*(\d+)/i.exec(p.coffee_name)
@@ -47,8 +49,7 @@ const dayOf = (p: CoffeePreset) => {
  * Presets matching what's typed in the Name box, best first.
  * - "day 4" / "day 04" finds that day (and, while still typing "day 2",
  *   days 20-25 as well); an exact day comes first.
- * - Every other word must appear in the name, roaster or the coffee's own
- *   name (the first line of its notes), e.g. "colombino", "las lajas".
+ * - Every other word must appear in the name ("pgh", "26").
  */
 export function matchPresets(term: string, presets: CoffeePreset[], limit = 25): CoffeePreset[] {
   const q = normalizeForSearch(term)

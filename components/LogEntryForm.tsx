@@ -545,9 +545,8 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
               {showCoffeeMenu && (presetSuggestions.length > 0 || coffeeSuggestions.length > 0) && (
                 <div data-testid="coffee-name-menu" className="absolute z-50 w-full mt-1 bg-card border border-border rounded-2xl shadow-2xl overflow-y-auto max-h-80 overscroll-contain">
                   {presetSuggestions.map((p) => (
-                    <button key={p.id} type="button" onClick={() => applyPreset(p)} data-testid="preset-option" className="w-full text-left px-5 py-3 hover:bg-primary hover:text-primary-foreground border-b border-border last:border-0 group">
+                    <button key={p.id} type="button" onClick={() => applyPreset(p)} data-testid="preset-option" className="w-full text-left px-5 py-4 hover:bg-primary hover:text-primary-foreground border-b border-border last:border-0">
                       <span className="block text-[11px] font-black uppercase tracking-widest">{p.coffee_name}</span>
-                      <span className="block text-[11px] font-bold text-muted-foreground group-hover:text-primary-foreground/80 truncate">{presetCollectionLabel(p.collection)} · {p.notes.split('\n')[0].replace(/^Coffee:\s*/, '')}</span>
                     </button>
                   ))}
                   {coffeeSuggestions.map((item) => (
