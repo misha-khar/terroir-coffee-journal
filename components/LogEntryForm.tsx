@@ -19,6 +19,7 @@ import {
 import ImageCapture from '@/components/ImageCapture'
 import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
 import VoiceCapture from '@/components/VoiceCapture'
+import { MERGE_LABEL, applySuggestion, describeSuggestion, mergeExtraction, type MergeBase, type MergeFill, type MergeSuggestion } from '@/lib/entry-merge'
 import type { VoiceExtractedData } from '@/lib/coffee-extract'
 
 export interface CoffeeLog {
@@ -54,7 +55,16 @@ interface LogEntryFormProps {
   defaultUntasted?: boolean;
   /** Replaces the "Relogging …" banner text when prefilling for another reason. */
   prefillNote?: string;
+  /** Editing: details read from a bag photo to merge in (blanks filled, the rest offered). */
+  mergeData?: ExtractedCoffeeData | null;
 }
+
+const splitList = (s: string | null | undefined) => (s ? s.split(',').map(x => x.trim()).filter(Boolean) : [])
+const baseFromLog = (log: CoffeeLog): MergeBase => ({
+  coffeeName: log.coffee_name ?? '', roasterName: log.roaster_name ?? '',
+  origins: splitList(log.origin_country), varieties: splitList(log.metadata?.variety), processes: splitList(log.metadata?.process),
+  flavorNotes: log.flavor_notes ?? [], notes: log.notes ?? '',
+})
 
 const COMBINED_ORIGINS = Array.from(
   new Set([...countries.map(c => c.name.common), ...SPECIALTY_REGIONS])
@@ -68,18 +78,21 @@ const CAFFEINE_LEVELS = [
   { label: 'Full Caf', value: '4' }
 ]
 
-export default function LogEntryForm({ initialData, prefillData, experienceLevel, initialImportCode, onClose, onSaved, defaultUntasted = false, prefillNote }: LogEntryFormProps) {
+export default function LogEntryForm({ initialData, prefillData, experienceLevel, initialImportCode, onClose, onSaved, defaultUntasted = false, prefillNote, mergeData = null }: LogEntryFormProps) {
   const boundAction = upsertCoffeeLog.bind(null, initialData?.id || null)
   const [state, formAction, isPending] = useActionState(boundAction, null)
 
   // fillSource provides field defaults: editing uses initialData, relogging uses prefillData
   const fillSource = initialData ?? prefillData ?? null
+  // Opened from "Add details from a photo": the scan is merged in up front.
+  const [initialMerge] = useState(() => (initialData && mergeData ? mergeExtraction(baseFromLog(initialData), mergeData) : null))
+  const m0 = initialMerge?.base
 
   // --- Multi-Select States ---
-  const [originCountries, setOriginCountries] = useState<string[]>(fillSource?.origin_country ? fillSource.origin_country.split(', ') : [])
-  const [varieties, setVarieties] = useState<string[]>(fillSource?.metadata?.variety ? fillSource.metadata.variety.split(', ') : [])
-  const [processes, setProcesses] = useState<string[]>(fillSource?.metadata?.process ? fillSource.metadata.process.split(', ') : [])
-  const [flavorNotes, setFlavorNotes] = useState<string[]>(fillSource?.flavor_notes || [])
+  const [originCountries, setOriginCountries] = useState<string[]>(m0 ? m0.origins : fillSource?.origin_country ? fillSource.origin_country.split(', ') : [])
+  const [varieties, setVarieties] = useState<string[]>(m0 ? m0.varieties : fillSource?.metadata?.variety ? fillSource.metadata.variety.split(', ') : [])
+  const [processes, setProcesses] = useState<string[]>(m0 ? m0.processes : fillSource?.metadata?.process ? fillSource.metadata.process.split(', ') : [])
+  const [flavorNotes, setFlavorNotes] = useState<string[]>(m0 ? m0.flavorNotes : fillSource?.flavor_notes || [])
 
   // --- Input Buffer States ---
   const [currentOriginInput, setCurrentOriginInput] = useState('')
@@ -89,8 +102,8 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
   // --- Standard Form State ---
   const [entryType, setEntryType] = useState(fillSource?.entry_type || 'Cafe')
-  const [coffeeName, setCoffeeName] = useState(fillSource?.coffee_name || '')
-  const [roasterName, setRoasterName] = useState(fillSource?.roaster_name || '')
+  const [coffeeName, setCoffeeName] = useState(m0 ? m0.coffeeName : fillSource?.coffee_name || '')
+  const [roasterName, setRoasterName] = useState(m0 ? m0.roasterName : fillSource?.roaster_name || '')
   const [cafeName, setCafeName] = useState(fillSource?.cafe_name || '')
   const [brewMethod, setBrewMethod] = useState(fillSource?.brewing_type || '')
   // "Other" shows a text box. It's open when chosen, or whenever the value
@@ -106,7 +119,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   // Relogging copies the notes too: they often hold coffee details that have no
   // field of their own (producer, farm, altitude). They're flagged for review.
   const copiedNotesText = !initialData && prefillData?.notes?.trim() ? prefillData.notes : ''
-  const [notes, setNotes] = useState(initialData?.notes || copiedNotesText)
+  const [notes, setNotes] = useState(m0 ? m0.notes : initialData?.notes || copiedNotesText)
   const [reviewCopiedNotes, setReviewCopiedNotes] = useState(copiedNotesText !== '')
   const [caffeine, setCaffeine] = useState(fillSource?.metadata?.caffeine || '4')
   const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || new Date().toISOString().split('T')[0])   // today for relog
@@ -128,6 +141,27 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
     setExtractionSource('image')
     setExtractionApplied(true)
   }
+
+  // Editing: a photo merges in. Blanks are filled; anything already entered
+  // stays, and differences are offered one by one (see lib/entry-merge).
+  const [mergeReport, setMergeReport] = useState<{ filled: MergeFill[]; suggestions: MergeSuggestion[] } | null>(
+    initialMerge ? { filled: initialMerge.filled, suggestions: initialMerge.suggestions } : null)
+  const currentBase = (): MergeBase => ({ coffeeName, roasterName, origins: originCountries, varieties, processes, flavorNotes, notes })
+  const setBase = (b: MergeBase) => {
+    setCoffeeName(b.coffeeName); setRoasterName(b.roasterName); setOriginCountries(b.origins)
+    setVarieties(b.varieties); setProcesses(b.processes); setFlavorNotes(b.flavorNotes); setNotes(b.notes)
+    if (b.varieties.length || b.processes.length) setShowAdvanced(true)
+  }
+  const applyMerge = (data: ExtractedCoffeeData) => {
+    const r = mergeExtraction(currentBase(), data)
+    setBase(r.base)
+    setMergeReport({ filled: r.filled, suggestions: r.suggestions })
+  }
+  const acceptSuggestion = (sg: MergeSuggestion) => {
+    setBase(applySuggestion(currentBase(), sg))
+    setMergeReport(r => (r ? { ...r, suggestions: r.suggestions.filter(x => x !== sg) } : r))
+  }
+  const dismissSuggestion = (sg: MergeSuggestion) => setMergeReport(r => (r ? { ...r, suggestions: r.suggestions.filter(x => x !== sg) } : r))
 
   // Voice fills the same fields as a photo, plus what only speech carries.
   // Only fields the speaker actually mentioned are changed.
@@ -281,7 +315,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
         </h2>
         <div className="flex items-center gap-2">
           {!initialData && <VoiceCapture onExtracted={applyVoiceExtraction} />}
-          {!initialData && <ImageCapture onExtracted={applyExtraction} />}
+          <ImageCapture onExtracted={initialData ? applyMerge : applyExtraction} />
           <button type="button" onClick={onClose} aria-label="Close" title="Close" className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground active:text-foreground transition-colors"><X size={24} /></button>
         </div>
       </header>
@@ -300,6 +334,50 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                 {prefillNote ?? `Relogging ${prefillData.coffee_name || prefillData.roaster_name} — adjust as needed${copiedNotesText ? '. Your notes were copied: review them below' : ''}`}
               </p>
             </div>
+          )}
+
+          {/* PHOTO MERGE (editing) */}
+          {mergeReport && (
+            <section className="rounded-2xl bg-primary/5 border border-primary/20 px-4 py-4 space-y-3" data-testid="merge-report" aria-label="Details from the photo">
+              <div className="flex items-start gap-2.5">
+                <ScanLine size={14} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                <p className="text-[11px] font-black uppercase tracking-[0.15em] text-primary">
+                  {mergeReport.filled.length === 0 && mergeReport.suggestions.length === 0
+                    ? 'Nothing new on the photo: this entry already has it all'
+                    : 'Merged in from the photo. Review, then tap Update Entry to save'}
+                </p>
+                <button type="button" onClick={() => setMergeReport(null)} aria-label="Dismiss" className="ml-auto text-muted-foreground hover:text-foreground transition-colors shrink-0"><X size={12} /></button>
+              </div>
+              {mergeReport.filled.length > 0 && (
+                <ul className="space-y-1" data-testid="merge-filled">
+                  {mergeReport.filled.map(f => (
+                    <li key={f.field} className="flex gap-2 text-sm text-foreground">
+                      <Check size={14} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                      <span><span className="font-black">{MERGE_LABEL[f.field]}:</span> <span className="break-words">{f.value}</span></span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {mergeReport.suggestions.length > 0 && (
+                <ul className="space-y-2" data-testid="merge-suggestions">
+                  {mergeReport.suggestions.map(sg => (
+                    <li key={`${sg.field}-${sg.mode}`} className="rounded-xl border border-border bg-card px-3 py-2 space-y-2">
+                      <p className="text-sm text-foreground"><span className="font-black">{MERGE_LABEL[sg.field]}:</span> <span className="break-words">{describeSuggestion(sg)}</span></p>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => acceptSuggestion(sg)} aria-label={`${sg.mode === 'replace' ? 'Use' : 'Add'} the photo's ${MERGE_LABEL[sg.field].toLowerCase()}`}
+                          className="rounded-full bg-primary px-3 py-1.5 text-[11px] font-black uppercase tracking-widest text-primary-foreground">
+                          {sg.mode === 'replace' ? 'Use it' : 'Add'}
+                        </button>
+                        <button type="button" onClick={() => dismissSuggestion(sg)} aria-label={`Keep my ${MERGE_LABEL[sg.field].toLowerCase()}`}
+                          className="rounded-full border border-border px-3 py-1.5 text-[11px] font-black uppercase tracking-widest text-foreground">
+                          Keep mine
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           )}
 
           {/* IMAGE EXTRACTION CONFIRMATION */}
@@ -540,7 +618,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                   <div className="flex gap-2 bg-card/50 rounded-xl p-1.5 border border-border shadow-inner">
                     <input type="text" list="process-list" value={currentProcessInput} onChange={e => setCurrentProcessInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleAddProcess(currentProcessInput))} placeholder="Add method..." className="flex-1 bg-transparent px-3 py-1.5 text-xs font-bold outline-none text-foreground" />
                     <datalist id="process-list">{PROCESSES.map(p => <option key={p} value={p} />)}</datalist>
-                    <button type="button" onClick={() => handleAddProcess(currentProcessInput)} className="h-8 w-8 flex items-center justify-center rounded-lg bg-primary text-primary-foreground active:scale-95"><Plus size={16}/></button>
+                    <button type="button" onClick={() => handleAddProcess(currentProcessInput)} aria-label="Add process" className="h-8 w-8 flex items-center justify-center rounded-lg bg-primary text-primary-foreground active:scale-95"><Plus size={16}/></button>
                   </div>
                 </div>
 
@@ -559,7 +637,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                   <div className="flex gap-2 bg-card/50 rounded-xl p-1.5 border border-border shadow-inner">
                     <input type="text" list="variety-list" value={currentVarietyInput} onChange={e => setCurrentVarietyInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleAddVariety(currentVarietyInput))} placeholder="Add varietal..." className="flex-1 bg-transparent px-3 py-1.5 text-xs font-bold outline-none text-foreground" />
                     <datalist id="variety-list">{VARIETIES.map(v => <option key={v} value={v} />)}</datalist>
-                    <button type="button" onClick={() => handleAddVariety(currentVarietyInput)} className="h-8 w-8 flex items-center justify-center rounded-lg bg-primary text-primary-foreground active:scale-95"><Plus size={16}/></button>
+                    <button type="button" onClick={() => handleAddVariety(currentVarietyInput)} aria-label="Add variety" className="h-8 w-8 flex items-center justify-center rounded-lg bg-primary text-primary-foreground active:scale-95"><Plus size={16}/></button>
                   </div>
                 </div>
 

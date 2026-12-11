@@ -3,6 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import type { SavedRecipe } from '@/lib/saved-recipes'
+import ImageCapture from '@/components/ImageCapture'
+import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
+import { isBlank } from '@/lib/entry-merge'
 import type { CoffeeLog } from './LogEntryForm'
 import {
   X, PencilLine, Globe, MapPin, Heart, Calendar,
@@ -24,6 +27,8 @@ interface CoffeeViewCardProps {
   onClose: () => void;
   onEdit: () => void;
   onRelog: () => void;
+  /** A bag photo was read: merge its details into this entry. */
+  onScanned?: (data: ExtractedCoffeeData) => void;
 }
 
 export default function CoffeeViewCard({
@@ -35,6 +40,7 @@ export default function CoffeeViewCard({
   onClose,
   onEdit,
   onRelog,
+  onScanned,
 }: CoffeeViewCardProps) {
   const isExpert = ['Home Pro', 'Barista', 'Advanced'].includes(experienceLevel)
   const [copied, setCopied] = useState(false)
@@ -128,6 +134,25 @@ export default function CoffeeViewCard({
               </p>
             )}
           </section>
+
+          {/* Merge in details from a bag photo */}
+          {onScanned && (() => {
+            const missing = [
+              isBlank(log.coffee_name) && 'name', isBlank(log.roaster_name) && 'roaster', isBlank(log.origin_country) && 'origin',
+              !log.metadata?.variety && 'variety', !log.metadata?.process && 'process', log.flavor_notes.length === 0 && 'flavour notes',
+            ].filter(Boolean) as string[]
+            return (
+              <section className="flex items-center justify-between gap-4 rounded-[2rem] border border-dashed border-border bg-muted/20 px-5 py-4" data-testid="merge-photo">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-black uppercase tracking-widest text-foreground">Add details from a photo</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {missing.length > 0 ? `Missing: ${missing.join(', ')}. ` : ''}Snap or upload the bag; you review before saving.
+                  </p>
+                </div>
+                <div className="shrink-0"><ImageCapture onExtracted={onScanned} /></div>
+              </section>
+            )
+          })()}
 
           {/* Core Specs */}
           <section className="grid grid-cols-2 gap-8">

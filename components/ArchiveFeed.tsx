@@ -5,6 +5,7 @@ import ArchiveFilters, { FilterCriteria } from './ArchiveFilters'
 import CoffeeViewCard from './CoffeeViewCard'
 import { coffeeKey, type SavedRecipe } from '@/lib/saved-recipes'
 import LogEntryForm from './LogEntryForm'
+import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
 import {
   Globe, MapPin, Heart, ChevronRight,
   AlignJustify, LayoutGrid, Maximize2, Filter as FilterIcon,
@@ -72,6 +73,8 @@ export default function ArchiveFeed({
 }: ArchiveFeedProps) {
   const [viewingLog, setViewingLog] = useState<CoffeeLog | null>(null)
   const [editingLog, setEditingLog] = useState<CoffeeLog | null>(null)
+  // Details read from a bag photo, merged into the entry being edited.
+  const [mergeData, setMergeData] = useState<ExtractedCoffeeData | null>(null)
   const [relogLog, setRelogLog] = useState<CoffeeLog | null>(null)
   const [filters, setFilters] = useState<FilterCriteria | null>(null)
   // Bumped by "Clear filters" to remount ArchiveFilters with empty inputs.
@@ -288,7 +291,8 @@ export default function ArchiveFeed({
           isPublic={isPublic}
           savedRecipes={savedRecipes.filter(s => coffeeKey(s.roaster, s.coffeeName) === coffeeKey(viewingLog.roaster_name, viewingLog.coffee_name))}
           onClose={() => setViewingLog(null)}
-          onEdit={() => { setViewingLog(null); setEditingLog(viewingLog) }}
+          onEdit={() => { setViewingLog(null); setMergeData(null); setEditingLog(viewingLog) }}
+          onScanned={data => { setViewingLog(null); setMergeData(data); setEditingLog(viewingLog) }}
           onRelog={() => { setViewingLog(null); setRelogLog(viewingLog) }}
         />
       )}
@@ -296,10 +300,11 @@ export default function ArchiveFeed({
       {editingLog && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/40 backdrop-blur-md p-4 animate-in fade-in duration-300">
           <LogEntryForm
-            key={`edit-${editingLog.id}`}
+            key={`edit-${editingLog.id}-${mergeData ? 'merge' : 'plain'}`}
             initialData={editingLog}
+            mergeData={mergeData}
             experienceLevel={experienceLevel}
-            onClose={() => setEditingLog(null)}
+            onClose={() => { setEditingLog(null); setMergeData(null) }}
           />
         </div>
       )}
