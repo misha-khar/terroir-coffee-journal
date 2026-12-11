@@ -1,5 +1,6 @@
 // Shared coffee presets (table coffee_presets): coffees anyone approved can
 // find from the log form's Name box. Picking one fills in the bag details.
+import { isBlank, type MergeBase } from '@/lib/entry-merge'
 
 export interface CoffeePreset {
   id: string
@@ -79,4 +80,34 @@ export function mergePresetNotes(current: string, presetNotes: string): string {
   if (!cur) return add
   if (cur.includes(add)) return current
   return `${cur}\n\n${add}`
+}
+
+/**
+ * The form after picking a preset. The name becomes the preset's; every other
+ * field is filled only if it's empty, or still holds exactly what the
+ * previously picked preset put there (so switching Day 04 -> Day 05 swaps the
+ * details). Anything the user typed themselves is kept. Score, buy-again and
+ * impressions aren't touched at all.
+ */
+export function applyPresetToBase(cur: MergeBase, p: CoffeePreset, last: CoffeePreset | null): MergeBase {
+  const sameList = (a: string[], b: string[] | undefined) =>
+    !!b && a.length === b.length && a.every((x, i) => x.trim().toLowerCase() === (b[i] ?? '').trim().toLowerCase())
+  const list = (now: string[], prev: string[] | undefined, next: string[]) =>
+    now.filter(x => !isBlank(x)).length === 0 || sameList(now, prev) ? [...next] : now
+  const text = (now: string, prev: string | undefined, next: string) =>
+    isBlank(now) || (prev !== undefined && now.trim().toLowerCase() === prev.trim().toLowerCase()) ? next : now
+
+  let notes = cur.notes
+  const lastNotes = last?.notes.trim()
+  if (lastNotes && notes.includes(lastNotes)) notes = notes.replace(lastNotes, '').replace(/\n{3,}/g, '\n\n').trim()
+
+  return {
+    coffeeName: p.coffee_name,
+    roasterName: text(cur.roasterName, last?.roaster_name, p.roaster_name),
+    origins: list(cur.origins, last?.origin_countries, p.origin_countries),
+    varieties: list(cur.varieties, last?.varieties, p.varieties),
+    processes: list(cur.processes, last?.processes, p.processes),
+    flavorNotes: list(cur.flavorNotes, last?.flavor_notes, p.flavor_notes),
+    notes: mergePresetNotes(notes, p.notes),
+  }
 }

@@ -10,7 +10,7 @@ import {
   getCoffeePresets,
   fetchCoffeeByCode
 } from '@/app/actions'
-import { matchPresets, mergePresetNotes, presetCollectionLabel, type CoffeePreset } from '@/lib/coffee-presets'
+import { applyPresetToBase, matchPresets, presetCollectionLabel, type CoffeePreset } from '@/lib/coffee-presets'
 import { BREW_METHODS, VARIETIES, PROCESSES, LEXICON_NOTES, SPECIALTY_REGIONS } from '@/lib/coffee-data'
 import { fuzzyMatch } from '@/lib/utils'
 import countries from 'world-countries'
@@ -295,18 +295,13 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
     return allUserCoffees.filter(item => fuzzyMatch(coffeeName, item.name) && !presetNames.has(item.name.toLowerCase())).slice(0, 5)
   }, [coffeeName, allUserCoffees, presetSuggestions])
 
-  // Picking a preset fills in the bag's details. Score, impressions and the
-  // rest stay the user's; notes already written are kept.
+  // Picking a preset fills in the bag's details, without overwriting anything
+  // the user typed (see applyPresetToBase). Score and impressions stay theirs.
+  const lastPresetRef = useRef<CoffeePreset | null>(null)
   const applyPreset = (p: CoffeePreset) => {
-    setCoffeeName(p.coffee_name)
-    setRoasterName(p.roaster_name)
-    setOriginCountries(p.origin_countries)
-    setVarieties(p.varieties)
-    setProcesses(p.processes)
-    setFlavorNotes(p.flavor_notes)
-    setNotes(prev => mergePresetNotes(prev, p.notes))
+    setBase(applyPresetToBase(currentBase(), p, lastPresetRef.current))
+    lastPresetRef.current = p
     if (!initialData) setEntryType('At Home')
-    if (p.varieties.length || p.processes.length) setShowAdvanced(true)
     setShowCoffeeMenu(false)
     setPresetApplied(presetCollectionLabel(p.collection))
   }
