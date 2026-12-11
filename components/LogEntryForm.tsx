@@ -325,7 +325,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   }, [state, onClose, onSaved])
 
   return (
-    <div className="relative w-full max-w-xl rounded-t-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[95dvh] flex flex-col font-sans overflow-hidden animate-in slide-in-from-bottom duration-500">
+    <div className="relative w-full max-w-xl rounded-t-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[95dvh] flex flex-col font-sans overflow-clip animate-in slide-in-from-bottom duration-500">
       <header className="flex justify-between items-center p-6 md:p-8 border-b border-border bg-card shrink-0 z-30">
         <h2 className="text-xl md:text-2xl font-black text-foreground italic tracking-tighter uppercase flex items-center gap-3">
           {initialData ? <PencilLine size={24} /> : <Zap size={24} />}
@@ -711,7 +711,10 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
         {/* FOOTER: Rating and Buy Again */}
         <section className="bg-primary p-8 md:p-12 space-y-12 text-primary-foreground shrink-0">
           {/* Haven't tasted yet: log the bag now, score it later */}
-          <label className="flex items-center justify-between gap-4 cursor-pointer">
+          {/* `relative` keeps the hidden checkbox inside the switch. Without it the
+              checkbox sat far down the card, and focusing it on a phone scrolled
+              the whole card out of view (a blank card). */}
+          <label className="relative flex items-center justify-between gap-4 cursor-pointer">
             <span className="space-y-0.5">
               <span className="block text-[11px] font-black uppercase tracking-[0.3em] italic">Haven&apos;t tasted yet</span>
               <span className="block text-[11px]">Log the bag now and add your score after you brew it.</span>
