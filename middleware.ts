@@ -12,7 +12,8 @@ export const config = {
          * Match all paths except:
          * - static files (_next/static, _next/image, favicon.ico)
          * - images/assets (svg, png, etc.)
+         * - link-preview images and robots.txt (crawlers aren't signed in)
          */
-        '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+        '/((?!_next/static|_next/image|favicon.ico|opengraph-image|twitter-image|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
     ],
 }

@@ -703,7 +703,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
             {/* Drink Date (formerly service date) */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-muted-foreground"><Calendar size={14} /><label className="text-[11px] font-black uppercase tracking-[0.3em] italic">Drink Date</label></div>
-              <input type="date" name="logged_at" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} className="text-[11px] font-black uppercase tracking-widest text-foreground bg-muted px-4 py-2 rounded-xl border border-border outline-none cursor-pointer" />
+              <input type="date" name="logged_at" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} className="min-w-[11.5rem] text-sm font-bold tabular-nums text-foreground bg-muted px-4 py-2 rounded-xl border border-border outline-none cursor-pointer" />
             </div>
           </section>
         </div>

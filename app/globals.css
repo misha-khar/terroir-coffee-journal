@@ -173,3 +173,12 @@
 .animate-vault-shake {
   animation: vault-shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
 }
+/* Touch screens: form fields at least 16px, so iOS doesn't zoom in when one
+   is focused (pinch-zoom stays available). Unlayered so it beats text-sm etc. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
