@@ -75,7 +75,7 @@ function SensoryCardReadout({ sensory }: { sensory: Record<string, number | stri
         )
       })}
       {sensory?.notes && (
-        <p className="pt-2 text-sm font-medium text-zinc-500 italic leading-relaxed border-t border-zinc-100 mt-2">
+        <p className="pt-2 text-sm font-medium text-zinc-500 italic leading-relaxed border-t border-zinc-100 mt-2 hang-quote">
           &ldquo;{String(sensory.notes)}&rdquo;
         </p>
       )}

@@ -161,7 +161,7 @@ export default function CoffeeMatch() {
       )}
 
       {asked && phase !== 'idle' && (
-        <p className="text-sm italic text-muted-foreground border-l-2 border-border pl-3 break-words">&ldquo;{asked}&rdquo;</p>
+        <p className="text-sm italic text-muted-foreground border-l-2 border-border pl-3 break-words hang-quote">&ldquo;{asked}&rdquo;</p>
       )}
 
       {previews.length > 0 && phase !== 'idle' && (

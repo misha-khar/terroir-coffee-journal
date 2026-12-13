@@ -1019,7 +1019,7 @@ function BrewStep({ index, brew, isLatest, budgetBar, canBrewAgain, onChange, on
             <ul className="space-y-0.5">
               {overrides.map(o => <li key={o.key} className="text-sm font-bold text-amber-950">{o.label}: {o.to} <span className="font-medium">(suggested {o.from})</span></li>)}
             </ul>
-            {brew.overrideNote && <p className="text-sm font-medium text-amber-950">&ldquo;{brew.overrideNote}&rdquo;</p>}
+            {brew.overrideNote && <p className="text-sm font-medium text-amber-950 hang-quote">&ldquo;{brew.overrideNote}&rdquo;</p>}
           </div>
         )}
         {editing ? (

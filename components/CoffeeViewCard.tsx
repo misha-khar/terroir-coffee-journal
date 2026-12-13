@@ -256,7 +256,7 @@ export default function CoffeeViewCard({
               <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2 italic">
                 <MessageSquare size={12} /> Sensory Journal
               </span>
-              <p className="text-base font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-6 py-1">
+              <p className="text-base font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-6 py-1 hang-quote">
                 &ldquo;{log.notes}&rdquo;
               </p>
             </section>

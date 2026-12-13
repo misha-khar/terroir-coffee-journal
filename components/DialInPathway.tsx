@@ -106,7 +106,7 @@ export default function DialInPathway({ brews, onEdit }: { brews: PathBrew[]; on
               {overrides.length > 0 && (
                 <div className="rounded-lg bg-amber-50 border border-amber-300 px-3 py-2 text-amber-950" data-testid="path-override">
                   <p className="font-bold">Changed by hand: {overrides.map(o => `${o.label.toLowerCase()} ${o.to} (suggested ${o.from})`).join(', ')}</p>
-                  {b.overrideNote && <p className="mt-0.5">&ldquo;{b.overrideNote}&rdquo;</p>}
+                  {b.overrideNote && <p className="mt-0.5 hang-quote">&ldquo;{b.overrideNote}&rdquo;</p>}
                 </div>
               )}
               <p className="text-zinc-800">{result.length > 0 ? result.join(' · ') : <span className="text-zinc-700">No result logged yet.</span>}</p>
