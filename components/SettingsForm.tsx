@@ -59,7 +59,7 @@ export default function SettingsForm({
 
   return (
     <div className="space-y-6">
-      <form action={formAction} className="rounded-[2.5rem] border border-border bg-card p-6 md:p-10 space-y-10 shadow-sm transition-all duration-500">
+      <form action={formAction} className="rounded-[2.5rem] border border-border bg-card p-6 md:p-10 space-y-10 shadow-sm transition duration-500">
         
         {/* Global Notifications */}
         {state?.error && (
@@ -81,7 +81,7 @@ export default function SettingsForm({
           <input
             name="screen_name"
             defaultValue={currentScreenName}
-            className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent border-b border-border focus:border-primary pb-3 transition-all text-foreground"
+            className="w-full text-2xl font-black italic uppercase tracking-tighter outline-none bg-transparent border-b border-border focus:border-primary pb-3 transition text-foreground"
             required
           />
         </div>
@@ -95,7 +95,7 @@ export default function SettingsForm({
             {['Beginner', 'Home Pro', 'Barista'].map((level) => (
               <label key={level} className="relative cursor-pointer group">
                 <input type="radio" name="experience_level" value={level} defaultChecked={currentExp === level} className="peer sr-only" />
-                <div className="peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 text-[11px] font-black uppercase tracking-[0.2em] transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground group-hover:bg-muted/40 text-center">
+                <div className="peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 text-[11px] font-black uppercase tracking-[0.2em] transition peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground group-hover:bg-muted/40 text-center">
                   {level}
                 </div>
               </label>
@@ -112,7 +112,7 @@ export default function SettingsForm({
             {ARCHIVE_THEMES.map((t) => (
               <label key={t.id} className="relative cursor-pointer group">
                 <input type="radio" name="theme" value={t.id} defaultChecked={currentTheme === t.id} onChange={() => setPreviewTheme(t.id)} className="peer sr-only" />
-                <div className="peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground hover:border-primary/30">
+                <div className="peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 transition peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground hover:border-primary/30">
                   <div className={`h-8 w-8 rounded-full ${t.previewClass} mb-3 border-2 border-white/10 shadow-lg group-hover:scale-110 transition-transform`} />
                   <span className="text-[11px] font-black uppercase tracking-widest">{t.name}</span>
                 </div>
@@ -134,7 +134,7 @@ export default function SettingsForm({
               </p>
             </div>
             <div 
-              className="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-all"
+              className="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition"
               onClick={() => setIsGlobalEnabled(!isGlobalEnabled)}
             >
               <input type="hidden" name="global_roaster_search" value={String(isGlobalEnabled)} />
@@ -159,7 +159,7 @@ export default function SettingsForm({
               </p>
             </div>
             <div 
-              className="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-all"
+              className="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition"
               onClick={() => setIsPublic(!isPublic)}
             >
               <input type="hidden" name="is_public_archive" value={String(isPublic)} />
@@ -172,14 +172,14 @@ export default function SettingsForm({
         <Button 
           disabled={isPending} 
           type="submit" 
-          className="w-full font-black uppercase tracking-[0.4em] text-[11px] py-8 rounded-[1.8rem] bg-primary text-primary-foreground shadow-xl flex items-center gap-3 justify-center transition-all hover:opacity-90 active:scale-[0.98]"
+          className="w-full font-black uppercase tracking-[0.4em] text-[11px] py-8 rounded-[1.8rem] bg-primary text-primary-foreground shadow-xl flex items-center gap-3 justify-center transition hover:opacity-90 active:scale-[0.98]"
         >
           {isPending ? 'Saving...' : <>Save Changes <ChevronRight size={14} /></>}
         </Button>
       </form>
 
       {/* 6. Danger Zone (Account Deletion) */}
-      <div className="rounded-[2.5rem] border border-destructive/20 bg-destructive/5 overflow-hidden transition-all duration-500">
+      <div className="rounded-[2.5rem] border border-destructive/20 bg-destructive/5 overflow-hidden transition duration-500">
         <button 
           onClick={() => setIsDangerOpen(!isDangerOpen)}
           className="w-full flex items-center justify-between p-6 text-[11px] font-black uppercase tracking-[0.3em] text-destructive hover:bg-destructive/10 transition-colors"

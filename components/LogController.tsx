@@ -116,9 +116,9 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
       {/* Primary Action */}
       <button 
         onClick={() => setIsAdding(true)}
-        className="w-full bg-white border-2 border-dashed border-zinc-200 p-10 rounded-[2.5rem] flex items-center justify-center gap-4 group hover:border-zinc-900 transition-all active:scale-[0.98]"
+        className="w-full bg-white border-2 border-dashed border-zinc-200 p-10 rounded-[2.5rem] flex items-center justify-center gap-4 group hover:border-zinc-900 transition active:scale-[0.98]"
       >
-        <div className="h-10 w-10 rounded-full bg-zinc-100 flex items-center justify-center group-hover:bg-zinc-900 group-hover:text-white transition-all">
+        <div className="h-10 w-10 rounded-full bg-zinc-100 flex items-center justify-center group-hover:bg-zinc-900 group-hover:text-white transition">
           <Plus size={20} />
         </div>
         <span className="text-xs font-black uppercase tracking-[0.3em] text-zinc-500 group-hover:text-zinc-900">Initialize New Discovery</span>
@@ -130,7 +130,7 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
           <div 
             key={log.id} 
             onClick={() => setEditingLog(log)}
-            className="group flex flex-col md:flex-row md:items-center gap-6 p-6 md:p-10 bg-white border border-zinc-50 rounded-[2.5rem] hover:shadow-xl hover:border-zinc-200 transition-all duration-500 cursor-pointer"
+            className="group flex flex-col md:flex-row md:items-center gap-6 p-6 md:p-10 bg-white border border-zinc-50 rounded-[2.5rem] hover:shadow-xl hover:border-zinc-200 transition duration-500 cursor-pointer"
           >
             {/* Timeline Column */}
             <div className="flex md:flex-col items-center md:items-start justify-between w-full md:w-24 md:border-r border-zinc-100 md:pr-6">
@@ -170,7 +170,7 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
                 <span className="text-4xl font-black italic tracking-tighter text-zinc-900">{log.rating}</span>
                 <span className="text-lg font-bold text-zinc-500">.0</span>
               </div>
-              <div className="h-12 w-12 rounded-full bg-zinc-50 flex items-center justify-center text-zinc-600 group-hover:bg-zinc-900 group-hover:text-white transition-all shadow-sm">
+              <div className="h-12 w-12 rounded-full bg-zinc-50 flex items-center justify-center text-zinc-600 group-hover:bg-zinc-900 group-hover:text-white transition shadow-sm">
                 <ChevronRight size={20} />
               </div>
             </div>

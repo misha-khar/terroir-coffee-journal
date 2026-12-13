@@ -157,7 +157,7 @@ export default function TrainSessionDetailModal({ session, coffeeNames, onClose 
           <button
             onClick={onClose}
             aria-label="Close"
-            className="h-10 w-10 flex items-center justify-center rounded-full bg-zinc-100 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200 transition-all shrink-0"
+            className="h-10 w-10 flex items-center justify-center rounded-full bg-zinc-100 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200 transition shrink-0"
           >
             <X size={20} />
           </button>

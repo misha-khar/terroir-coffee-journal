@@ -79,7 +79,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
             placeholder="Search name, roaster, or origin..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="placeholder:text-zinc-500 w-full bg-white border border-zinc-100 rounded-2xl py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus:border-zinc-900 transition-all"
+            className="placeholder:text-zinc-500 w-full bg-white border border-zinc-100 rounded-2xl py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus:border-zinc-900 transition"
           />
         </div>
         <div className="flex gap-3">
@@ -89,7 +89,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
             onClick={() => setFavoritesOnly(f => !f)}
             aria-pressed={favoritesOnly}
             title="Your top 10% of scores"
-            className={`flex flex-1 md:flex-none min-w-0 items-center justify-center gap-2 px-4 py-4 rounded-2xl border font-black uppercase text-[11px] tracking-widest whitespace-nowrap transition-all ${favoritesOnly ? 'bg-zinc-900 border-zinc-900 text-white shadow-xl' : 'bg-white border-zinc-100 text-zinc-600 hover:border-zinc-900 hover:text-zinc-900'}`}
+            className={`flex flex-1 md:flex-none min-w-0 items-center justify-center gap-2 px-4 py-4 rounded-2xl border font-black uppercase text-[11px] tracking-widest whitespace-nowrap transition ${favoritesOnly ? 'bg-zinc-900 border-zinc-900 text-white shadow-xl' : 'bg-white border-zinc-100 text-zinc-600 hover:border-zinc-900 hover:text-zinc-900'}`}
           >
             <Heart size={14} className="fill-red-500 text-red-500" />
             Favourites ({favoriteCount})
@@ -97,7 +97,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
         )}
         <button 
           onClick={() => setIsFilterOpen(!isFilterOpen)}
-          className={`flex flex-1 md:flex-none min-w-0 items-center justify-center gap-2 px-4 py-4 rounded-2xl border font-black uppercase text-[11px] tracking-widest whitespace-nowrap transition-all ${isFilterOpen ? 'bg-zinc-900 border-zinc-900 text-white shadow-xl' : 'bg-white border-zinc-100 text-zinc-500 hover:border-zinc-900 hover:text-zinc-900'}`}
+          className={`flex flex-1 md:flex-none min-w-0 items-center justify-center gap-2 px-4 py-4 rounded-2xl border font-black uppercase text-[11px] tracking-widest whitespace-nowrap transition ${isFilterOpen ? 'bg-zinc-900 border-zinc-900 text-white shadow-xl' : 'bg-white border-zinc-100 text-zinc-500 hover:border-zinc-900 hover:text-zinc-900'}`}
         >
           <SlidersHorizontal size={16} />
           Filters {activeCount > 0 && `(${activeCount})`}
@@ -135,7 +135,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
                   <button
                     key={r}
                     onClick={() => toggleSelection(selectedRoasters, setSelectedRoasters, r)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-tighter border transition-all ${selectedRoasters.includes(r) ? 'bg-zinc-900 border-zinc-900 text-white' : 'bg-zinc-50 border-transparent text-zinc-600 hover:bg-zinc-100'}`}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-tighter border transition ${selectedRoasters.includes(r) ? 'bg-zinc-900 border-zinc-900 text-white' : 'bg-zinc-50 border-transparent text-zinc-600 hover:bg-zinc-100'}`}
                   >
                     {r}
                   </button>
@@ -153,7 +153,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
                   <button
                     key={p}
                     onClick={() => toggleSelection(selectedProcesses, setSelectedProcesses, p)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-tighter border transition-all ${selectedProcesses.includes(p) ? 'bg-zinc-900 border-zinc-900 text-white' : 'bg-zinc-50 border-transparent text-zinc-600 hover:bg-zinc-100'}`}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-tighter border transition ${selectedProcesses.includes(p) ? 'bg-zinc-900 border-zinc-900 text-white' : 'bg-zinc-50 border-transparent text-zinc-600 hover:bg-zinc-100'}`}
                   >
                     {p}
                   </button>
@@ -171,7 +171,7 @@ export default function ArchiveFilters({ options, onFilterChange, activeMatchCou
                   <button
                     key={c}
                     onClick={() => toggleSelection(selectedCountries, setSelectedCountries, c)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-tighter border transition-all ${selectedCountries.includes(c) ? 'bg-zinc-900 border-zinc-900 text-white' : 'bg-zinc-50 border-transparent text-zinc-600 hover:bg-zinc-100'}`}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-tighter border transition ${selectedCountries.includes(c) ? 'bg-zinc-900 border-zinc-900 text-white' : 'bg-zinc-50 border-transparent text-zinc-600 hover:bg-zinc-100'}`}
                   >
                     {c}
                   </button>

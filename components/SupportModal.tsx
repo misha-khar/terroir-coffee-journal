@@ -99,7 +99,7 @@ export default function SupportModal() {
             <Button 
               type="submit"
               disabled={status === 'pending'} 
-              className="w-full py-6 rounded-2xl font-black uppercase tracking-widest text-[11px] shadow-xl shadow-zinc-100 active:scale-[0.98] transition-all bg-zinc-900 text-white hover:bg-zinc-800"
+              className="w-full py-6 rounded-2xl font-black uppercase tracking-widest text-[11px] shadow-xl shadow-zinc-100 active:scale-[0.98] transition bg-zinc-900 text-white hover:bg-zinc-800"
             >
               {status === 'pending' ? 'Sending...' : 'Send Message'}
             </Button>

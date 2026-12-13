@@ -349,7 +349,7 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
         type="button"
         onClick={() => { setOpen(true); setError(null) }}
         title="Describe the coffee by voice (beta)"
-        className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground active:scale-95 transition-all"
+        className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground active:scale-95 transition"
       >
         <Mic size={20} />
       </button>

@@ -69,7 +69,7 @@ export default async function BrewPage({ searchParams }: { searchParams: Promise
     <div className="min-h-svh bg-zinc-50 text-zinc-900 font-sans pb-20">
       <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-zinc-100 px-6 py-5">
         <div className="mx-auto max-w-2xl flex items-center justify-between">
-          <Link href="/dashboard" className="group flex items-center gap-3 bg-white border border-zinc-200 px-5 py-2.5 rounded-2xl hover:bg-zinc-900 transition-all shadow-sm">
+          <Link href="/dashboard" className="group flex items-center gap-3 bg-white border border-zinc-200 px-5 py-2.5 rounded-2xl hover:bg-zinc-900 transition shadow-sm">
             <ArrowLeft size={18} strokeWidth={3} className="text-zinc-400 group-hover:text-white" />
             <span className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-900 group-hover:text-white transition-colors">Home</span>
           </Link>

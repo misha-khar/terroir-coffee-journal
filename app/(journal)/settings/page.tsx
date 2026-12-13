@@ -32,7 +32,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           href="/dashboard" 
           className="group inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground hover:text-primary transition-colors italic"
         >
-          <div className="flex h-6 w-6 items-center justify-center rounded-full border border-border group-hover:border-primary/30 group-hover:bg-primary/10 transition-all">
+          <div className="flex h-6 w-6 items-center justify-center rounded-full border border-border group-hover:border-primary/30 group-hover:bg-primary/10 transition">
             <ChevronLeft size={12} />
           </div>
           Home

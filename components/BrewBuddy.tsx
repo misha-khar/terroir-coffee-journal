@@ -569,7 +569,7 @@ function RecipeCard({ recipe: r, onBack, saveBar }: { recipe: BrewRecipe; onBack
       {r.equipment_notes && <p className="text-[11px] text-muted-foreground border-l-2 border-border pl-3">{r.equipment_notes}</p>}
 
       <button type="button" onClick={onBack}
-        className="flex items-center gap-2 mx-auto px-6 py-3 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all">
+        className="flex items-center gap-2 mx-auto px-6 py-3 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition">
         <RotateCcw size={12} /> Try another
       </button>
     </div>

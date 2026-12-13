@@ -84,7 +84,7 @@ export default async function StatsPage() {
         <div className="mx-auto max-w-2xl flex items-center justify-between">
           <Link 
             href="/dashboard" 
-            className="group flex items-center gap-3 bg-card border border-border px-5 py-2.5 rounded-2xl hover:bg-primary hover:border-primary transition-all shadow-sm active:scale-95"
+            className="group flex items-center gap-3 bg-card border border-border px-5 py-2.5 rounded-2xl hover:bg-primary hover:border-primary transition shadow-sm active:scale-95"
           >
             <ArrowLeft size={18} strokeWidth={3} className="text-muted-foreground group-hover:text-primary-foreground transition-colors" />
             <span className="text-[11px] font-black uppercase tracking-[0.2em] group-hover:text-primary-foreground transition-colors">Home</span>
@@ -122,7 +122,7 @@ export default async function StatsPage() {
           </div>
 
           {/* TOTAL LOGS HERO */}
-          <div className="p-10 bg-card border border-border rounded-[3rem] shadow-sm flex flex-col gap-8 transition-all hover:border-primary/20">
+          <div className="p-10 bg-card border border-border rounded-[3rem] shadow-sm flex flex-col gap-8 transition hover:border-primary/20">
             <div className="flex justify-between items-start">
               <div className="h-12 w-12 bg-primary rounded-2xl flex items-center justify-center text-primary-foreground">
                 <BarChart3 size={24} />
@@ -143,7 +143,7 @@ export default async function StatsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             
             {/* Preferred Regions */}
-            <div className="p-8 bg-card border border-border rounded-[2.5rem] shadow-sm flex flex-col gap-8 transition-all hover:border-primary/20">
+            <div className="p-8 bg-card border border-border rounded-[2.5rem] shadow-sm flex flex-col gap-8 transition hover:border-primary/20">
                <div className="flex justify-between items-start">
                  <div className="h-10 w-10 bg-muted rounded-xl flex items-center justify-center text-primary/60">
                    <Globe size={20} />
@@ -161,7 +161,7 @@ export default async function StatsPage() {
             </div>
 
             {/* Preparation Style */}
-            <div className="p-8 bg-card border border-border rounded-[2.5rem] shadow-sm flex flex-col gap-8 transition-all hover:border-primary/20">
+            <div className="p-8 bg-card border border-border rounded-[2.5rem] shadow-sm flex flex-col gap-8 transition hover:border-primary/20">
                <div className="flex justify-between items-start">
                  <div className="h-10 w-10 bg-muted rounded-xl flex items-center justify-center text-primary/60">
                    <Beaker size={20} />
@@ -179,7 +179,7 @@ export default async function StatsPage() {
             </div>
 
             {/* Common Bag Notes */}
-            <div className="p-8 bg-card border border-border rounded-[2.5rem] shadow-sm flex flex-col gap-8 transition-all hover:border-primary/20">
+            <div className="p-8 bg-card border border-border rounded-[2.5rem] shadow-sm flex flex-col gap-8 transition hover:border-primary/20">
                <div className="flex justify-between items-start">
                  <div className="h-10 w-10 bg-muted rounded-xl flex items-center justify-center text-primary/60">
                    <Tag size={20} />
@@ -197,7 +197,7 @@ export default async function StatsPage() {
             </div>
 
             {/* Common Bean Types */}
-            <div className="p-8 bg-card border border-border rounded-[2.5rem] shadow-sm flex flex-col gap-8 transition-all hover:border-primary/20">
+            <div className="p-8 bg-card border border-border rounded-[2.5rem] shadow-sm flex flex-col gap-8 transition hover:border-primary/20">
                <div className="flex justify-between items-start">
                  <div className="h-10 w-10 bg-muted rounded-xl flex items-center justify-center text-primary/60">
                    <Coffee size={20} />

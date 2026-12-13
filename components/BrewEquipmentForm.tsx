@@ -57,7 +57,7 @@ export default function BrewEquipmentForm({ initial }: { initial: string | null 
             type="button"
             onClick={save}
             disabled={pending || !dirty}
-            className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-primary text-primary-foreground text-[11px] font-black uppercase tracking-[0.2em] hover:opacity-90 transition-all disabled:opacity-40"
+            className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-primary text-primary-foreground text-[11px] font-black uppercase tracking-[0.2em] hover:opacity-90 transition disabled:opacity-40"
           >
             {pending ? <><Loader2 size={12} className="animate-spin" /> Saving…</> : 'Save gear'}
           </button>

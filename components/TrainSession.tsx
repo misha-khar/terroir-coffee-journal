@@ -54,11 +54,11 @@ function BrewersCupSheet({ side, scores, onChange }: {
             step="0.25"
             value={scores[key] ?? '0'}
             onChange={e => onChange(key, e.target.value)}
-            className="w-20 h-10 rounded-xl border border-zinc-200 bg-zinc-50 text-center text-sm font-bold focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all"
+            className="w-20 h-10 rounded-xl border border-zinc-200 bg-zinc-50 text-center text-sm font-bold focus:outline-none focus:ring-2 focus:ring-zinc-900 transition"
           />
           <div className="flex-1 h-1.5 bg-zinc-100 rounded-full overflow-hidden">
             <div
-              className="h-full bg-zinc-900 rounded-full transition-all duration-150"
+              className="h-full bg-zinc-900 rounded-full transition-[width] duration-150"
               style={{ width: `${(toNum(scores[key] ?? '0') / 9) * 100}%` }}
             />
           </div>
@@ -93,7 +93,7 @@ function SensoryCardSheet({ side, scores, onChange }: {
                   key={n}
                   type="button"
                   onClick={() => onChange(key, scores[key] === n ? 0 : n)}
-                  className={`w-9 h-9 rounded-full text-[11px] font-black transition-all active:scale-95 ${
+                  className={`w-9 h-9 rounded-full text-[11px] font-black transition active:scale-95 ${
                     scores[key] === n
                       ? 'bg-zinc-900 text-white shadow-md'
                       : 'border-2 border-zinc-200 text-zinc-500 hover:border-zinc-500 hover:text-zinc-700'
@@ -125,7 +125,7 @@ function StepDots({ total, current }: { total: number; current: number }) {
       {Array.from({ length: total }).map((_, i) => (
         <div
           key={i}
-          className={`h-1.5 rounded-full transition-all duration-300 ${
+          className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${
             i < current ? 'w-4 bg-zinc-400' : i === current ? 'w-6 bg-zinc-900' : 'w-2 bg-zinc-200'
           }`}
         />
@@ -143,12 +143,12 @@ function ChoiceCard({ title, subtitle, onClick }: {
     <button
       type="button"
       onClick={onClick}
-      className="group relative w-full overflow-hidden rounded-[2rem] bg-white border-2 border-zinc-100 p-8 text-left shadow-sm transition-all hover:border-zinc-900 hover:shadow-xl active:scale-[0.99] flex flex-col justify-center min-h-[96px]"
+      className="group relative w-full overflow-hidden rounded-[2rem] bg-white border-2 border-zinc-100 p-8 text-left shadow-sm transition hover:border-zinc-900 hover:shadow-xl active:scale-[0.99] flex flex-col justify-center min-h-[96px]"
     >
       <ArrowRight
         size={24}
         strokeWidth={3}
-        className="absolute right-7 top-1/2 -translate-y-1/2 text-zinc-200 group-hover:text-zinc-900 transition-all group-hover:translate-x-1"
+        className="absolute right-7 top-1/2 -translate-y-1/2 text-zinc-200 group-hover:text-zinc-900 transition group-hover:translate-x-1"
       />
       <h3 className="text-2xl font-black italic uppercase tracking-tighter leading-none text-zinc-900 pr-10">{title}</h3>
       {subtitle && (
@@ -340,7 +340,7 @@ export default function TrainSession({ showDialIn = false }: { showDialIn?: bool
                   ? !coffeeAId || !coffeeBId
                   : !coffeeAId
               }
-              className="w-full py-7 text-[11px] font-black uppercase tracking-[0.3em] italic rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white shadow-xl transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-full py-7 text-[11px] font-black uppercase tracking-[0.3em] italic rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white shadow-xl transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Continue
             </Button>
@@ -399,7 +399,7 @@ export default function TrainSession({ showDialIn = false }: { showDialIn?: bool
           <Button
             type="button"
             onClick={() => setStep('results')}
-            className="w-full py-7 text-[11px] font-black uppercase tracking-[0.3em] italic rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white shadow-xl transition-all active:scale-95"
+            className="w-full py-7 text-[11px] font-black uppercase tracking-[0.3em] italic rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white shadow-xl transition active:scale-95"
           >
             Continue to Results
           </Button>
@@ -512,7 +512,7 @@ export default function TrainSession({ showDialIn = false }: { showDialIn?: bool
             <Button
               type="submit"
               disabled={isPending}
-              className="w-full py-7 text-[11px] font-black uppercase tracking-[0.3em] italic rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white shadow-xl transition-all active:scale-95 disabled:opacity-60"
+              className="w-full py-7 text-[11px] font-black uppercase tracking-[0.3em] italic rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white shadow-xl transition active:scale-95 disabled:opacity-60"
             >
               {isPending ? (
                 <span className="flex items-center justify-center gap-2">

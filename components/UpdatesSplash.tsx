@@ -69,7 +69,7 @@ export default function UpdatesSplash() {
 
           <button 
             onClick={handleClose}
-            className="w-full py-6 bg-primary text-primary-foreground rounded-2xl font-black uppercase tracking-[0.3em] text-[11px] shadow-lg active:scale-[0.98] transition-all"
+            className="w-full py-6 bg-primary text-primary-foreground rounded-2xl font-black uppercase tracking-[0.3em] text-[11px] shadow-lg active:scale-[0.98] transition"
           >
             Enter the Journal
           </button>

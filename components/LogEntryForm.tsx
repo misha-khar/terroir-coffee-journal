@@ -468,7 +468,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
             {['Cafe', 'At Home'].map((type) => (
               <label key={type} className="relative cursor-pointer">
                 <input type="radio" name="entry_type" value={type} onChange={() => setEntryType(type)} checked={entryType === type} className="peer sr-only" />
-                <div className="px-5 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-checked:bg-card peer-checked:text-foreground text-muted-foreground">{type}</div>
+                <div className="px-5 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-checked:bg-card peer-checked:text-foreground text-muted-foreground">{type}</div>
               </label>
             ))}
           </div>
@@ -733,7 +733,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                 {['No', 'Maybe', 'Yes'].map((opt) => (
                   <label key={opt} className="relative cursor-pointer">
                     <input type="radio" name="buy_again" value={opt} onChange={() => setBuyAgain(opt)} checked={buyAgain === opt} className="peer sr-only" />
-                    <div className="px-4 sm:px-6 py-3 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-checked:bg-primary-foreground peer-checked:text-primary">{opt}</div>
+                    <div className="px-4 sm:px-6 py-3 rounded-xl text-[11px] font-black uppercase tracking-widest transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-checked:bg-primary-foreground peer-checked:text-primary">{opt}</div>
                   </label>
                 ))}
               </div>
@@ -789,9 +789,9 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
           <div className="flex gap-4">
             {initialData && (
-              <button type="button" aria-label="Delete entry" onClick={async () => { if (confirm("Delete this coffee? This can't be undone.")) { await deleteCoffeeLog(initialData.id); onClose(); } }} className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[2rem] bg-primary-foreground/10 text-primary-foreground hover:bg-destructive hover:text-destructive-foreground active:scale-95 transition-all"><Trash2 size={24} /></button>
+              <button type="button" aria-label="Delete entry" onClick={async () => { if (confirm("Delete this coffee? This can't be undone.")) { await deleteCoffeeLog(initialData.id); onClose(); } }} className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[2rem] bg-primary-foreground/10 text-primary-foreground hover:bg-destructive hover:text-destructive-foreground active:scale-95 transition"><Trash2 size={24} /></button>
             )}
-            <button disabled={isPending} className="flex-1 rounded-[2.25rem] bg-primary-foreground py-6 text-xs font-black uppercase tracking-[0.3em] text-primary active:scale-[0.98] disabled:opacity-50 transition-all shadow-xl">
+            <button disabled={isPending} className="flex-1 rounded-[2.25rem] bg-primary-foreground py-6 text-xs font-black uppercase tracking-[0.3em] text-primary active:scale-[0.98] disabled:opacity-50 transition shadow-xl">
               {isPending ? 'Saving...' : initialData ? 'Update Entry' : 'Save Entry'}
             </button>
           </div>
