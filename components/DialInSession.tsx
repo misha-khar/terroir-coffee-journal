@@ -249,9 +249,11 @@ function BudgetBar({ dayG, reserveG, usedG }: { dayG: number; reserveG: number; 
   const pct = b.usable > 0 ? Math.min(100, (b.used / b.usable) * 100) : 100
   return (
     <div className="space-y-1.5" data-testid="budget">
-      <div className="flex items-baseline justify-between text-[11px] font-black uppercase tracking-widest">
-        <span className="text-zinc-600">Coffee budget</span>
-        <span className={b.left < 0 ? 'text-red-700' : 'text-zinc-900'}>{b.left} g left of {b.usable} g</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[11px] font-black uppercase tracking-widest">
+        <span className="whitespace-nowrap text-zinc-600">Coffee budget</span>
+        <span className={`whitespace-nowrap tabular-nums ${b.left < 0 ? 'text-red-700' : 'text-zinc-900'}`}>
+          {b.left < 0 ? `Over by ${Math.abs(b.left)} g of ${b.usable} g` : `${b.left} g left of ${b.usable} g`}
+        </span>
       </div>
       <div className="h-2 rounded-full bg-zinc-100 overflow-hidden" aria-hidden="true">
         <div className={`h-full rounded-full ${b.left < 0 ? 'bg-red-600' : 'bg-zinc-900'}`} style={{ width: `${pct}%` }} />
