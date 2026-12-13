@@ -16,7 +16,7 @@ export default async function Home(props: {
   }
 
   return (
-    <div className="flex flex-col min-h-[100dvh] bg-background selection:bg-zinc-900 selection:text-white">
+    <div className="flex flex-col min-h-svh bg-background selection:bg-zinc-900 selection:text-white">
       <main className="flex-1">
         <section className="w-full py-20 md:py-32 lg:py-48 border-b">
           <div className="container px-4 md:px-6 mx-auto">

@@ -39,7 +39,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const { pinned, more } = splitTiles(visible, resolvePins(profile?.pinned_features, visible))
   const admin = adminTile(profile)
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 font-sans selection:bg-zinc-900 selection:text-white flex flex-col">
+    <div className="min-h-svh bg-[#FAFAFA] text-zinc-900 font-sans selection:bg-zinc-900 selection:text-white flex flex-col">
       <nav className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-zinc-100 px-6 py-4">
         <div className="mx-auto max-w-2xl flex items-center justify-between">
           <div className="flex flex-col">

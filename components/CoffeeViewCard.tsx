@@ -63,7 +63,7 @@ export default function CoffeeViewCard({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/80 backdrop-blur-md p-4 animate-in fade-in duration-300">
-      <div className="relative w-full max-w-xl rounded-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[85dvh] flex flex-col font-sans overflow-hidden">
+      <div className="relative w-full max-w-xl rounded-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[85svh] flex flex-col font-sans overflow-hidden">
         
         {/* High-Visibility Header */}
         <header className="flex justify-between items-center p-8 border-b border-border/50 bg-card shrink-0">

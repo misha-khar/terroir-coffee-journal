@@ -78,7 +78,7 @@ export default async function StatsPage() {
   }))
 
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors duration-300 pb-20 selection:bg-primary selection:text-primary-foreground">
+    <div className="min-h-svh bg-background text-foreground transition-colors duration-300 pb-20 selection:bg-primary selection:text-primary-foreground">
       {/* Navigation */}
       <nav className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border px-6 py-5">
         <div className="mx-auto max-w-2xl flex items-center justify-between">

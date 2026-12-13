@@ -144,7 +144,7 @@ export default function TrainSessionDetailModal({ session, coffeeNames, onClose 
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl rounded-[2.5rem] md:rounded-[3.5rem] bg-white shadow-2xl border border-zinc-100 max-h-[85dvh] flex flex-col overflow-hidden"
+        className="relative w-full max-w-2xl rounded-[2.5rem] md:rounded-[3.5rem] bg-white shadow-2xl border border-zinc-100 max-h-[85svh] flex flex-col overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         <header className="flex justify-between items-center p-8 border-b border-zinc-50 shrink-0">
