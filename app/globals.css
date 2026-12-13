@@ -146,6 +146,37 @@
   --destructive-foreground: oklch(0.1 0 0);
 }
 
+/* ── Theme-tinted neutrals ───────────────────────────────────────────────
+   The app's greys (zinc-*) and white are re-tinted to each theme's hue, so
+   every neutral shares the theme's colour instead of Tailwind's fixed cool
+   grey. Lightness steps match Tailwind's zinc exactly, so contrast is kept;
+   chroma follows the slate curve scaled per theme (--neutral-k).
+   Midnight stays neutral grey (k = 0). */
+:root {
+  --neutral-h: 265;
+  --neutral-k: 0.55;
+  --white-c: 0;
+}
+[data-theme="cortado"]  { --neutral-h: 50;  --neutral-k: 0.75; --white-c: 0.008; }
+[data-theme="nordic"]   { --neutral-h: 240; --neutral-k: 0.45; --white-c: 0.005; }
+[data-theme="forest"]   { --neutral-h: 155; --neutral-k: 0.7;  --white-c: 0.006; }
+[data-theme="midnight"] { --neutral-k: 0; }
+
+:root {
+  --color-zinc-50:  oklch(0.985 calc(0.003 * var(--neutral-k)) var(--neutral-h));
+  --color-zinc-100: oklch(0.967 calc(0.007 * var(--neutral-k)) var(--neutral-h));
+  --color-zinc-200: oklch(0.92  calc(0.013 * var(--neutral-k)) var(--neutral-h));
+  --color-zinc-300: oklch(0.871 calc(0.022 * var(--neutral-k)) var(--neutral-h));
+  --color-zinc-400: oklch(0.705 calc(0.04  * var(--neutral-k)) var(--neutral-h));
+  --color-zinc-500: oklch(0.552 calc(0.046 * var(--neutral-k)) var(--neutral-h));
+  --color-zinc-600: oklch(0.442 calc(0.043 * var(--neutral-k)) var(--neutral-h));
+  --color-zinc-700: oklch(0.37  calc(0.044 * var(--neutral-k)) var(--neutral-h));
+  --color-zinc-800: oklch(0.274 calc(0.041 * var(--neutral-k)) var(--neutral-h));
+  --color-zinc-900: oklch(0.21  calc(0.042 * var(--neutral-k)) var(--neutral-h));
+  --color-zinc-950: oklch(0.141 calc(0.042 * var(--neutral-k)) var(--neutral-h));
+  --color-white:    oklch(1 var(--white-c) var(--neutral-h));
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

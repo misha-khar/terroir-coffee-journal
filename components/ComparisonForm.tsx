@@ -46,7 +46,7 @@ export default function ComparisonForm() {
         className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-px bg-zinc-200 border border-zinc-200 rounded-[3rem] overflow-hidden shadow-2xl relative"
       >
         <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-          <div className="bg-zinc-900 text-white text-[11px] font-black italic w-12 h-12 rounded-full flex items-center justify-center border-4 border-[#FAFAFA] shadow-xl">VS</div>
+          <div className="bg-zinc-900 text-white text-[11px] font-black italic w-12 h-12 rounded-full flex items-center justify-center border-4 border-zinc-50 shadow-xl">VS</div>
         </div>
 
         {/* SIDE A */}

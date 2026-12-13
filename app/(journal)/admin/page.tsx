@@ -56,7 +56,7 @@ export default async function AdminPage({
   const aiFeed         = view === 'ai'       ? await getNormalizationFeed() : []
 
   return (
-    <div className="min-h-svh bg-[#FDFDFC] pb-20 font-sans selection:bg-zinc-900 selection:text-white">
+    <div className="min-h-svh bg-white pb-20 font-sans selection:bg-zinc-900 selection:text-white">
       <nav className="sticky top-0 z-30 border-b border-zinc-100 bg-white/70 backdrop-blur-lg px-4 py-4">
         <div className="mx-auto max-w-xl flex items-center justify-between">
           <div className="flex items-center gap-4">
