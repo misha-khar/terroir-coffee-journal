@@ -27,7 +27,7 @@ export default function UpdatesSplash() {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/40 backdrop-blur-xl p-6 animate-in fade-in duration-500">
-      <div className="relative w-full max-w-lg rounded-[3rem] border border-primary/20 bg-card shadow-[0_0_50px_-12px_rgba(var(--primary),0.3)] overflow-hidden">
+      <div className="relative w-full max-w-lg rounded-[3rem] border border-primary/20 bg-card shadow-[0_0_50px_-12px_color-mix(in_oklab,var(--primary)_30%,transparent)] overflow-hidden">
         
         {/* Header: Branded for the Journal */}
         <div className="bg-primary p-10 text-primary-foreground">

@@ -39,6 +39,17 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  /* Shadows use the theme's ink (--shadow-ink) instead of pure black, so
+     they read as the theme's own shade. Alphas are Tailwind's, nudged up
+     ~20% because a tinted ink is lighter than black. */
+  --shadow-2xs: 0 1px color-mix(in oklab, var(--shadow-ink) 6%, transparent);
+  --shadow-xs: 0 1px 2px 0 color-mix(in oklab, var(--shadow-ink) 6%, transparent);
+  --shadow-sm: 0 1px 3px 0 color-mix(in oklab, var(--shadow-ink) 12%, transparent), 0 1px 2px -1px color-mix(in oklab, var(--shadow-ink) 12%, transparent);
+  --shadow-md: 0 4px 6px -1px color-mix(in oklab, var(--shadow-ink) 12%, transparent), 0 2px 4px -2px color-mix(in oklab, var(--shadow-ink) 12%, transparent);
+  --shadow-lg: 0 10px 15px -3px color-mix(in oklab, var(--shadow-ink) 12%, transparent), 0 4px 6px -4px color-mix(in oklab, var(--shadow-ink) 12%, transparent);
+  --shadow-xl: 0 20px 25px -5px color-mix(in oklab, var(--shadow-ink) 12%, transparent), 0 8px 10px -6px color-mix(in oklab, var(--shadow-ink) 12%, transparent);
+  --shadow-2xl: 0 25px 50px -12px color-mix(in oklab, var(--shadow-ink) 30%, transparent);
+  --shadow-inner: inset 0 2px 4px 0 color-mix(in oklab, var(--shadow-ink) 6%, transparent);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -161,6 +172,13 @@
 [data-theme="nordic"]   { --neutral-h: 240; --neutral-k: 0.45; --white-c: 0.005; }
 [data-theme="forest"]   { --neutral-h: 155; --neutral-k: 0.7;  --white-c: 0.006; }
 [data-theme="midnight"] { --neutral-k: 0; }
+
+/* Shadow ink: a deep shade of each theme's hue (black on Midnight). */
+:root { --shadow-ink: oklch(0.2 0.04 265); }
+[data-theme="cortado"]  { --shadow-ink: oklch(0.25 0.05 45); }
+[data-theme="nordic"]   { --shadow-ink: oklch(0.2 0.03 240); }
+[data-theme="forest"]   { --shadow-ink: oklch(0.22 0.04 155); }
+[data-theme="midnight"] { --shadow-ink: oklch(0 0 0); }
 
 :root {
   --color-zinc-50:  oklch(0.985 calc(0.003 * var(--neutral-k)) var(--neutral-h));
