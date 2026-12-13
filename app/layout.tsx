@@ -19,24 +19,45 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_URL = "https://the-coffee-journal.com";
+const SITE_TITLE = "Terroir — The Coffee Journal";
+const SITE_DESCRIPTION =
+  "A personal journal for specialty coffee. Log every cup, learn your palate, and find your next favorite.";
+
 export const metadata: Metadata = {
-  title: "Terroir - The Coffee Journal",
-  description: "Find your next favorite coffee",
-  manifest: "/manifest.json", // Explicit manifest link
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_TITLE, template: "%s · Terroir" },
+  description: SITE_DESCRIPTION,
+  applicationName: "Terroir",
+  manifest: "/manifest.json",
+  icons: { icon: "/icon.png" },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "Terroir",
   },
+  // The preview image comes from app/opengraph-image.tsx (and twitter-image.tsx).
+  openGraph: {
+    type: "website",
+    siteName: "Terroir",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
 };
 
-// Viewport is handled separately in Next.js 15
+// Pinch-zoom stays available (WCAG 1.4.4). Form fields are at least 16px on
+// touch screens (globals.css), so iOS doesn't auto-zoom when one is focused.
 export const viewport: Viewport = {
   themeColor: "#18181b",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default async function RootLayout({
@@ -57,7 +78,6 @@ export default async function RootLayout({
     <html lang="en" data-theme={theme}>
       <head>
         <meta name="google-site-verification" content="5yyjp1_C1c4dx3pAS2k4JeubPTTpvG_wog3-xMuogeQ" />
-        <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/icon.png" />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased transition-colors duration-300 bg-background text-foreground`}>

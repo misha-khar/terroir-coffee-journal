@@ -22,7 +22,7 @@ export default function TrainViewSelector({ currentView, showDialIn = false }: {
           type="button"
           aria-current={currentView === t.view ? 'page' : undefined}
           onClick={() => router.push(t.href)}
-          className={`px-3 sm:px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest whitespace-nowrap transition-all ${
+          className={`px-2.5 sm:px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider sm:tracking-widest whitespace-nowrap transition-all ${
             currentView === t.view ? 'bg-zinc-900 text-white shadow-md' : 'text-zinc-600 hover:text-zinc-800'
           }`}
         >

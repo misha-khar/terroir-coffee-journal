@@ -173,3 +173,34 @@
 .animate-vault-shake {
   animation: vault-shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
 }
+/* Touch screens: form fields at least 16px, so iOS doesn't zoom in when one
+   is focused (pinch-zoom stays available). Unlayered so it beats text-sm etc. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Visible keyboard focus on every form field (WCAG 2.4.7). Many fields use
+   `outline-none` for their resting look; this unlayered rule beats it on
+   focus only. shadcn inputs (data-slot) keep their own ring. Radios and
+   checkboxes are visually hidden and show focus on their styled sibling via
+   peer-focus-visible. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]), textarea, select):not([data-slot]):focus-visible,
+input[type="date"]:not([data-slot]):focus {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* Hanging punctuation: pull an opening quote mark into the margin so the
+   text itself lines up with the text above and below. Use on a block whose
+   text starts with “. (Safari's hanging-punctuation isn't cross-browser.) */
+@utility hang-quote {
+  /* Geist's “ is ~0.44–0.47em upright and ~0.48–0.51em italic. */
+  text-indent: -0.45em;
+  &:where(.italic) {
+    text-indent: -0.5em;
+  }
+}

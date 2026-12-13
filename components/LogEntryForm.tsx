@@ -325,7 +325,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   }, [state, onClose, onSaved])
 
   return (
-    <div className="relative w-full max-w-xl rounded-t-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[95dvh] flex flex-col font-sans overflow-clip animate-in slide-in-from-bottom duration-500">
+    <div className="relative w-full max-w-xl rounded-t-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[95svh] flex flex-col font-sans overflow-clip animate-in slide-in-from-bottom duration-500">
       <header className="flex justify-between items-center p-6 md:p-8 border-b border-border bg-card shrink-0 z-30">
         <h2 className="text-xl md:text-2xl font-black text-foreground italic tracking-tighter uppercase flex items-center gap-3">
           {initialData ? <PencilLine size={24} /> : <Zap size={24} />}
@@ -466,9 +466,9 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
           {/* TYPE TOGGLE */}
           <div className="flex gap-2 p-1 bg-muted rounded-2xl w-fit">
             {['Cafe', 'At Home'].map((type) => (
-              <label key={type} className="cursor-pointer">
-                <input type="radio" name="entry_type" value={type} onChange={() => setEntryType(type)} checked={entryType === type} className="peer hidden" />
-                <div className="px-5 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all peer-checked:bg-card peer-checked:text-foreground text-muted-foreground">{type}</div>
+              <label key={type} className="relative cursor-pointer">
+                <input type="radio" name="entry_type" value={type} onChange={() => setEntryType(type)} checked={entryType === type} className="peer sr-only" />
+                <div className="px-5 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-checked:bg-card peer-checked:text-foreground text-muted-foreground">{type}</div>
               </label>
             ))}
           </div>
@@ -701,9 +701,9 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
             </div>
 
             {/* Drink Date (formerly service date) */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-muted-foreground"><Calendar size={14} /><label className="text-[11px] font-black uppercase tracking-[0.3em] italic">Drink Date</label></div>
-              <input type="date" name="logged_at" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} className="text-[11px] font-black uppercase tracking-widest text-foreground bg-muted px-4 py-2 rounded-xl border border-border outline-none cursor-pointer" />
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+              <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-muted-foreground"><Calendar size={14} /><label htmlFor="logged_at" className="text-[11px] font-black uppercase tracking-[0.3em] italic">Drink Date</label></div>
+              <input type="date" id="logged_at" name="logged_at" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} className="w-44 shrink-0 text-sm font-bold tabular-nums text-foreground bg-muted px-4 py-2 rounded-xl border border-border outline-none cursor-pointer" />
             </div>
           </section>
         </div>
@@ -720,7 +720,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
               <span className="block text-[11px]">Log the bag now and add your score after you brew it.</span>
             </span>
             <input type="checkbox" className="sr-only peer" checked={untasted} onChange={e => setUntasted(e.target.checked)} aria-label="Haven't tasted yet" />
-            <span aria-hidden className="relative h-7 w-12 shrink-0 rounded-full bg-primary-foreground/20 transition-colors peer-checked:bg-primary-foreground after:absolute after:top-1 after:left-1 after:h-5 after:w-5 after:rounded-full after:bg-primary after:transition-transform peer-checked:after:translate-x-5" />
+            <span aria-hidden className="relative h-7 w-12 shrink-0 rounded-full peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 bg-primary-foreground/20 transition-colors peer-checked:bg-primary-foreground after:absolute after:top-1 after:left-1 after:h-5 after:w-5 after:rounded-full after:bg-primary after:transition-transform peer-checked:after:translate-x-5" />
           </label>
           {untasted && <input type="hidden" name="untasted" value="true" />}
           {state?.error && <p role="alert" className="text-[11px] font-black uppercase tracking-wider text-primary-foreground bg-destructive/80 rounded-xl px-4 py-3">{state.error}</p>}
@@ -731,9 +731,9 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
               <label className="text-[11px] font-black uppercase tracking-[0.3em] italic flex items-center gap-2"><Heart size={14} className="fill-current" /> Buy Again?</label>
               <div className="flex gap-2 p-1 bg-primary-foreground/10 rounded-2xl">
                 {['No', 'Maybe', 'Yes'].map((opt) => (
-                  <label key={opt} className="cursor-pointer">
-                    <input type="radio" name="buy_again" value={opt} onChange={() => setBuyAgain(opt)} checked={buyAgain === opt} className="peer hidden" />
-                    <div className="px-4 sm:px-6 py-3 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all peer-checked:bg-primary-foreground peer-checked:text-primary">{opt}</div>
+                  <label key={opt} className="relative cursor-pointer">
+                    <input type="radio" name="buy_again" value={opt} onChange={() => setBuyAgain(opt)} checked={buyAgain === opt} className="peer sr-only" />
+                    <div className="px-4 sm:px-6 py-3 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-checked:bg-primary-foreground peer-checked:text-primary">{opt}</div>
                   </label>
                 ))}
               </div>
@@ -743,6 +743,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
                 <label className="text-[11px] font-black uppercase tracking-[0.3em] italic text-left">Personal Score</label>
                 <input
                   type="number"
+                  aria-label="Personal score, 1 to 10"
                   inputMode="decimal"
                   min="1"
                   max="10"
@@ -765,6 +766,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
               <input
                 name="rating"
                 type="range"
+                aria-label="Personal score slider"
                 min="1"
                 max="10"
                 step="0.5"

@@ -91,9 +91,9 @@ export default function SettingsForm({
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {['Beginner', 'Home Pro', 'Barista'].map((level) => (
-              <label key={level} className="cursor-pointer group">
-                <input type="radio" name="experience_level" value={level} defaultChecked={currentExp === level} className="peer hidden" />
-                <div className="flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 text-[11px] font-black uppercase tracking-[0.2em] transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground group-hover:bg-muted/40 text-center">
+              <label key={level} className="relative cursor-pointer group">
+                <input type="radio" name="experience_level" value={level} defaultChecked={currentExp === level} className="peer sr-only" />
+                <div className="peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 text-[11px] font-black uppercase tracking-[0.2em] transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground group-hover:bg-muted/40 text-center">
                   {level}
                 </div>
               </label>
@@ -108,9 +108,9 @@ export default function SettingsForm({
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
             {ARCHIVE_THEMES.map((t) => (
-              <label key={t.id} className="cursor-pointer group">
-                <input type="radio" name="theme" value={t.id} defaultChecked={currentTheme === t.id} onChange={() => setPreviewTheme(t.id)} className="peer hidden" />
-                <div className="flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground hover:border-primary/30">
+              <label key={t.id} className="relative cursor-pointer group">
+                <input type="radio" name="theme" value={t.id} defaultChecked={currentTheme === t.id} onChange={() => setPreviewTheme(t.id)} className="peer sr-only" />
+                <div className="peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 flex flex-col items-center justify-center p-4 h-28 rounded-[1.5rem] border border-border bg-muted/20 transition-all peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:border-primary text-muted-foreground hover:border-primary/30">
                   <div className={`h-8 w-8 rounded-full ${t.previewClass} mb-3 border-2 border-white/10 shadow-lg group-hover:scale-110 transition-transform`} />
                   <span className="text-[11px] font-black uppercase tracking-widest">{t.name}</span>
                 </div>

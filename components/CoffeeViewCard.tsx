@@ -63,7 +63,7 @@ export default function CoffeeViewCard({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/80 backdrop-blur-md p-4 animate-in fade-in duration-300">
-      <div className="relative w-full max-w-xl rounded-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[85dvh] flex flex-col font-sans overflow-hidden">
+      <div className="relative w-full max-w-xl rounded-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[85svh] flex flex-col font-sans overflow-hidden">
         
         {/* High-Visibility Header */}
         <header className="flex justify-between items-center p-8 border-b border-border/50 bg-card shrink-0">
@@ -256,7 +256,7 @@ export default function CoffeeViewCard({
               <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2 italic">
                 <MessageSquare size={12} /> Sensory Journal
               </span>
-              <p className="text-base font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-6 py-1">
+              <p className="text-base font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-6 py-1 hang-quote">
                 &ldquo;{log.notes}&rdquo;
               </p>
             </section>
