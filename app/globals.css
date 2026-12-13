@@ -182,3 +182,14 @@
     font-size: max(16px, 1em);
   }
 }
+
+/* Visible keyboard focus on every form field (WCAG 2.4.7). Many fields use
+   `outline-none` for their resting look; this unlayered rule beats it on
+   focus only. shadcn inputs (data-slot) keep their own ring. Radios and
+   checkboxes are visually hidden and show focus on their styled sibling via
+   peer-focus-visible. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]), textarea, select):not([data-slot]):focus-visible,
+input[type="date"]:not([data-slot]):focus {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
