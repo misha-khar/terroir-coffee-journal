@@ -77,7 +77,7 @@ export default function CoffeeViewCard({
               <div className="relative">
                 <button 
                   onClick={handleCopy}
-                  className={`flex flex-col items-start px-6 py-2.5 rounded-2xl border transition-all duration-300 ${
+                  className={`flex flex-col items-start px-6 py-2.5 rounded-2xl border transition duration-300 ${
                     copied 
                     ? 'bg-primary border-primary text-primary-foreground scale-105 shadow-xl' 
                     : 'bg-muted/50 border-border text-foreground hover:border-primary/50 hover:bg-muted/80'
@@ -105,7 +105,7 @@ export default function CoffeeViewCard({
             onClick={onClose} 
             aria-label="Close"
             title="Close"
-            className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-all"
+            className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80 transition"
           >
             <X size={24} />
           </button>
@@ -142,7 +142,7 @@ export default function CoffeeViewCard({
               !log.metadata?.variety && 'variety', !log.metadata?.process && 'process', log.flavor_notes.length === 0 && 'flavour notes',
             ].filter(Boolean) as string[]
             return (
-              <section className="flex items-center justify-between gap-4 rounded-[2rem] border border-dashed border-border bg-muted/20 px-5 py-4" data-testid="merge-photo">
+              <section className="flex items-center justify-between gap-4 rounded-[2rem] border border-dashed border-border bg-muted/20 px-6 py-4" data-testid="merge-photo">
                 <div className="min-w-0">
                   <p className="text-[11px] font-black uppercase tracking-widest text-foreground">Add details from a photo</p>
                   <p className="text-[11px] text-muted-foreground">
@@ -198,7 +198,7 @@ export default function CoffeeViewCard({
 
           {/* Expert Technical Details */}
           {isExpert && (log.metadata?.process || log.metadata?.variety || log.metadata?.elevation || log.metadata?.caffeine) && (
-            <section className="p-8 bg-muted/30 rounded-[2.5rem] border border-border space-y-6">
+            <section className="p-6 bg-muted/30 rounded-[2.5rem] border border-border space-y-6">
                <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2 italic">
                 <Beaker size={12} /> Technical Context
                </span>
@@ -256,7 +256,7 @@ export default function CoffeeViewCard({
               <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2 italic">
                 <MessageSquare size={12} /> Sensory Journal
               </span>
-              <p className="text-base font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-6 py-1 hang-quote">
+              <p className="text-base font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-5 py-1 hang-quote">
                 &ldquo;{log.notes}&rdquo;
               </p>
             </section>
@@ -286,14 +286,14 @@ export default function CoffeeViewCard({
           <div className="flex gap-3">
             <button
               onClick={onRelog}
-              className="h-24 w-24 rounded-[2.5rem] bg-primary-foreground/10 text-primary-foreground flex flex-col items-center justify-center gap-1 active:scale-95 transition-all hover:bg-primary-foreground/20 group"
+              className="h-24 w-24 rounded-[2.5rem] bg-primary-foreground/10 text-primary-foreground flex flex-col items-center justify-center gap-1 active:scale-95 transition hover:bg-primary-foreground/20 group"
             >
               <RotateCcw size={24} className="group-hover:rotate-[-45deg] transition-transform" />
               <span className="text-[11px] font-black uppercase tracking-widest">Log Again</span>
             </button>
             <button
               onClick={onEdit}
-              className="h-24 w-24 rounded-[2.5rem] bg-primary-foreground text-primary flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95 transition-all hover:bg-white group"
+              className="h-24 w-24 rounded-[2.5rem] bg-primary-foreground text-primary flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95 transition hover:bg-white group"
             >
               <PencilLine size={24} className="group-hover:rotate-12 transition-transform" />
               <span className="text-[11px] font-black uppercase tracking-widest">Modify</span>

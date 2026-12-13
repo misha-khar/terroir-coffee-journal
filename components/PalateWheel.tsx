@@ -66,7 +66,7 @@ export default function PalateWheel({ data }: { data: PalateData[] }) {
                 <path 
                   d={d} 
                   fill={segment.color} 
-                  className={`stroke-white stroke-[3px] transition-all duration-300 ease-out ${
+                  className={`stroke-white stroke-[3px] transition duration-300 ease-out ${
                     isActive ? 'opacity-100 scale-[1.05]' : 'opacity-40 grayscale-[0.2]'
                   }`}
                   style={{ transformOrigin: 'center' }}

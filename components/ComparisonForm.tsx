@@ -55,11 +55,11 @@ export default function ComparisonForm() {
           <div className="space-y-8">
             <div className="space-y-2">
               <label className="text-[11px] font-black uppercase tracking-widest text-zinc-500 px-1">Brewing Notes</label>
-              <Textarea name="brew_notes_a" placeholder="Dose, temp, total time..." className="placeholder:text-zinc-600 min-h-[160px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none transition-all resize-none shadow-inner" />
+              <Textarea name="brew_notes_a" placeholder="Dose, temp, total time..." className="placeholder:text-zinc-600 min-h-[160px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none transition resize-none shadow-inner" />
             </div>
             <div className="space-y-2">
               <label className="text-[11px] font-black uppercase tracking-widest text-zinc-500 px-1">Sensory Evaluation</label>
-              <Textarea name="taste_notes_a" placeholder="Aroma, acidity, sweetness..." className="placeholder:text-zinc-600 min-h-[160px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none transition-all resize-none shadow-inner" />
+              <Textarea name="taste_notes_a" placeholder="Aroma, acidity, sweetness..." className="placeholder:text-zinc-600 min-h-[160px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none transition resize-none shadow-inner" />
             </div>
           </div>
         </div>
@@ -70,11 +70,11 @@ export default function ComparisonForm() {
           <div className="space-y-8">
             <div className="space-y-2">
               <label className="text-[11px] font-black uppercase tracking-widest text-zinc-500 px-1">Brewing Notes</label>
-              <Textarea name="brew_notes_b" placeholder="Dose, temp, total time..." className="placeholder:text-zinc-600 min-h-[160px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none transition-all resize-none shadow-inner" />
+              <Textarea name="brew_notes_b" placeholder="Dose, temp, total time..." className="placeholder:text-zinc-600 min-h-[160px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none transition resize-none shadow-inner" />
             </div>
             <div className="space-y-2">
               <label className="text-[11px] font-black uppercase tracking-widest text-zinc-500 px-1">Sensory Evaluation</label>
-              <Textarea name="taste_notes_b" placeholder="Aroma, acidity, sweetness..." className="placeholder:text-zinc-600 min-h-[160px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none transition-all resize-none shadow-inner" />
+              <Textarea name="taste_notes_b" placeholder="Aroma, acidity, sweetness..." className="placeholder:text-zinc-600 min-h-[160px] rounded-[1.5rem] border-zinc-100 bg-zinc-50 p-5 font-medium text-sm focus:ring-2 focus:ring-zinc-900 outline-none transition resize-none shadow-inner" />
             </div>
           </div>
         </div>
@@ -82,7 +82,7 @@ export default function ComparisonForm() {
         <div className="md:col-span-2 bg-zinc-50 p-10 flex flex-col items-center gap-4 border-t border-zinc-200">
           <Button 
             disabled={!isReady}
-            className={`w-full max-w-md py-8 text-[11px] font-black uppercase tracking-[0.3em] italic shadow-2xl rounded-2xl transition-all duration-300 ${
+            className={`w-full max-w-md py-8 text-[11px] font-black uppercase tracking-[0.3em] italic shadow-2xl rounded-2xl transition duration-300 ${
               !isReady ? 'bg-zinc-200 text-zinc-600 cursor-not-allowed opacity-70' : 'bg-zinc-900 hover:bg-zinc-800 text-white active:scale-95'
             }`}
           >

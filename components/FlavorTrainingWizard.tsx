@@ -41,7 +41,7 @@ function FlavorOptionGrid({
             key={node.id}
             type="button"
             onClick={() => onToggle(node.id)}
-            className={`rounded-full px-4 py-2 text-[11px] font-black uppercase tracking-wider transition-all active:scale-95 ${
+            className={`rounded-full px-4 py-2 text-[11px] font-black uppercase tracking-wider transition active:scale-95 ${
               isSelected
                 ? 'bg-zinc-900 text-white shadow-md'
                 : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400 hover:text-zinc-900'
@@ -79,7 +79,7 @@ function LevelOneSelector({
         type="button"
         onClick={onContinue}
         disabled={selected.length === 0}
-        className="w-full flex items-center justify-center gap-2 py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed shadow-xl"
+        className="w-full flex items-center justify-center gap-2 py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed shadow-xl"
       >
         Drill Into Flavors
         <ArrowRight size={16} strokeWidth={3} />
@@ -192,7 +192,7 @@ function CategoryDrillDown({
             <button
               type="button"
               onClick={handleGoDeeper}
-              className="w-full flex items-center justify-center gap-2 py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all active:scale-[0.99] shadow-xl"
+              className="w-full flex items-center justify-center gap-2 py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition active:scale-[0.99] shadow-xl"
             >
               Go Deeper
               <ArrowRight size={16} strokeWidth={3} />
@@ -208,7 +208,7 @@ function CategoryDrillDown({
                 )
                 onDone(leaves)
               }}
-              className="w-full py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all active:scale-[0.99] shadow-xl"
+              className="w-full py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition active:scale-[0.99] shadow-xl"
             >
               Confirm {selectedL2Ids.length} Flavor{selectedL2Ids.length !== 1 ? 's' : ''}
             </button>
@@ -216,7 +216,7 @@ function CategoryDrillDown({
           <button
             type="button"
             onClick={() => onDone([l1Node.label])}
-            className="w-full py-4 rounded-[2rem] border border-zinc-200 text-[11px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition-all"
+            className="w-full py-4 rounded-[2rem] border border-zinc-200 text-[11px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition"
           >
             Keep &ldquo;{l1Node.label}&rdquo;
           </button>
@@ -250,14 +250,14 @@ function CategoryDrillDown({
           type="button"
           onClick={handleSelectThese}
           disabled={selectedL3Ids.length === 0}
-          className="w-full py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all active:scale-[0.99] disabled:opacity-40 shadow-xl"
+          className="w-full py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition active:scale-[0.99] disabled:opacity-40 shadow-xl"
         >
           Select These
         </button>
         <button
           type="button"
           onClick={handleKeepL2}
-          className="w-full py-4 rounded-[2rem] border border-zinc-200 text-[11px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition-all"
+          className="w-full py-4 rounded-[2rem] border border-zinc-200 text-[11px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition"
         >
           Keep &ldquo;{currentL2?.label}&rdquo;
         </button>
@@ -291,7 +291,7 @@ function CategoryTransition({
       <button
         type="button"
         onClick={onContinue}
-        className="w-full flex items-center justify-center gap-2 py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all active:scale-[0.99] shadow-xl"
+        className="w-full flex items-center justify-center gap-2 py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition active:scale-[0.99] shadow-xl"
       >
         Continue
         <ArrowRight size={16} strokeWidth={3} />
@@ -341,14 +341,14 @@ function FlavorReview({
           <button
             type="button"
             onClick={() => setConfirmEdit(false)}
-            className="flex-1 py-4 rounded-[2rem] border border-zinc-200 text-[11px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition-all"
+            className="flex-1 py-4 rounded-[2rem] border border-zinc-200 text-[11px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={onEdit}
-            className="flex-1 py-4 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.25em] hover:bg-zinc-700 transition-all"
+            className="flex-1 py-4 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.25em] hover:bg-zinc-700 transition"
           >
             Reset & Edit
           </button>
@@ -407,7 +407,7 @@ function FlavorReview({
           type="button"
           onClick={() => setConfirmEdit(true)}
           disabled={saving}
-          className="flex-1 py-4 rounded-[2rem] border border-zinc-200 text-[11px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+          className="flex-1 py-4 rounded-[2rem] border border-zinc-200 text-[11px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition disabled:opacity-50 flex items-center justify-center gap-2"
         >
           <RotateCcw size={12} />
           Edit
@@ -416,7 +416,7 @@ function FlavorReview({
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="flex-1 py-4 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.25em] hover:bg-zinc-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-xl"
+          className="flex-1 py-4 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.25em] hover:bg-zinc-700 transition disabled:opacity-50 flex items-center justify-center gap-2 shadow-xl"
         >
           {saving ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
           {saving ? 'Saving…' : 'Save Session'}
@@ -499,14 +499,14 @@ export default function FlavorTrainingWizard({ onBack }: FlavorTrainingWizardPro
           <button
             type="button"
             onClick={() => setConfirmBack(false)}
-            className="flex-1 py-4 rounded-[2rem] border border-zinc-200 text-[11px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition-all"
+            className="flex-1 py-4 rounded-[2rem] border border-zinc-200 text-[11px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition"
           >
             Stay Here
           </button>
           <button
             type="button"
             onClick={resetDrill}
-            className="flex-1 py-4 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.25em] hover:bg-zinc-700 transition-all"
+            className="flex-1 py-4 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.25em] hover:bg-zinc-700 transition"
           >
             Reset Selections
           </button>
@@ -554,7 +554,7 @@ export default function FlavorTrainingWizard({ onBack }: FlavorTrainingWizardPro
               type="button"
               onClick={() => setState(s => ({ ...s, step: 'notes' }))}
               disabled={!state.coffeeId}
-              className="w-full flex items-center justify-center gap-2 py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all active:scale-[0.99] disabled:opacity-40 shadow-xl"
+              className="w-full flex items-center justify-center gap-2 py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition active:scale-[0.99] disabled:opacity-40 shadow-xl"
             >
               Continue
               <ArrowRight size={16} strokeWidth={3} />
@@ -591,7 +591,7 @@ export default function FlavorTrainingWizard({ onBack }: FlavorTrainingWizardPro
           <button
             type="button"
             onClick={() => setState(s => ({ ...s, step: 'l1-select' }))}
-            className="w-full flex items-center justify-center gap-2 py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition-all active:scale-[0.99] shadow-xl"
+            className="w-full flex items-center justify-center gap-2 py-5 bg-zinc-900 text-white rounded-[2rem] text-[11px] font-black uppercase tracking-[0.3em] hover:bg-zinc-800 transition active:scale-[0.99] shadow-xl"
           >
             Continue to Flavors
             <ArrowRight size={16} strokeWidth={3} />
@@ -683,7 +683,7 @@ export default function FlavorTrainingWizard({ onBack }: FlavorTrainingWizardPro
           <button
             type="button"
             onClick={onBack}
-            className="w-full py-5 rounded-[2rem] border border-zinc-200 text-[11px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition-all"
+            className="w-full py-5 rounded-[2rem] border border-zinc-200 text-[11px] font-black uppercase tracking-[0.25em] text-zinc-500 hover:bg-zinc-50 transition"
           >
             Return to Training
           </button>

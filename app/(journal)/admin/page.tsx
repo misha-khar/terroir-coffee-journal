@@ -104,7 +104,7 @@ export default async function AdminPage({
                         <button
                           type="submit"
                           title="Dismiss"
-                          className="h-9 w-9 flex items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-700 active:scale-95 transition-all"
+                          className="h-9 w-9 flex items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-700 active:scale-95 transition"
                         >
                           <X size={14} />
                         </button>
@@ -117,7 +117,7 @@ export default async function AdminPage({
                         <input type="hidden" name="user_id" value={u.id} />
                         <button
                           type="submit"
-                          className="px-5 py-2.5 rounded-xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-700 active:scale-95 transition-all shadow-md"
+                          className="px-5 py-2.5 rounded-xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-700 active:scale-95 transition shadow-md"
                         >
                           Approve
                         </button>
@@ -180,7 +180,7 @@ export default async function AdminPage({
                             'use server'
                             await undoNormalization(log.id)
                           }}>
-                            <button className="h-9 px-4 rounded-xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-800 active:scale-95 transition-all shadow-md">
+                            <button className="h-9 px-4 rounded-xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-800 active:scale-95 transition shadow-md">
                               Revert
                             </button>
                           </form>

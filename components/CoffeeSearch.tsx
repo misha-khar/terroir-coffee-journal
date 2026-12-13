@@ -76,7 +76,7 @@ export default function CoffeeSearch({ side, name, onSelect }: { side: 'A' | 'B'
             setQuery(e.target.value)
             if (selected) { setSelected(null); onSelect(null); }
           }}
-          className={`placeholder:text-zinc-600 pl-11 h-14 rounded-2xl border-zinc-100 bg-zinc-50 font-bold text-sm transition-all ${
+          className={`placeholder:text-zinc-600 pl-11 h-14 rounded-2xl border-zinc-100 bg-zinc-50 font-bold text-sm transition ${
             selected ? 'border-zinc-900 bg-white ring-1 ring-zinc-900' : 'focus:ring-2 focus:ring-zinc-900'
           }`}
         />

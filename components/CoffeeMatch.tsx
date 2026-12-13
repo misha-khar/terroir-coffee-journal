@@ -125,7 +125,7 @@ export default function CoffeeMatch() {
         <button
           type="button"
           onClick={() => { setError(null); inputRef.current?.click() }}
-          className="w-full flex items-center justify-center gap-3 py-5 bg-primary text-primary-foreground rounded-[2rem] text-[11px] font-black uppercase tracking-[0.2em] hover:opacity-90 transition-all shadow-xl"
+          className="w-full flex items-center justify-center gap-3 py-5 bg-primary text-primary-foreground rounded-[2rem] text-[11px] font-black uppercase tracking-[0.2em] hover:opacity-90 transition shadow-xl"
         >
           <Camera size={18} /> Photo of the bag
         </button>
@@ -152,7 +152,7 @@ export default function CoffeeMatch() {
             <button
               type="submit"
               disabled={description.trim().length < MATCH_DESCRIPTION_MIN}
-              className="flex items-center gap-2 px-6 py-3 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all disabled:opacity-40 disabled:pointer-events-none"
+              className="flex items-center gap-2 px-6 py-3 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition disabled:opacity-40 disabled:pointer-events-none"
             >
               Check it <ArrowRight size={12} />
             </button>
@@ -253,7 +253,7 @@ export default function CoffeeMatch() {
         <button
           type="button"
           onClick={reset}
-          className="flex items-center gap-2 mx-auto px-6 py-3 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all"
+          className="flex items-center gap-2 mx-auto px-6 py-3 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition"
         >
           <RotateCcw size={12} /> {phase === 'loading' ? 'Cancel' : 'Try another'}
         </button>

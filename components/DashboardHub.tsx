@@ -94,7 +94,7 @@ export default function DashboardHub({ experienceLevel, pinned, moreCount, admin
           setImportCode(null)
           setIsLogging(true)
         }}
-        className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-primary p-8 text-primary-foreground shadow-2xl transition-all hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
+        className="group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] bg-primary p-8 text-primary-foreground shadow-2xl transition hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left"
       >
         <Plus className="absolute top-1/2 -translate-y-1/2 right-12 text-primary-foreground/20 group-hover:text-primary-foreground transition-colors" size={40} strokeWidth={3} />
         <div className="space-y-1">

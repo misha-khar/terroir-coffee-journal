@@ -77,7 +77,7 @@ export default function RecommendationEngine({ canUseAI, initialInsights, entryC
             <select
               value={selectedMode}
               onChange={e => { setSelectedMode(e.target.value); setError(null) }}
-              className="w-full appearance-none bg-card border border-border px-6 py-5 rounded-[2rem] text-xs font-black uppercase tracking-widest outline-none focus:border-primary transition-all cursor-pointer text-foreground"
+              className="w-full appearance-none bg-card border border-border px-6 py-5 rounded-[2rem] text-xs font-black uppercase tracking-widest outline-none focus:border-primary transition cursor-pointer text-foreground"
             >
               {CURATION_MODES.map(mode => (
                 <option key={mode.id} value={mode.id} className="bg-card text-foreground">
@@ -92,7 +92,7 @@ export default function RecommendationEngine({ canUseAI, initialInsights, entryC
         <button
           onClick={handleGenerate}
           disabled={loading}
-          className="group w-full bg-primary rounded-[2.5rem] text-primary-foreground flex flex-col items-center justify-center gap-1 hover:opacity-90 transition-all shadow-xl disabled:opacity-50 min-h-[100px]"
+          className="group w-full bg-primary rounded-[2.5rem] text-primary-foreground flex flex-col items-center justify-center gap-1 hover:opacity-90 transition shadow-xl disabled:opacity-50 min-h-[100px]"
         >
           {loading ? (
             <Loader2 className="animate-spin" size={24} />
@@ -224,7 +224,7 @@ function LockedAIAccess({ entryCount, requestedAt }: { entryCount: number; reque
           type="button"
           onClick={handleRequest}
           disabled={pending}
-          className="flex items-center gap-3 mx-auto px-10 py-4 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all disabled:opacity-50"
+          className="flex items-center gap-3 mx-auto px-10 py-4 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition disabled:opacity-50"
         >
           {pending ? <><Loader2 size={14} className="animate-spin" /> Sending…</> : 'Request Access'}
         </button>
@@ -235,7 +235,7 @@ function LockedAIAccess({ entryCount, requestedAt }: { entryCount: number; reque
           </p>
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 px-8 py-4 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition-all"
+            className="inline-flex items-center gap-2 px-8 py-4 bg-card border border-border rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] hover:bg-primary hover:text-primary-foreground transition"
           >
             <Plus size={14} /> Log a coffee
           </Link>

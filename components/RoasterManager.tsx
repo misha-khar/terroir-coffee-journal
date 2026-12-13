@@ -61,7 +61,7 @@ export default function RoasterManager({ initialRoasters }: RoasterManagerProps)
             
             <button 
               onClick={() => setSelectedRoaster(roaster)}
-              className="h-10 w-10 flex items-center justify-center rounded-xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all active:scale-95"
+              className="h-10 w-10 flex items-center justify-center rounded-xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition active:scale-95"
             >
               <Trash2 size={18} />
             </button>

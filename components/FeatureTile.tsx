@@ -9,7 +9,7 @@ const ICONS: Record<FeatureIcon, typeof Coffee> = {
   coffee: Coffee, flask: FlaskConical, shield: ShieldCheck,
 }
 
-const BASE = 'group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] p-8 transition-all hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left'
+const BASE = 'group relative w-full aspect-[16/6] md:aspect-[16/4] overflow-hidden rounded-[2.5rem] p-8 transition hover:scale-[1.01] active:scale-[0.99] flex flex-col justify-center items-start text-left'
 const TONE = {
   primary: 'bg-primary text-primary-foreground shadow-2xl',
   card: 'bg-card border border-border text-foreground shadow-sm hover:shadow-xl hover:border-primary/20',

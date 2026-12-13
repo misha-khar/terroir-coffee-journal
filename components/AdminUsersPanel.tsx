@@ -132,7 +132,7 @@ export default function AdminUsersPanel({ users }: Props) {
               <button
                 onClick={closeModal}
                 disabled={isPending}
-                className="h-8 w-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-600 hover:bg-zinc-200 hover:text-zinc-700 transition-all disabled:opacity-50"
+                className="h-8 w-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-600 hover:bg-zinc-200 hover:text-zinc-700 transition disabled:opacity-50"
               >
                 <X size={14} />
               </button>
@@ -193,14 +193,14 @@ export default function AdminUsersPanel({ users }: Props) {
                 <button
                   onClick={closeModal}
                   disabled={isPending}
-                  className="flex-1 py-3 rounded-2xl border border-zinc-200 text-[11px] font-black uppercase tracking-widest text-zinc-500 hover:bg-zinc-50 active:scale-95 transition-all disabled:opacity-50"
+                  className="flex-1 py-3 rounded-2xl border border-zinc-200 text-[11px] font-black uppercase tracking-widest text-zinc-500 hover:bg-zinc-50 active:scale-95 transition disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSave}
                   disabled={isPending || !isDirty}
-                  className="flex-1 py-3 rounded-2xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-700 active:scale-95 transition-all shadow-md disabled:opacity-40"
+                  className="flex-1 py-3 rounded-2xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-700 active:scale-95 transition shadow-md disabled:opacity-40"
                 >
                   {isPending ? 'Saving…' : 'Save'}
                 </button>

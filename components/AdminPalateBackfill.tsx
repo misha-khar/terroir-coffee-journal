@@ -44,7 +44,7 @@ export default function AdminPalateBackfill() {
         type="button"
         onClick={run}
         disabled={running}
-        className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-700 transition-all disabled:opacity-50"
+        className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-700 transition disabled:opacity-50"
       >
         {running ? <><Loader2 size={12} className="animate-spin" /> Building…</> : 'Build profiles'}
       </button>

@@ -144,12 +144,15 @@ export default function TrainSessionDetailModal({ session, coffeeNames, onClose 
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="train-session-title"
         className="relative w-full max-w-2xl rounded-[2.5rem] md:rounded-[3.5rem] bg-white shadow-2xl border border-zinc-100 max-h-[85svh] flex flex-col overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         <header className="flex justify-between items-center p-8 border-b border-zinc-50 shrink-0">
           <div className="space-y-1">
-            <h2 className="text-2xl font-black italic uppercase tracking-tighter text-zinc-900">{title}</h2>
+            <h2 id="train-session-title" className="text-2xl font-black italic uppercase tracking-tighter text-zinc-900">{title}</h2>
             <p className="flex items-center gap-1.5 text-[11px] font-bold text-zinc-500 uppercase tracking-widest">
               <Calendar size={10} /> {formatDate(session.created_at)}
             </p>
@@ -157,7 +160,7 @@ export default function TrainSessionDetailModal({ session, coffeeNames, onClose 
           <button
             onClick={onClose}
             aria-label="Close"
-            className="h-10 w-10 flex items-center justify-center rounded-full bg-zinc-100 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200 transition-all shrink-0"
+            className="h-10 w-10 flex items-center justify-center rounded-full bg-zinc-100 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200 transition shrink-0"
           >
             <X size={20} />
           </button>

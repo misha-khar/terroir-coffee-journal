@@ -159,7 +159,7 @@ export default function ArchiveFeed({
               <button
                 key={level}
                 onClick={() => setDetailLevel(level)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${detailLevel === level ? 'bg-primary text-primary-foreground shadow-lg' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition ${detailLevel === level ? 'bg-primary text-primary-foreground shadow-lg' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 {level === 'low' && <AlignJustify size={14} />}
                 {level === 'medium' && <LayoutGrid size={14} />}
@@ -206,7 +206,7 @@ export default function ArchiveFeed({
             <div
               key={log.id}
               onClick={() => setViewingLog(log)}
-              className={`group flex flex-col bg-card border border-border rounded-[2.5rem] hover:shadow-xl hover:border-primary/20 active:scale-[0.99] transition-all duration-500 cursor-pointer overflow-hidden ${detailLevel === 'low' ? 'p-6 py-4' : 'p-8 md:p-10'}`}
+              className={`group flex flex-col bg-card border border-border rounded-[2.5rem] hover:shadow-xl hover:border-primary/20 active:scale-[0.99] transition duration-500 cursor-pointer overflow-hidden ${detailLevel === 'low' ? 'p-6 py-4' : 'p-8 md:p-10'}`}
             >
               <div className="flex items-start justify-between w-full">
                 <div className="flex-1 min-w-0">
@@ -257,7 +257,7 @@ export default function ArchiveFeed({
                   </div>
                   )}
                   {detailLevel !== 'low' && (
-                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-all shadow-sm">
+                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition shadow-sm">
                       <ChevronRight size={18} />
                     </div>
                   )}
