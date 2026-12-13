@@ -142,7 +142,7 @@ export default function CoffeeViewCard({
               !log.metadata?.variety && 'variety', !log.metadata?.process && 'process', log.flavor_notes.length === 0 && 'flavour notes',
             ].filter(Boolean) as string[]
             return (
-              <section className="flex items-center justify-between gap-4 rounded-[2rem] border border-dashed border-border bg-muted/20 px-5 py-4" data-testid="merge-photo">
+              <section className="flex items-center justify-between gap-4 rounded-[2rem] border border-dashed border-border bg-muted/20 px-6 py-4" data-testid="merge-photo">
                 <div className="min-w-0">
                   <p className="text-[11px] font-black uppercase tracking-widest text-foreground">Add details from a photo</p>
                   <p className="text-[11px] text-muted-foreground">
@@ -198,7 +198,7 @@ export default function CoffeeViewCard({
 
           {/* Expert Technical Details */}
           {isExpert && (log.metadata?.process || log.metadata?.variety || log.metadata?.elevation || log.metadata?.caffeine) && (
-            <section className="p-8 bg-muted/30 rounded-[2.5rem] border border-border space-y-6">
+            <section className="p-6 bg-muted/30 rounded-[2.5rem] border border-border space-y-6">
                <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2 italic">
                 <Beaker size={12} /> Technical Context
                </span>
@@ -256,7 +256,7 @@ export default function CoffeeViewCard({
               <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2 italic">
                 <MessageSquare size={12} /> Sensory Journal
               </span>
-              <p className="text-base font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-6 py-1 hang-quote">
+              <p className="text-base font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-5 py-1 hang-quote">
                 &ldquo;{log.notes}&rdquo;
               </p>
             </section>

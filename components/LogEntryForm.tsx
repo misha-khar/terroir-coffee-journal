@@ -370,7 +370,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
               {mergeReport.filled.length > 0 && (
                 <ul className="space-y-1" data-testid="merge-filled">
                   {mergeReport.filled.map(f => (
-                    <li key={f.field} className="flex gap-2 text-sm text-foreground">
+                    <li key={f.field} className="flex gap-2.5 text-sm text-foreground">
                       <Check size={14} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
                       <span><span className="font-black">{MERGE_LABEL[f.field]}:</span> <span className="break-words">{f.value}</span></span>
                     </li>
