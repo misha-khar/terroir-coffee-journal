@@ -8,6 +8,7 @@ import InstallPrompt from "@/components/InstallPrompt";
 import { ARCHIVE_THEMES } from "@/lib/themes";
 
 const VALID_THEME_IDS = new Set(ARCHIVE_THEMES.map(t => t.id));
+const BAR_COLOR = new Map(ARCHIVE_THEMES.map(t => [t.id, t.barColor]));
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -54,8 +55,8 @@ export const metadata: Metadata = {
 
 // Pinch-zoom stays available (WCAG 1.4.4). Form fields are at least 16px on
 // touch screens (globals.css), so iOS doesn't auto-zoom when one is focused.
+// theme-color is set per theme in <head> below.
 export const viewport: Viewport = {
-  themeColor: "#18181b",
   width: "device-width",
   initialScale: 1,
 };
@@ -79,6 +80,7 @@ export default async function RootLayout({
       <head>
         <meta name="google-site-verification" content="5yyjp1_C1c4dx3pAS2k4JeubPTTpvG_wog3-xMuogeQ" />
         <link rel="apple-touch-icon" href="/icon.png" />
+        <meta name="theme-color" content={BAR_COLOR.get(theme) ?? "#ffffff"} />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased transition-colors duration-300 bg-background text-foreground`}>
         {children}
