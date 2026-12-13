@@ -41,7 +41,7 @@ export default async function TrainPage({
   const inProgress = view === 'dial-in' && !params.session ? await getLatestInProgressDialIn() : null
 
   return (
-    <main className="min-h-svh bg-[#FAFAFA] p-4 md:p-8 pb-24 font-sans">
+    <main className="min-h-svh bg-zinc-50 p-4 md:p-8 pb-24 font-sans">
       {view === 'history' && historyData ? (
         <TrainHistoryView groups={historyData.groups} coffeeNames={historyData.coffeeNames} showDialIn={admin} />
       ) : view === 'dial-in' ? (

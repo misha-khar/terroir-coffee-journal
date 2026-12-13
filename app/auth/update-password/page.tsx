@@ -17,7 +17,7 @@ export default async function UpdatePasswordPage({
   const params = await searchParams
 
   return (
-    <div className="min-h-svh bg-[#FDFDFC] flex items-center justify-center px-4 font-sans">
+    <div className="min-h-svh bg-white flex items-center justify-center px-4 font-sans">
       <div className="w-full max-w-sm space-y-8">
 
         <div className="text-center">

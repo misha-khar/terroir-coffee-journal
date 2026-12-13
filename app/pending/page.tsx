@@ -18,7 +18,7 @@ export default async function PendingPage() {
   if (profile?.approved === true) redirect('/dashboard')
 
   return (
-    <div className="min-h-svh bg-[#FDFDFC] flex flex-col items-center justify-center px-6 font-sans">
+    <div className="min-h-svh bg-white flex flex-col items-center justify-center px-6 font-sans">
       <div className="max-w-sm w-full space-y-10 text-center">
         <div className="flex justify-center">
           <div className="h-16 w-16 rounded-2xl bg-zinc-900 flex items-center justify-center shadow-lg">

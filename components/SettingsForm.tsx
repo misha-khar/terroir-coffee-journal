@@ -42,6 +42,8 @@ export default function SettingsForm({
   // Live Theme Preview
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', activeTheme)
+    const bar = ARCHIVE_THEMES.find(t => t.id === activeTheme)?.barColor
+    if (bar) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bar)
   }, [activeTheme])
 
   // Sync state after a successful save (once per result, during render)
