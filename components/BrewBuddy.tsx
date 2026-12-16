@@ -12,6 +12,7 @@ import { BREW_HISTORY_MAX, addToHistory, type BrewHistoryItem } from '@/lib/brew
 import {
   BREW_DESCRIPTION_MIN, BREW_DESCRIPTION_MAX, BREW_MAX_IMAGES, CONDITIONS_MAX, type BrewRecipe,
 } from '@/lib/brew-buddy'
+import { localToday } from '@/lib/dates'
 
 export interface JournalOption {
   id: string
@@ -46,7 +47,7 @@ function prefillFromRecipe(r: BrewRecipe): CoffeeLog {
   return {
     id: '', coffee_name: r.coffee.name ?? '', roaster_name: r.coffee.roaster ?? '',
     origin_country: (r.coffee.origin ?? []).join(', '), entry_type: 'At Home', cafe_name: null,
-    brewing_type: r.method, logged_at: new Date().toISOString().slice(0, 10), buy_again: null, rating: null,
+    brewing_type: r.method, logged_at: localToday(), buy_again: null, rating: null,
     flavor_notes: r.coffee.flavor_notes ?? [], notes: '',
     metadata: { variety: (r.coffee.variety ?? []).join(', ') || null, process: (r.coffee.process ?? []).join(', ') || null, caffeine: '4' },
   }
@@ -138,7 +139,7 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
     const r = logFor
     setLogFor(null)
     if (!r || !newId) { setSaveError("Couldn't link the new entry — open it from your journal and try again."); return }
-    setEntries(prev => [{ id: newId, name: r.coffee.name, roaster: r.coffee.roaster, method: r.method, rating: null, date: new Date().toISOString().slice(0, 10) }, ...prev])
+    setEntries(prev => [{ id: newId, name: r.coffee.name, roaster: r.coffee.roaster, method: r.method, rating: null, date: localToday() }, ...prev])
     void saveTo(newId, r)
   }
 

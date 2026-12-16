@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import LogEntryForm from './LogEntryForm'
 import { Plus, Globe, MapPin, Heart, ChevronRight, Beaker } from 'lucide-react'
+import { formatDay } from '@/lib/dates'
 
 // --- Interfaces ---
 
@@ -96,7 +97,7 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
   const uniqueRoasters = new Set(logs.map(l => l.roaster_name)).size
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    return formatDay(dateStr, { month: 'short', day: 'numeric' })
   }
 
   return (

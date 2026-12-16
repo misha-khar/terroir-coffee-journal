@@ -11,6 +11,7 @@ import {
   X, PencilLine, Globe, MapPin, Heart, Calendar,
   Tag, MessageSquare, Beaker, Copy, Check, RotateCcw, Star, ShoppingBag
 } from 'lucide-react'
+import { formatDay } from '@/lib/dates'
 
 const CAFFEINE_LABELS = ['Decaf', '25% Caf', 'Half Caf', '75% Caf', 'Full Caf']
 
@@ -167,7 +168,7 @@ export default function CoffeeViewCard({
                 <Calendar size={10} /> Log Date
               </span>
               <p className="text-sm font-bold text-foreground uppercase italic">
-                {new Date(log.logged_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                {formatDay(log.logged_at, { month: 'short', day: 'numeric', year: 'numeric' })}
               </p>
             </div>
             {log.cafe_name && (
