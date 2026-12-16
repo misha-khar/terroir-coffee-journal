@@ -23,6 +23,7 @@ import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
 import VoiceCapture from '@/components/VoiceCapture'
 import { MERGE_LABEL, applySuggestion, describeSuggestion, mergeExtraction, type MergeBase, type MergeFill, type MergeSuggestion } from '@/lib/entry-merge'
 import type { VoiceExtractedData } from '@/lib/coffee-extract'
+import { localToday } from '@/lib/dates'
 
 export interface CoffeeLog {
   id: string;
@@ -124,7 +125,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   const [notes, setNotes] = useState(m0 ? m0.notes : initialData?.notes || copiedNotesText)
   const [reviewCopiedNotes, setReviewCopiedNotes] = useState(copiedNotesText !== '')
   const [caffeine, setCaffeine] = useState(fillSource?.metadata?.caffeine || '4')
-  const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || new Date().toISOString().split('T')[0])   // today for relog
+  const [loggedAt, setLoggedAt] = useState(initialData?.logged_at || localToday())   // today for relog
   const [buyAgain, setBuyAgain] = useState(fillSource?.buy_again || 'Maybe')
 
   // --- Image Extraction ---
