@@ -1,17 +1,25 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { AlertCircle, Link2, Loader2 } from 'lucide-react'
-import { extractCoffeeFromLink } from '@/app/actions/link-extract'
+import { extractCoffeeFromLink, getLinkLogAccess } from '@/app/actions/link-extract'
 import type { LinkExtraction } from '@/lib/link-extract'
 import { LINK_MAX_CHARS } from '@/lib/link-page'
 
 /** Paste a roaster's page and fill the form from it. Sits inside the log form, so it must never submit it. */
 export default function LinkCapture({ onExtracted }: { onExtracted: (r: LinkExtraction) => void }) {
   const id = useId()
+  const [allowed, setAllowed] = useState(false)
   const [link, setLink] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Beta feature. The server re-checks access on every request.
+  useEffect(() => {
+    let cancelled = false
+    getLinkLogAccess().then(ok => { if (!cancelled) setAllowed(ok) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [])
 
   const run = async () => {
     if (loading || !link.trim()) return
@@ -27,6 +35,8 @@ export default function LinkCapture({ onExtracted }: { onExtracted: (r: LinkExtr
       setLoading(false)
     }
   }
+
+  if (!allowed) return null
 
   return (
     <div className="space-y-2">
