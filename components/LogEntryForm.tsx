@@ -21,6 +21,8 @@ import {
 import ImageCapture from '@/components/ImageCapture'
 import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
 import VoiceCapture from '@/components/VoiceCapture'
+import LinkCapture from '@/components/LinkCapture'
+import type { LinkExtraction } from '@/lib/link-extract'
 import { MERGE_LABEL, applySuggestion, describeSuggestion, mergeExtraction, type MergeBase, type MergeFill, type MergeSuggestion } from '@/lib/entry-merge'
 import type { VoiceExtractedData } from '@/lib/coffee-extract'
 import { localToday } from '@/lib/dates'
@@ -130,7 +132,9 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
 
   // --- Image Extraction ---
   const [extractionApplied, setExtractionApplied] = useState(false)
-  const [extractionSource, setExtractionSource] = useState<'image' | 'voice'>('image')
+  const [extractionSource, setExtractionSource] = useState<'image' | 'voice' | 'link'>('image')
+  // Fields a link's page only implied (e.g. the country, from a region).
+  const [inferredFields, setInferredFields] = useState<string[]>([])
 
   const applyExtraction = (data: ExtractedCoffeeData) => {
     if (data.coffee_name)              setCoffeeName(data.coffee_name)
@@ -142,7 +146,13 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
     if (data.notes)                    setNotes(prev => prev ? prev : data.notes!)
     if (data.variety?.length || data.process?.length) setShowAdvanced(true)
     setExtractionSource('image')
+    setInferredFields([])
     setExtractionApplied(true)
+  }
+  const applyLinkExtraction = ({ data, inferred }: LinkExtraction) => {
+    applyExtraction(data)
+    setExtractionSource('link')
+    setInferredFields(inferred)
   }
 
   // Editing: a photo merges in. Blanks are filled; anything already entered
@@ -183,6 +193,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
     if (data.buy_again)                setBuyAgain(data.buy_again)
     if (data.variety?.length || data.process?.length) setShowAdvanced(true)
     setExtractionSource('voice')
+    setInferredFields([])
     setExtractionApplied(true)
   }
 
@@ -404,7 +415,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
           {extractionApplied && (
             <div className="flex items-center gap-2.5 rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3">
               <ScanLine size={14} className="text-primary shrink-0" />
-              <p className="text-[11px] font-black uppercase tracking-[0.15em] text-primary">Fields auto-filled from {extractionSource === 'voice' ? 'voice' : 'image'} — please review before saving</p>
+              <p className="text-[11px] font-black uppercase tracking-[0.15em] text-primary">Fields auto-filled from {extractionSource === 'link' ? 'the link' : extractionSource} — please review before saving{inferredFields.length > 0 && `. Not stated on the page, so double-check: ${inferredFields.join(', ')}`}</p>
               <button type="button" onClick={() => setExtractionApplied(false)} aria-label="Dismiss" className="ml-auto text-muted-foreground hover:text-foreground transition-colors shrink-0"><X size={12} /></button>
             </div>
           )}
@@ -463,6 +474,8 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
               )}
             </div>
           )}
+
+          {!initialData && <LinkCapture onExtracted={applyLinkExtraction} />}
 
           {/* TYPE TOGGLE */}
           <div className="flex gap-2 p-1 bg-muted rounded-2xl w-fit">
