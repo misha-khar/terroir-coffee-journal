@@ -10,6 +10,7 @@ cd "$(dirname "$0")"
 OUT="${OUT:-$(mktemp -d)}"
 PSQL=(psql -X -q -v ON_ERROR_STOP=1)
 
+"${PSQL[@]}" -d postgres -c "do \$\$ begin if not exists (select 1 from pg_roles where rolname = 'authenticator') then create role authenticator login noinherit; end if; end \$\$"
 for db in qa_before qa_after; do
   "${PSQL[@]}" -d postgres -c "drop database if exists $db" -c "create database $db"
   "${PSQL[@]}" -d "$db" -f prod_schema_replica.sql
@@ -20,8 +21,9 @@ SNAPSHOT=20261020000000
 for f in ../migrations/*.sql; do
   v=$(basename "$f" | cut -d_ -f1)
   if [ "$v" -le "$SNAPSHOT" ]; then echo "skip $(basename "$f") (already in snapshot)"; continue; fi
-  # Supabase lets its owner role move an extension; stock Postgres only lets a superuser.
-  owner=(-U db_owner); case "$f" in *_move_pg_trgm_to_extensions.sql) owner=() ;; esac
+  # Supabase lets its owner role move an extension and configure the API's role;
+  # stock Postgres only lets a superuser.
+  owner=(-U db_owner); case "$f" in *_move_pg_trgm_to_extensions.sql|*_block_connector_tokens.sql) owner=() ;; esac
   echo "applying $(basename "$f")${owner[*]:+ as db_owner}"
   "${PSQL[@]}" "${owner[@]}" -d qa_after -f "$f"
 done

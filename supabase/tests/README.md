@@ -8,6 +8,7 @@ Shows that a migration changes database access only where intended.
 | `access_matrix.sql` | What each role can read, plus the result of every query and write the app makes (one check per server action). Every write is rolled back. |
 | `auth_triggers.sql` | Sign-up, sign-in, metadata change, email change, account deletion, and automatic RLS on new tables. Each runs as the account production uses for it. |
 | `brews.sql` | Brew history: who can read and write, ownership, value limits, and what happens to brews when a coffee or account is deleted. Run it on `qa_after`. |
+| `connector.sql` | The data API refuses the Claude connector's sign-ins and nobody else's |
 | `run_checks.sh` | Builds "before" and "after" databases, applies the new migrations to "after" as `db_owner`, and diffs the results. |
 
 ```sh

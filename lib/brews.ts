@@ -102,6 +102,10 @@ export function isDay(v: unknown): v is string {
 
 const blank = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
 
+/** One line of text. Control characters and unpaired surrogates can't be stored or shown. */
+export const cleanLine = (v: string) =>
+  v.toWellFormed().replace(/[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]+/gu, ' ').replace(/\s+/g, ' ').trim()
+
 /** Nothing but a date says nothing about a brew. */
 export const isEmptyBrew = (f: Partial<BrewFields>) => BREW_FIELDS.every(k => k === 'brewed_on' || (f[k] ?? null) === null)
 
@@ -131,8 +135,7 @@ export function checkBrewPatch(input: unknown, now: Date = new Date()): Checked<
     if (blank(raw[k])) { out[k] = null; continue }
     const v = raw[k]
     if (typeof v !== 'string' && typeof v !== 'number') return fail(`${TEXT_LABEL[k]} must be text.`)
-    // Control characters and unpaired surrogates can't be stored or shown.
-    const s = String(v).toWellFormed().replace(/[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]+/gu, ' ').replace(/\s+/g, ' ').trim()
+    const s = cleanLine(String(v))
     if ([...s].length > BREW_TEXT_MAX[k]) return fail(`${TEXT_LABEL[k]}: keep it under ${BREW_TEXT_MAX[k]} characters.`)
     out[k] = s || null
   }

@@ -104,7 +104,8 @@ export async function login(formData: FormData): Promise<never> {
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
-  if (error) redirect('/?error=Invalid+credentials');
+  // Keep the destination, so a mistyped password doesn't lose it.
+  if (error) redirect(`/?error=Invalid+credentials${next === '/dashboard' ? '' : `&next=${encodeURIComponent(next)}`}`);
 
   revalidatePath('/', 'layout');
   redirect(next);

@@ -48,14 +48,15 @@ export async function readBrews(db: SupabaseClient, userId: string, entryId: str
 }
 
 export async function addBrew(
-  db: SupabaseClient, userId: string, entryId: string, input: unknown, opts: { source: BrewSource; today: string },
-): Promise<Result<{ brew: Brew }>> {
+  db: SupabaseClient, userId: string, entryId: string, input: unknown, opts: { source: BrewSource; today: string; id?: string },
+): Promise<Result<{ brew: Brew }> | { error: string; taken: true }> {
   if (!isUuid(entryId)) return { error: NO_COFFEE }
   const checked = checkNewBrew(input, opts.today)
   if (!checked.ok) return { error: checked.error }
   const { data, error } = await db.from('brews')
-    .insert({ ...checked.value, user_id: userId, entry_id: entryId, source: opts.source }).select(BREW_COLUMNS).single()
+    .insert({ ...checked.value, ...(opts.id && { id: opts.id }), user_id: userId, entry_id: entryId, source: opts.source }).select(BREW_COLUMNS).single()
   if (error) {
+    if (opts.id && error.code === '23505') return { error: FAILED, taken: true }
     // The database ties a brew to its owner's own coffee (brews_entry_owner_fkey).
     if (error.code === '23503') return { error: NO_COFFEE }
     if (error.message.includes('brews_limit_total')) return { error: `You've reached the limit of ${BREW_TOTAL_MAX} brews.` }

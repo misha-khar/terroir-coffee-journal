@@ -13,7 +13,17 @@ const withPWA = nextPwa({
 const nextConfig: NextConfig = {
   // Fixes the Turbopack build warning
   turbopack: {},  
-  /* Any other config options go here */
+  async headers() {
+    // The approval page must not be shown inside another site, or leak its address.
+    return [{
+      source: '/oauth/consent',
+      headers: [
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+        { key: 'Referrer-Policy', value: 'no-referrer' },
+      ],
+    }]
+  },
 };
 
 export default withPWA(nextConfig);

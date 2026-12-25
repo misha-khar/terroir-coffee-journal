@@ -61,6 +61,9 @@ export function isAdmin(profile: AccessProfile | null | undefined): boolean {
   return profile?.is_admin === true
 }
 
+/** The Claude connector (/api/mcp) is for admins only while it's being tried out. */
+export const canConnectClaude = isAdmin
+
 export function canUse(profile: AccessProfile | null | undefined, feature: Feature): boolean {
   if (!profile) return false
   if (isAdmin(profile)) return true
