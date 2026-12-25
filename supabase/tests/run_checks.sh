@@ -20,8 +20,10 @@ SNAPSHOT=20261020000000
 for f in ../migrations/*.sql; do
   v=$(basename "$f" | cut -d_ -f1)
   if [ "$v" -le "$SNAPSHOT" ]; then echo "skip $(basename "$f") (already in snapshot)"; continue; fi
-  echo "applying $(basename "$f") as db_owner"
-  "${PSQL[@]}" -U db_owner -d qa_after -f "$f"
+  # Supabase lets its owner role move an extension; stock Postgres only lets a superuser.
+  owner=(-U db_owner); case "$f" in *_move_pg_trgm_to_extensions.sql) owner=() ;; esac
+  echo "applying $(basename "$f")${owner[*]:+ as db_owner}"
+  "${PSQL[@]}" "${owner[@]}" -d qa_after -f "$f"
 done
 
 for db in qa_before qa_after; do

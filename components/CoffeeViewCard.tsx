@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import type { SavedRecipe } from '@/lib/saved-recipes'
 import ImageCapture from '@/components/ImageCapture'
+import BrewLog from '@/components/BrewLog'
 import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
 import { isBlank } from '@/lib/entry-merge'
 import type { CoffeeLog } from './LogEntryForm'
@@ -25,6 +26,8 @@ interface CoffeeViewCardProps {
   /** In the top 10% of this person's scores (see lib/favorites). */
   isFavorite?: boolean;
   savedRecipes?: SavedRecipe[];
+  /** Show this coffee's brew history (beta). */
+  showBrews?: boolean;
   onClose: () => void;
   onEdit: () => void;
   onRelog: () => void;
@@ -38,6 +41,7 @@ export default function CoffeeViewCard({
   isPublic,
   isFavorite = false,
   savedRecipes = [],
+  showBrews = false,
   onClose,
   onEdit,
   onRelog,
@@ -231,6 +235,8 @@ export default function CoffeeViewCard({
                </div>
             </section>
           )}
+
+          {showBrews && <BrewLog entryId={log.id} />}
 
           {/* Saved Brew Buddy recipes for this coffee */}
           {savedRecipes.length > 0 && (

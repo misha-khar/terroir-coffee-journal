@@ -66,6 +66,7 @@ export default async function ArchivePage() {
         experienceLevel={String(profile?.experience_level || 'Beginner')}
         isPublic={!!profile?.is_public_archive}
         savedRecipes={savedRecipes}
+        showBrews={canUse(profile, 'brewLog')}
       />
     </main>
   )

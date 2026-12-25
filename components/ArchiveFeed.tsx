@@ -63,6 +63,7 @@ interface ArchiveFeedProps {
   experienceLevel: string
   isPublic: boolean // <--- The Sovereignty Flag
   savedRecipes?: SavedRecipe[]
+  showBrews?: boolean
 }
 
 export default function ArchiveFeed({ 
@@ -70,6 +71,7 @@ export default function ArchiveFeed({
   experienceLevel,
   isPublic, // Receive the prop here
   savedRecipes = [],
+  showBrews = false,
 }: ArchiveFeedProps) {
   const [viewingLog, setViewingLog] = useState<CoffeeLog | null>(null)
   const [editingLog, setEditingLog] = useState<CoffeeLog | null>(null)
@@ -290,6 +292,7 @@ export default function ArchiveFeed({
           experienceLevel={experienceLevel}
           isPublic={isPublic}
           savedRecipes={savedRecipes.filter(s => coffeeKey(s.roaster, s.coffeeName) === coffeeKey(viewingLog.roaster_name, viewingLog.coffee_name))}
+          showBrews={showBrews}
           onClose={() => setViewingLog(null)}
           onEdit={() => { setViewingLog(null); setMergeData(null); setEditingLog(viewingLog) }}
           onScanned={data => { setViewingLog(null); setMergeData(data); setEditingLog(viewingLog) }}
