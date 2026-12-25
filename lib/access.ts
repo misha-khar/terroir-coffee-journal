@@ -29,6 +29,7 @@ export const FEATURE_TIER = {
   comparison: ACCESS_TIER.BETA,
   voiceLogging: ACCESS_TIER.BETA,
   linkLogging: ACCESS_TIER.BETA,    // fill in the log form from a roaster's link
+  brewLog: ACCESS_TIER.BETA,        // brew history on each coffee
   coffeeMatch: ACCESS_TIER.BETA,
   brewBuddy: ACCESS_TIER.BETA,      // recipe suggestions from your gear (/brew)   // "Will I like it?" (/match), its own dashboard tile
 } as const satisfies Record<string, AccessTier>
@@ -59,6 +60,9 @@ export function parseAccessTier(value: unknown): AccessTier | null {
 export function isAdmin(profile: AccessProfile | null | undefined): boolean {
   return profile?.is_admin === true
 }
+
+/** The Claude connector (/api/mcp) is for admins only while it's being tried out. */
+export const canConnectClaude = isAdmin
 
 export function canUse(profile: AccessProfile | null | undefined, feature: Feature): boolean {
   if (!profile) return false

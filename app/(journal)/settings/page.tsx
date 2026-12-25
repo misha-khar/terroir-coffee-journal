@@ -3,7 +3,10 @@ import SettingsForm from '@/components/SettingsForm'
 import BrewEquipmentForm from '@/components/BrewEquipmentForm'
 import PinnedFeaturesSettings from '@/components/PinnedFeaturesSettings'
 import { visibleFeatures, resolvePins } from '@/lib/features'
-import { canUse } from '@/lib/access'
+import ConnectorSettings from '@/components/ConnectorSettings'
+import { connectorUrl } from '@/lib/connector-auth'
+import { canConnectClaude, canUse } from '@/lib/access'
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
@@ -23,6 +26,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     .select('*')
     .eq('id', user.id)
     .single()
+
+  // Connected apps. Empty when the OAuth server is off or can't be reached.
+  const connector = profile?.approved === true && canConnectClaude(profile)
+  const grants = connector ? (await supabase.auth.oauth.listGrants()).data ?? [] : []
 
   return (
     <div className="max-w-3xl mx-auto py-12 px-6">
@@ -73,6 +80,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {canUse(profile, 'brewBuddy') && (
         <div className="mt-6">
           <BrewEquipmentForm initial={(profile?.brew_equipment as string | null) ?? null} />
+        </div>
+      )}
+
+      {connector && (
+        <div className="mt-6">
+          <ConnectorSettings
+            url={connectorUrl(await headers())}
+            apps={grants.map(g => ({
+              id: g.client.id, name: g.client.name || 'Claude',
+              since: new Date(g.granted_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+            }))}
+          />
         </div>
       )}
     </div>

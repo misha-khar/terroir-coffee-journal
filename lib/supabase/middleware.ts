@@ -47,6 +47,7 @@ export async function updateSession(request: NextRequest) {
     const isPublicRoute = 
         publicRoutes.includes(path) || 
         path.startsWith('/auth') || 
+        path === '/oauth/consent' ||   // sends you to sign in, then back
         path.startsWith('/join') // <--- Add this line
 
     // RULE: If not logged in and trying to access a non-public route (like /dashboard), 

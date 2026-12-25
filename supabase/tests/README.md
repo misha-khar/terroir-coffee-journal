@@ -7,6 +7,8 @@ Shows that a migration changes database access only where intended.
 | `prod_schema_replica.sql` | Minimal copy of the production schema as of 2026-10-20: tables, the `global_coffee_catalog` view, functions, triggers, RLS policies and grants. It uses production's account setup: `db_owner` (the Supabase `postgres` role, **not** a superuser) owns everything in `public`, and `supabase_auth_admin` owns `auth.users` and does sign-up and sign-in writes. Three seed users: an admin, a user with a public archive, and a user with a private archive who was made a tester in the admin panel. |
 | `access_matrix.sql` | What each role can read, plus the result of every query and write the app makes (one check per server action). Every write is rolled back. |
 | `auth_triggers.sql` | Sign-up, sign-in, metadata change, email change, account deletion, and automatic RLS on new tables. Each runs as the account production uses for it. |
+| `brews.sql` | Brew history: who can read and write, ownership, value limits, and what happens to brews when a coffee or account is deleted. Run it on `qa_after`. |
+| `connector.sql` | The data API refuses the Claude connector's sign-ins and nobody else's |
 | `run_checks.sh` | Builds "before" and "after" databases, applies the new migrations to "after" as `db_owner`, and diffs the results. |
 
 ```sh
