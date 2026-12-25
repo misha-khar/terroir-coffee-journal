@@ -1,3 +1,4 @@
+-- Status: APPLIED to production 2026-12-25.
 -- Keep the Claude connector's sign-in out of the data API.
 --
 -- When someone connects Claude, Supabase Auth gives it an access token for

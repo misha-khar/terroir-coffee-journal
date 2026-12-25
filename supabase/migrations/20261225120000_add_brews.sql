@@ -1,3 +1,4 @@
+-- Status: APPLIED to production 2026-12-25.
 -- Brew history: one row per brew of a coffee in the journal.
 -- Users can read their own; only the server (service role) writes, after
 -- validating the values. Additive; apply before the app deploy.
