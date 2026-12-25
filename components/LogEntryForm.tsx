@@ -296,6 +296,8 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   }
 
   useEffect(() => {
+    // Looks the code up once all five characters are in, typed or from a link.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (shareCodeInput.length === 5) handleImportCode(shareCodeInput)
   }, [shareCodeInput, handleImportCode])
 
