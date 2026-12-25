@@ -194,7 +194,10 @@ const INSTRUCTIONS = `The user's personal coffee journal: coffees they have boug
 
 export function buildConnector(db: SupabaseClient, caller: { userId: string; gear: string | null }): McpServer {
   const { userId, gear } = caller
-  const server = new McpServer({ name: 'coffee-journal', title: 'The Coffee Journal', version: '1.0.0' }, { instructions: INSTRUCTIONS })
+  const server = new McpServer({ name: 'coffee-journal', title: 'The Coffee Journal', version: '1.0.0' }, {
+    instructions: INSTRUCTIONS,
+    capabilities: { tools: { listChanged: false } },   // the tools are fixed, so there's nothing to listen for
+  })
   const reply = (value: object) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value) }] })
   const problem = (message: string) => ({ content: [{ type: 'text' as const, text: message }], isError: true })
   const answer = async (work: () => Promise<Result<object>>) => {

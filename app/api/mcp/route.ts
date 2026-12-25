@@ -34,6 +34,7 @@ async function handle(request: Request): Promise<Response> {
   const db = admin
   const handler = createMcpHandler(() => buildConnector(db, { userId, gear }), {
     maxRequestBodySize: MAX_BODY_BYTES,
+    maxSubscriptions: 0,   // a listening client would hold the function open until it times out
     onerror: err => console.error('Connector request failed:', err.message),
   })
   const response = await handler.fetch(request)
