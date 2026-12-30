@@ -1,5 +1,5 @@
--- Status: NOT YET APPLIED. Step 1 of 2: apply BEFORE deploying the matching
--- app code. Works with the previous app version too.
+-- Status: APPLIED to production 2026-12-30. Step 1 of 2: applied before deploying
+-- the matching app code. Works with the previous app version too.
 --
 -- 1. Accounts waiting for approval can no longer write through the data API.
 --    The app already blocks them; until now the database didn't.

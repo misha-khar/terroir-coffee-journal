@@ -1,4 +1,5 @@
--- Status: NOT YET APPLIED. Step 2 of 2: apply AFTER the matching app code is
+-- Planned for 2026-12-30 (the project's migration list shows whether it has run).
+-- Step 2 of 2: apply AFTER the matching app code is
 -- live. The previous app version writes these tables as the signed-in user,
 -- so applying this first would stop its voice, link and roaster clean-up.
 --
