@@ -1,18 +1,39 @@
 'use client'
 
 import { useState, useActionState } from 'react'
+import { useFormStatus } from 'react-dom'
 import { login, signup, resetPassword } from '@/app/actions'
 import { Button } from "@/components/ui/button"
+import RobotCheck, { robotCheckStart } from "@/components/RobotCheck"
 import { AlertCircle, CheckCircle2 } from "lucide-react"
 
 type Mode = 'login' | 'signup' | 'reset'
+
+function SubmitButton({ checking, label, busyLabel, formAction }: {
+  checking: boolean
+  label: string
+  busyLabel: string
+  formAction?: (formData: FormData) => Promise<never>
+}) {
+  const { pending } = useFormStatus()
+  return (
+    <Button
+      type="submit"
+      formAction={formAction}
+      disabled={pending || checking}
+      className="w-full font-black uppercase tracking-widest text-[11px] py-6 shadow-lg"
+    >
+      {pending ? busyLabel : checking ? 'Checking you\'re human...' : label}
+    </Button>
+  )
+}
 
 export default function AuthForm({ searchParams }: {
   searchParams?: { message?: string; error?: string; next?: string }
 }) {
   const [mode, setMode] = useState<Mode>('login')
-  const [isPending, setIsPending] = useState(false)
-  const [resetState, resetAction, resetPending] = useActionState(resetPassword, null)
+  const [robotCheck, setRobotCheck] = useState(robotCheckStart)
+  const [resetState, resetAction] = useActionState(resetPassword, null)
 
   const nextRoute = searchParams?.next || '/dashboard'
 
@@ -56,13 +77,10 @@ export default function AuthForm({ searchParams }: {
             />
           )}
           {!resetState?.success && (
-            <Button
-              type="submit"
-              disabled={resetPending}
-              className="w-full font-black uppercase tracking-widest text-[11px] py-6 shadow-lg"
-            >
-              {resetPending ? 'Sending...' : 'Send Reset Link'}
-            </Button>
+            <>
+              <RobotCheck state={robotCheck} onChange={setRobotCheck} />
+              <SubmitButton checking={robotCheck === 'checking'} label="Send Reset Link" busyLabel="Sending..." />
+            </>
           )}
           <button
             type="button"
@@ -76,7 +94,7 @@ export default function AuthForm({ searchParams }: {
 
       {/* ── Login / Signup mode ── */}
       {mode !== 'reset' && (
-        <form className="grid gap-4" onSubmit={() => setIsPending(true)}>
+        <form className="grid gap-4">
           <input type="hidden" name="next" value={nextRoute} />
 
           <div className="grid gap-2">
@@ -105,14 +123,15 @@ export default function AuthForm({ searchParams }: {
             )}
           </div>
 
+          <RobotCheck state={robotCheck} onChange={setRobotCheck} />
+
           <div className="flex flex-col gap-3 pt-2">
-            <Button
+            <SubmitButton
               formAction={mode === 'login' ? login : signup}
-              disabled={isPending}
-              className="w-full font-black uppercase tracking-widest text-[11px] py-6 shadow-lg"
-            >
-              {isPending ? 'Loading...' : mode === 'login' ? 'Sign In' : 'Create Account'}
-            </Button>
+              checking={robotCheck === 'checking'}
+              label={mode === 'login' ? 'Sign In' : 'Create Account'}
+              busyLabel="Loading..."
+            />
 
             <div className="flex flex-col gap-1.5">
               {mode === 'login' && (
@@ -126,7 +145,7 @@ export default function AuthForm({ searchParams }: {
               )}
               <button
                 type="button"
-                onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setIsPending(false) }}
+                onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
                 className="text-zinc-500 hover:text-zinc-900 text-[11px] font-black uppercase tracking-widest transition-colors"
               >
                 {mode === 'login' ? 'Create an account' : 'Already have an account? Sign in'}

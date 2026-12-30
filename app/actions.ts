@@ -98,6 +98,14 @@ function safeNextPath(raw: FormDataEntryValue | null | undefined): string {
 
 // --- AUTHENTICATION ACTIONS ---
 
+const ROBOT_CHECK_FAILED = 'Robot check failed. Please try again.'
+
+/** The answer from components/RobotCheck.tsx, which Supabase verifies. */
+function robotCheckAnswer(formData: FormData): string | undefined {
+  const answer = formData.get('cf-turnstile-response')
+  return typeof answer === 'string' && answer.length <= 2048 ? answer || undefined : undefined
+}
+
 export async function login(formData: FormData): Promise<never> {
   const supabase = await createClient();
   const email = formData.get('email') as string;
@@ -105,10 +113,13 @@ export async function login(formData: FormData): Promise<never> {
 
   const next = safeNextPath(formData.get('next'))
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await supabase.auth.signInWithPassword({
+    email, password, options: { captchaToken: robotCheckAnswer(formData) },
+  });
 
   // Keep the destination, so a mistyped password doesn't lose it.
-  if (error) redirect(`/?error=Invalid+credentials${next === '/dashboard' ? '' : `&next=${encodeURIComponent(next)}`}`);
+  const reason = error?.code === 'captcha_failed' ? ROBOT_CHECK_FAILED : 'Invalid credentials';
+  if (error) redirect(`/?error=${encodeURIComponent(reason)}${next === '/dashboard' ? '' : `&next=${encodeURIComponent(next)}`}`);
 
   revalidatePath('/', 'layout');
   redirect(next);
@@ -130,12 +141,13 @@ export async function signup(formData: FormData): Promise<never> {
     email,
     password,
     options: {
+      captchaToken: robotCheckAnswer(formData),
       emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(next)}`
     }
   });
 
   if (error) {
-    let message = error.message
+    let message = error.code === 'captcha_failed' ? ROBOT_CHECK_FAILED : error.message
     if (message.toLowerCase().includes('already registered') || message.toLowerCase().includes('user already exists')) {
       message = 'An account with this email already exists. Try signing in instead.'
     }
@@ -200,8 +212,11 @@ export async function resetPassword(
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent('/auth/update-password')}`,
+    captchaToken: robotCheckAnswer(formData),
   })
 
+  // Says nothing about whether the email is registered, so it's safe to show.
+  if (error?.code === 'captcha_failed') return { error: ROBOT_CHECK_FAILED }
   if (error) console.error('Password reset error:', error.message)
   // Generic message regardless of outcome — prevents email enumeration
   return { success: 'If that email is registered, a reset link is on its way.' }
