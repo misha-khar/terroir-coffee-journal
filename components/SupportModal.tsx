@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { submitSupportRequest } from '@/app/actions'
+import { SUPPORT_MESSAGE_MAX, SUPPORT_TYPES } from '@/lib/support'
 import {
   Dialog,
   DialogContent,
@@ -16,17 +17,22 @@ import { MessageCircle, CheckCircle2, AlertCircle } from "lucide-react"
 export default function SupportModal() {
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState<'idle' | 'pending' | 'success' | 'error'>('idle')
+  const [error, setError] = useState('')
+  // Kept here so a message that fails to send isn't lost.
+  const [description, setDescription] = useState('')
 
   async function handleSubmit(formData: FormData) {
     setStatus('pending')
     const result = await submitSupportRequest(formData)
     if (result.success) {
       setStatus('success')
+      setDescription('')
       setTimeout(() => {
         setOpen(false)
         setStatus('idle')
       }, 2000)
     } else {
+      setError(result.error ?? 'Failed to send')
       setStatus('error')
     }
   }
@@ -73,9 +79,7 @@ export default function SupportModal() {
                 required 
                 className="w-full p-4 rounded-2xl bg-zinc-50 border border-zinc-100 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none appearance-none cursor-pointer"
               >
-                <option value="Bug Report">Bug Report</option>
-                <option value="Feature Request">Feature Request</option>
-                <option value="General Feedback">General Feedback</option>
+                {SUPPORT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
 
@@ -84,6 +88,9 @@ export default function SupportModal() {
               <textarea 
                 name="description" 
                 required 
+                maxLength={SUPPORT_MESSAGE_MAX}
+                value={description}
+                onChange={e => setDescription(e.target.value)}
                 placeholder="Provide details..." 
                 rows={4}
                 className="placeholder:text-zinc-600 w-full p-4 rounded-2xl bg-zinc-50 border border-zinc-100 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none resize-none"
@@ -91,8 +98,8 @@ export default function SupportModal() {
             </div>
 
             {status === 'error' && (
-              <div className="flex items-center gap-2 text-red-500 text-[11px] font-black uppercase">
-                <AlertCircle size={14} /> Failed to send
+              <div role="alert" className="flex items-center gap-2 text-red-500 text-xs font-bold">
+                <AlertCircle size={14} className="shrink-0" /> {error}
               </div>
             )}
 

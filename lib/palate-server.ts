@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { google } from '@ai-sdk/google'
 import { generateText } from 'ai'
 import { extractJson } from '@/lib/coffee-extract'
+import { claimUsage } from '@/lib/usage-limit'
 import {
   type PalateRow, type PalateEntry, type PalateStats, type NoteTags,
   PALATE_MAX_ENTRIES, PALATE_MIN_RATED,
@@ -102,6 +103,13 @@ export async function ensurePalateProfile(
     const todo = entriesToTag(entries, tags)
     const batches: PalateEntry[][] = []
     for (let i = 0; i < todo.length; i += TAG_BATCH) batches.push(todo.slice(i, i + TAG_BATCH))
+    // Count the most calls this rebuild can make: the notes, then the profile
+    // and one retry.
+    const limited = await claimUsage(userId, 'profile', batches.length + 2)
+    if (limited) {
+      if (prev) return { ok: true, bundle: { profile: prev, entries, rebuilt: false, stale: true } }
+      return { ok: false, reason: 'error', message: limited }
+    }
     const tagged = await Promise.allSettled(batches.map(async b => sanitizeTags(await ai(buildTagPrompt(b)), b)))
     let tagsComplete = true
     for (const r of tagged) {

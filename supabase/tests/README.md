@@ -9,6 +9,7 @@ Shows that a migration changes database access only where intended.
 | `auth_triggers.sql` | Sign-up, sign-in, metadata change, email change, account deletion, and automatic RLS on new tables. Each runs as the account production uses for it. |
 | `brews.sql` | Brew history: who can read and write, ownership, value limits, and what happens to brews when a coffee or account is deleted. Run it on `qa_after`. |
 | `connector.sql` | The data API refuses the Claude connector's sign-ins and nobody else's |
+| `limits.sql` | Accounts waiting for approval can't write, users can't write the shared tables, size limits, and the AI and support limits. Run it on `qa_after`; prints OK or fails. |
 | `run_checks.sh` | Builds "before" and "after" databases, applies the new migrations to "after" as `db_owner`, and diffs the results. |
 
 ```sh
@@ -29,6 +30,8 @@ Expected output with every migration through `20261114194555`:
   - `updateUser` metadata no longer grants admin or tester
 
   Everything else matches.
+
+With `20261230190000` and `20261230191000` as well, B is also refused when writing `image_extract_log`, `normalization_logs` and `roasters` directly.
 
 `SHARE` checks:
 - **Public codes:** another user's public code returns 1 row, and so does your own.

@@ -18,6 +18,9 @@ import { profileContext } from '@/lib/palate-ai';
 import { BREW_METHODS } from '@/lib/coffee-data';
 import { validateProfileSettings } from '@/lib/profile-settings';
 import type { CoffeePreset } from '@/lib/coffee-presets';
+import { claimUsage } from '@/lib/usage-limit';
+import { coffeeTooLong } from '@/lib/coffee-limits';
+import { SUPPORT_MESSAGE_MAX, SUPPORT_TYPES } from '@/lib/support';
 
 
 // --- CONFIG & CONSTANTS ---
@@ -391,11 +394,14 @@ export async function upsertCoffeeLog(
     updated_at: new Date().toISOString(),
   };
 
+  const tooLong = coffeeTooLong(logPayload);
+  if (tooLong) return { error: tooLong };
+
   // 5. Database Transaction (Save immediately)
   const { data: newEntry, error } = await supabase
     .from('coffee_entries')
     .upsert(logPayload)
-    .select('id, coffee_name, roaster_name, origin_country, metadata')
+    .select('id')
     .single();
 
   if (error) {
@@ -405,12 +411,7 @@ export async function upsertCoffeeLog(
 
   // 6. GHOST CLERK TRIGGER: Run AI in the background
   if (newEntry) {
-    waitUntil(ghostClerkNormalize(newEntry.id, {
-      coffee_name: newEntry.coffee_name,
-      roaster_name: newEntry.roaster_name,
-      origin_country: newEntry.origin_country,
-      metadata: newEntry.metadata
-    }));
+    waitUntil(ghostClerkNormalize(newEntry.id));
   }
 
   // 7. Cache Invalidation
@@ -568,6 +569,9 @@ export async function executeAIRequest(requestType: string): Promise<ActionRespo
       SPECIFIC TASK:
       ${promptMap[`query-${requestType}`]}
     `.replace(/\{\{(coffee_logs|palate_profile)\}\}/g, () => context);
+
+      const limited = await claimUsage(user.id, 'recommendation');
+      if (limited) return { error: limited };
 
       const result = await generateText({
         model: google("gemini-3.5-flash-lite"),
@@ -739,14 +743,22 @@ export async function getCoffeePresets(): Promise<CoffeePreset[]> {
 // --- FEEDBACK ACTIONS ---
 
 export async function submitSupportRequest(formData: FormData): Promise<ActionResponse> {
+  const FAILED = "Couldn't send your message. Please try again.";
   try {
     const user = await getAuthUser();
     await ensureApproved(user);
-    const type = formData.get('type') as string;
-    const description = formData.get('description') as string;
+    const type = SUPPORT_TYPES.find(t => t === formData.get('type'));
+    const description = String(formData.get('description') ?? '').replace(/\r\n/g, '\n').trim();
+    if (!type) return { error: 'Pick a request type.' };
+    if (!description) return { error: 'Add a short description.' };
+    if (description.length > SUPPORT_MESSAGE_MAX) {
+      return { error: `Keep your message under ${SUPPORT_MESSAGE_MAX.toLocaleString('en-US')} characters.` };
+    }
     const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
+    if (!webhookUrl) throw new Error('DISCORD_WEBHOOK_URL is not set');
 
-    if (!webhookUrl) throw new Error("System configuration error.");
+    const limited = await claimUsage(user.id, 'support', 0);
+    if (limited) return { error: limited };
 
     const response = await fetch(webhookUrl, {
       method: 'POST',
@@ -754,16 +766,18 @@ export async function submitSupportRequest(formData: FormData): Promise<ActionRe
       body: JSON.stringify({
         embeds: [{
           title: `🆕 ${type}`,
-          fields: [{ name: "User", value: user.email }, { name: "Description", value: description }],
+          description,
+          fields: [{ name: "User", value: user.email }],
           timestamp: new Date().toISOString()
         }]
       }),
     });
 
-    if (!response.ok) throw new Error('Network error');
+    if (!response.ok) throw new Error(`Discord replied ${response.status}`);
     return { success: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "An unexpected error occurred" };
+    console.error('Support request failed:', err instanceof Error ? err.message : err);
+    return { error: FAILED };
   }
 }
 

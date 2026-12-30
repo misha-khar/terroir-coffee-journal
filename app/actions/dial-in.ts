@@ -144,14 +144,12 @@ async function syncJournalEntry(supabase: Supabase, userId: string, record: Dial
       const { data: entry, error } = await supabase
         .from('coffee_entries')
         .insert(row)
-        .select('id, coffee_name, roaster_name, origin_country, metadata')
+        .select('id')
         .single()
       if (error || !entry) { console.error('Dial-in journal entry failed:', error?.message); return null }
       record.coffee.entryId = entry.id
       record.journalEntryCreated = true
-      waitUntil(ghostClerkNormalize(entry.id, {
-        coffee_name: entry.coffee_name, roaster_name: entry.roaster_name, origin_country: entry.origin_country, metadata: entry.metadata,
-      }))
+      waitUntil(ghostClerkNormalize(entry.id as string))
       revalidatePath('/archive'); revalidatePath('/dashboard')
       return entry.id as string
     }
