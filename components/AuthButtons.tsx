@@ -48,7 +48,7 @@ export default async function AuthButtons({ variant = "default", searchParams }:
           Sign In to Journal
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-[425px]">
         <DialogHeader className="items-center text-center">
           <div className="p-3 bg-zinc-100 rounded-full mb-2">
             <Coffee className="w-6 h-6" />
@@ -70,7 +70,7 @@ export default async function AuthButtons({ variant = "default", searchParams }:
         {/* UPDATED: Google Form with Hidden Next Input */}
         <form action={signInWithGoogle}>
           <input type="hidden" name="next" value={nextRoute} />
-          <Button variant="outline" type="submit" className="w-full font-bold uppercase tracking-widest gap-2 py-6">
+          <Button variant="outline" type="submit" className="w-full font-bold uppercase tracking-wide min-[350px]:tracking-widest gap-2 py-6">
             {/* Built in rather than loaded from google.com, so visitors aren't sent to Google before they choose to sign in */}
             <svg viewBox="0 0 48 48" aria-hidden="true" className="h-4 w-4">
               <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
