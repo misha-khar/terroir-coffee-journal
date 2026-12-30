@@ -1,8 +1,6 @@
 // Shared, non-server helpers for AI extraction (voice logging).
 // Kept out of 'use server' files because those may only export async functions.
 
-import type { SupabaseClient } from '@supabase/supabase-js'
-
 export const VOICE_TRANSCRIPT_MAX_CHARS = 2_000
 export const VOICE_AUDIO_MAX_SECONDS = 45
 // ~45 s of 32 kbps Opus is ~180 KB, ~240 KB as base64. Leave headroom for
@@ -135,23 +133,10 @@ export function sanitizeVoiceExtraction(raw: unknown): VoiceExtractedData {
 }
 
 /**
- * Shared AI-extraction rate limit: 5 per minute, 30 per hour, counted in
- * image_extract_log (photo scans and voice logs share one budget).
- * Fails closed if the count query errors.
+ * Roaster names are typed by users and shared with everyone, so only plain,
+ * short ones go into AI prompts or the shared list: no newlines, quotes,
+ * brackets or instruction-sized text.
  */
-export async function checkExtractionRateLimit(
-  supabase: SupabaseClient,
-  userId: string,
-): Promise<string | null> {
-  const now = Date.now()
-  const [perMin, perHour] = await Promise.all([
-    supabase.from('image_extract_log').select('id', { count: 'exact', head: true })
-      .eq('user_id', userId).gte('created_at', new Date(now - 60_000).toISOString()),
-    supabase.from('image_extract_log').select('id', { count: 'exact', head: true })
-      .eq('user_id', userId).gte('created_at', new Date(now - 3_600_000).toISOString()),
-  ])
-  if (perMin.error || perHour.error) return 'Temporarily unavailable — please try again shortly.'
-  if ((perMin.count ?? 0) >= 5) return 'Too many requests — wait a moment and try again.'
-  if ((perHour.count ?? 0) >= 30) return 'Hourly limit reached. Try again in a bit.'
-  return null
+export function isPlainRoasterName(n: unknown): n is string {
+  return typeof n === 'string' && n.trim().length > 0 && n.length <= 60 && /^[\p{L}\p{M}\p{N} &'’.,()/+#!\-]+$/u.test(n)
 }

@@ -4,11 +4,12 @@ import { createClient } from '@/lib/supabase/server'
 import { google } from '@ai-sdk/google'
 import { generateText } from 'ai'
 import { canUse } from '@/lib/access'
+import { claimUsage } from '@/lib/usage-limit'
 import { VARIETIES, PROCESSES, BREW_METHODS } from '@/lib/coffee-data'
 import {
   extractJson,
+  isPlainRoasterName,
   sanitizeVoiceExtraction,
-  checkExtractionRateLimit,
   VOICE_TRANSCRIPT_MAX_CHARS,
   VOICE_AUDIO_MAX_BASE64_CHARS,
   VOICE_AUDIO_MEDIA_TYPES,
@@ -42,10 +43,6 @@ export async function getVoiceLogAccess(): Promise<boolean> {
 type VoiceInput =
   | { kind: 'transcript'; transcript: string }
   | { kind: 'audio'; audio: string; mediaType: string }   // raw base64, no data: prefix
-
-function isPlainRoasterName(n: unknown): n is string {
-  return typeof n === 'string' && n.trim().length > 0 && n.length <= 60 && /^[\p{L}\p{N} &'.,()\-]+$/u.test(n)
-}
 
 function buildPrompt(knownRoasters: string[], fromAudio: boolean): string {
   return `You turn a coffee drinker's spoken description of a coffee into form fields.
@@ -96,13 +93,8 @@ export async function extractCoffeeFromVoice(
     return { data: null, error: 'Invalid request.' }
   }
 
-  const limitError = await checkExtractionRateLimit(supabase, user.id)
+  const limitError = await claimUsage(user.id, 'voice')
   if (limitError) return { data: null, error: limitError }
-
-  // Count the attempt before calling the model, so failed or garbled requests
-  // can't be repeated outside the limit. Fail closed if it can't be recorded.
-  const { error: logError } = await supabase.from('image_extract_log').insert({ user_id: user.id })
-  if (logError) return { data: null, error: 'Temporarily unavailable — please try again shortly.' }
 
   // Known roaster names help the model spell what it heard. Both lists are
   // readable by this user already (the global roaster list and their own entries).
@@ -110,8 +102,7 @@ export async function extractCoffeeFromVoice(
     supabase.from('roasters').select('name').limit(200),
     supabase.from('coffee_entries').select('roaster_name').eq('user_id', user.id).limit(200),
   ])
-  // Any signed-in user can add to the global roaster list, so only plain, short
-  // names go into the prompt: no newlines, quotes or instruction-sized text.
+  // Users type these names, so only plain, short ones go into the prompt.
   const knownRoasters = Array.from(new Set([
     ...(ownRoasters ?? []).map(r => r.roaster_name),
     ...(globalRoasters ?? []).map(r => r.name),

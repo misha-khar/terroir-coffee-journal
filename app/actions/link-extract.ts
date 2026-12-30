@@ -4,10 +4,11 @@ import { createClient } from '@/lib/supabase/server'
 import { google } from '@ai-sdk/google'
 import { generateText } from 'ai'
 import { canUse } from '@/lib/access'
-import { checkExtractionRateLimit, extractJson } from '@/lib/coffee-extract'
+import { extractJson } from '@/lib/coffee-extract'
 import { buildLinkPrompt, NO_COFFEE_FOUND, PAGE_ERROR_TEXT, sanitizeLinkExtraction, type LinkExtraction } from '@/lib/link-extract'
 import { pageToText, parseLink } from '@/lib/link-page'
 import { fetchPublicPage, PageError } from '@/lib/safe-fetch'
+import { claimUsage } from '@/lib/usage-limit'
 
 export type LinkExtractResponse = { result: LinkExtraction; error?: undefined } | { error: string; result?: undefined }
 
@@ -37,18 +38,16 @@ export async function getLinkLogAccess(): Promise<boolean> {
 
 /** Read a roaster's product page and return the coffee's details. Nothing is saved. */
 export async function extractCoffeeFromLink(input: string): Promise<LinkExtractResponse> {
-  const { supabase, user, error } = await getLinkUser()
+  const { user, error } = await getLinkUser()
   if (!user) return { error }
 
   const url = parseLink(input)
   if (!url) return { error: 'Paste the link to the coffee’s page.' }
 
-  const limited = await checkExtractionRateLimit(supabase, user.id)
+  // Counted before fetching, so a failing link can't be used to make unlimited
+  // requests to other sites.
+  const limited = await claimUsage(user.id, 'link')
   if (limited) return { error: limited }
-  // Count the attempt before fetching, so a failing link can't be used to make
-  // unlimited requests to other sites. Fail closed if it can't be recorded.
-  const { error: logError } = await supabase.from('image_extract_log').insert({ user_id: user.id })
-  if (logError) return { error: 'Temporarily unavailable — please try again shortly.' }
 
   let page: string
   try {

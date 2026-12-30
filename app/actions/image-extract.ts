@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { google } from '@ai-sdk/google'
 import { generateText } from 'ai'
 import { VARIETIES, PROCESSES } from '@/lib/coffee-data'
+import { claimUsage } from '@/lib/usage-limit'
 
 export interface ExtractedCoffeeData {
   coffee_name:    string | null
@@ -97,34 +98,8 @@ export async function extractCoffeeFromImage(
     }
   }
 
-  // Fix #2: Rate limiting — max 5 per minute, 30 per hour.
-  // Fails closed (blocks the scan) if the image_extract_log table is missing or
-  // the count query errors, rather than letting an unbounded vision call through.
-  const now = Date.now()
-  const [perMinResult, perHourResult] = await Promise.all([
-    supabase
-      .from('image_extract_log')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .gte('created_at', new Date(now - 60_000).toISOString()),
-    supabase
-      .from('image_extract_log')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .gte('created_at', new Date(now - 3_600_000).toISOString()),
-  ])
-
-  // Fail closed: if the limiter query errors, block rather than allow an
-  // unbounded expensive vision call through.
-  if (perMinResult.error || perHourResult.error) {
-    return { data: null, error: 'Scan is temporarily unavailable — please try again shortly.' }
-  }
-  if ((perMinResult.count ?? 0) >= 5) {
-    return { data: null, error: 'Too many scans — wait a moment and try again.' }
-  }
-  if ((perHourResult.count ?? 0) >= 30) {
-    return { data: null, error: 'Hourly scan limit reached. Try again in a bit.' }
-  }
+  const limited = await claimUsage(user.id, 'scan')
+  if (limited) return { data: null, error: limited }
 
   const prompt = `You are a coffee bag data extractor. Given one or two images of a coffee bag or info card, return ONLY a valid JSON object — no markdown, no extra text.
 
@@ -168,9 +143,6 @@ Rules:
     // Fix #3 + #4: robust JSON extraction + runtime type sanitization
     const jsonStr = extractJson(text)
     const data = sanitize(JSON.parse(jsonStr))
-
-    // Log for rate limiting (non-fatal if table is missing)
-    await supabase.from('image_extract_log').insert({ user_id: user.id })
 
     return { data, error: null }
   } catch {

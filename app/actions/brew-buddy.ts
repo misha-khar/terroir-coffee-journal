@@ -10,7 +10,8 @@ import {
 import { google } from '@ai-sdk/google'
 import { generateText } from 'ai'
 import { canUse } from '@/lib/access'
-import { extractJson, checkExtractionRateLimit } from '@/lib/coffee-extract'
+import { extractJson } from '@/lib/coffee-extract'
+import { claimUsage } from '@/lib/usage-limit'
 import { splitList, settingOf, toRatingNum } from '@/lib/palate'
 import {
   buildBrewPrompt, sanitizeRecipe, cleanText, NotACoffeeError,
@@ -122,9 +123,6 @@ export async function suggestBrewRecipe(input: BrewInput): Promise<BrewResponse>
     return { error: 'Describe the coffee, add a photo, or pick one from your journal.' }
   }
 
-  const limited = await checkExtractionRateLimit(supabase, user.id)
-  if (limited) return { error: limited }
-
   // The chosen journal entry (must be the caller's own) and their past brews of it.
   let entry: BrewCoffee | undefined
   let past: PastBrew[] = []
@@ -169,6 +167,9 @@ export async function suggestBrewRecipe(input: BrewInput): Promise<BrewResponse>
     conditions, palate,
   })
 
+  const limited = await claimUsage(user.id, 'brew')
+  if (limited) return { error: limited }
+
   let text: string
   try {
     ;({ text } = await generateText({
@@ -190,9 +191,6 @@ export async function suggestBrewRecipe(input: BrewInput): Promise<BrewResponse>
     console.error('Brew Buddy error:', msg)
     return { error: 'Something went wrong — please try again.' }
   }
-
-  // Count the call against the shared budget whether or not the reply is usable.
-  await supabase.from('image_extract_log').insert({ user_id: user.id })
 
   try {
     const recipe = sanitizeRecipe(JSON.parse(extractJson(text)))

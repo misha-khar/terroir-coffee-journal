@@ -4,7 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { google } from '@ai-sdk/google'
 import { generateText } from 'ai'
 import { canUse } from '@/lib/access'
-import { extractJson, checkExtractionRateLimit } from '@/lib/coffee-extract'
+import { extractJson } from '@/lib/coffee-extract'
+import { claimUsage } from '@/lib/usage-limit'
 import {
   buildHistory,
   buildMatchPrompt,
@@ -100,7 +101,7 @@ export async function predictCoffeeMatch(input: CoffeeMatchInput): Promise<Coffe
     description = cleaned
   }
 
-  const limited = await checkExtractionRateLimit(supabase, user.id)
+  const limited = await claimUsage(user.id, 'match')
   if (limited) return { error: limited }
 
   // Prefer the saved palate profile (rebuilt if the journal changed); fall
@@ -157,9 +158,6 @@ export async function predictCoffeeMatch(input: CoffeeMatchInput): Promise<Coffe
     console.error('Coffee match error:', msg)
     return { error: 'Something went wrong — please try again.' }
   }
-
-  // Count the call against the shared budget whether or not the reply is usable.
-  await supabase.from('image_extract_log').insert({ user_id: user.id })
 
   try {
     const result = sanitizeMatch(JSON.parse(extractJson(text)), refs, method)

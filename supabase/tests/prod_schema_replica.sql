@@ -99,6 +99,15 @@ create table public.train_sessions (
 );
 create table public.prompts (id uuid primary key default gen_random_uuid(), slug text unique, content text);
 
+-- Columns production also has (checked 2026-12-30).
+alter table public.ai_insights add column generated_at timestamptz default now(), add column experience_level text;
+alter table public.brewing_comparisons add column created_at timestamptz default now(), add column updated_at timestamptz default now();
+alter table public.flavor_training_sessions add column brew_notes text, add column created_at timestamptz default now();
+alter table public.normalization_logs add column created_at timestamptz default timezone('utc', now());
+alter table public.roasters add column created_at timestamptz default now(), add column is_verified boolean default false;
+alter table public.train_sessions add column entry_mode text, add column multi_type text, add column scoring_mode text,
+  add column session_data jsonb default '{}', add column created_at timestamptz default now();
+
 grant all on all tables in schema public to anon, authenticated, service_role;
 
 do $$ declare t text; begin
