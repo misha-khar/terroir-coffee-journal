@@ -191,8 +191,9 @@ export async function signInWithGoogle(formData?: FormData): Promise<void> {
 export async function signOut(): Promise<never> {
   const supabase = await createClient(); //
 
-  // 1. Terminate the Supabase session
-  await supabase.auth.signOut(); //
+  // 1. End this browser's session only. The default ends every session the
+  // person has, which would also disconnect Claude and their other devices.
+  await supabase.auth.signOut({ scope: 'local' });
 
   // 2. PURGE CACHE: This ensures the Dashboard and Archive 
   // don't show old data if a different user logs in immediately.
