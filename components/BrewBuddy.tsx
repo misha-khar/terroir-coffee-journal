@@ -471,7 +471,7 @@ export default function BrewBuddy({ equipment, entries: initialEntries, initialH
       </section>
 
       {logFor && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/60 backdrop-blur-md p-4" role="dialog" aria-label="Log this coffee">
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/60 backdrop-blur-md panel" role="dialog" aria-label="Log this coffee">
           <LogEntryForm
             experienceLevel={experienceLevel}
             prefillData={prefillFromRecipe(logFor)}

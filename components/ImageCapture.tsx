@@ -185,7 +185,7 @@ export default function ImageCapture({ onExtracted }: ImageCaptureProps) {
             muted
             className="flex-1 w-full object-cover"
           />
-          <div className="flex items-center justify-between px-8 py-8 bg-black">
+          <div className="flex items-center justify-between px-8 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] bg-black">
             {/* Cancel */}
             <button
               type="button"

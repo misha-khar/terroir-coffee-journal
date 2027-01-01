@@ -181,7 +181,7 @@ export default function LogController({ initialLogs, experienceLevel }: LogContr
 
       {/* Overlays */}
       {(isAdding || editingLog) && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-900/40 backdrop-blur-md p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-900/40 backdrop-blur-md panel animate-in fade-in duration-300">
           <LogEntryForm 
             key={editingLog?.id || 'new_discovery'}
             initialData={editingLog} 

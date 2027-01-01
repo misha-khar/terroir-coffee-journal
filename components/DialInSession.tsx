@@ -8,6 +8,7 @@ import DialInPathway, { type PathBrew } from '@/components/DialInPathway'
 import CoffeeSearch from '@/components/CoffeeSearch'
 import ImageCapture from '@/components/ImageCapture'
 import TrainViewSelector from '@/components/TrainViewSelector'
+import { beep, readySound, useScreenAwake } from '@/lib/brew-timer-alerts'
 import { saveDialInSession } from '@/app/actions/dial-in'
 import { saveRecipeToCoffee } from '@/app/actions/brew-buddy'
 import type { ExtractedCoffeeData } from '@/app/actions/image-extract'
@@ -286,23 +287,31 @@ function Timer({ cues, onDrained, testId }: { cues: TimerCue[]; onDrained?: (s: 
   const t = useTimer()
   const { current, next } = cueAt(cues, t.elapsed)
   const lastCue = useRef<number | null>(null)
+  // Stops 10 minutes after the last step, so a forgotten timer doesn't drain the battery.
+  useScreenAwake(t.running && t.elapsed < (cues.at(-1)?.atS ?? 0) + 600)
   useEffect(() => {
     if (!t.running || !current) return
     if (lastCue.current !== current.atS) {
       lastCue.current = current.atS
-      if (current.atS > 0 && typeof navigator !== 'undefined') navigator.vibrate?.(200)
+      if (current.atS > 0) {
+        navigator.vibrate?.(200)
+        beep()
+      }
     }
   }, [current, t.running])
   const started = t.running || t.elapsed > 0
   return (
-    <div className="rounded-[1.5rem] bg-zinc-900 text-white p-5 space-y-4" data-testid={testId}>
+    <div className="relative isolate overflow-hidden rounded-[1.5rem] bg-zinc-900 text-white p-5 space-y-4" data-testid={testId}>
+      {started && current && current.atS > 0 && (
+        <span key={current.atS} aria-hidden="true" data-testid="step-flash" className="animate-step-flash pointer-events-none absolute inset-0 !m-0 -z-10 bg-amber-600" />
+      )}
       <div className="flex items-center justify-between gap-4">
         <span role="timer" aria-label="Elapsed time" className="text-5xl font-black tabular-nums tracking-tight">{formatTime(Math.floor(t.elapsed))}</span>
         <div className="flex gap-2">
           {t.running ? (
             <button type="button" onClick={t.pause} aria-label="Pause timer" className="h-12 w-12 rounded-full bg-white text-zinc-900 flex items-center justify-center"><Pause size={20} /></button>
           ) : (
-            <button type="button" onClick={t.start} aria-label={started ? 'Resume timer' : 'Start timer'} className="h-12 w-12 rounded-full bg-white text-zinc-900 flex items-center justify-center"><Play size={20} /></button>
+            <button type="button" onClick={() => { readySound(); t.start() }} aria-label={started ? 'Resume timer' : 'Start timer'} className="h-12 w-12 rounded-full bg-white text-zinc-900 flex items-center justify-center"><Play size={20} /></button>
           )}
           <button type="button" onClick={() => { t.reset(); lastCue.current = null }} aria-label="Reset timer" className="h-12 w-12 rounded-full border-2 border-white/60 text-white flex items-center justify-center"><RotateCcw size={18} /></button>
         </div>

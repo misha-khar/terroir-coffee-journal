@@ -6,6 +6,7 @@ import SupportModal from "@/components/SupportModal";
 import { createClient } from "@/lib/supabase/server";
 import InstallPrompt from "@/components/InstallPrompt";
 import { ARCHIVE_THEMES } from "@/lib/themes";
+import { LAUNCH_IMAGES } from "@/lib/launch-images";
 
 const VALID_THEME_IDS = new Set(ARCHIVE_THEMES.map(t => t.id));
 const BAR_COLOR = new Map(ARCHIVE_THEMES.map(t => [t.id, t.barColor]));
@@ -36,6 +37,7 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "default",
     title: "Terroir",
+    startupImage: LAUNCH_IMAGES,
   },
   // The preview image comes from app/opengraph-image.tsx (and twitter-image.tsx).
   openGraph: {
@@ -59,6 +61,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Fill the whole iPhone screen; globals.css keeps content off the home bar.
+  viewportFit: "cover",
 };
 
 export default async function RootLayout({

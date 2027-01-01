@@ -232,6 +232,37 @@
   }
 }
 
+/* Pop-up panels: the dimmed layer behind a form or card. Keeps clear of the
+   iPhone's home bar and notch, and holds the page behind still. */
+@utility panel {
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  /* Dragging the dimmed part does nothing; scrolling areas inside still scroll. */
+  touch-action: pinch-zoom;
+}
+html:has(.panel) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+/* Sideways, keep pages clear of the notch. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+/* The iPhone install tip waits until nothing is open on top of the page. */
+html:has(.panel, [role="dialog"], [role="alertdialog"]) .install-tip {
+  display: none;
+}
+
+/* Brew timer: two soft flashes when it's time for the next step. */
+@keyframes step-flash {
+  0%, 50%, 100% { opacity: 0; }
+  15%, 65% { opacity: 1; }
+}
+.animate-step-flash {
+  animation: step-flash 1.6s ease-in-out both;
+}
+
 /* Visible keyboard focus on every form field (WCAG 2.4.7). Many fields use
    `outline-none` for their resting look; this unlayered rule beats it on
    focus only. shadcn inputs (data-slot) keep their own ring. Radios and
