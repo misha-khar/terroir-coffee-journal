@@ -74,6 +74,7 @@ export default function AuthForm({ searchParams }: {
             <input
               name="email"
               type="email"
+              autoComplete="username"
               placeholder="Email Address"
               required
               className="placeholder:text-zinc-600 flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
@@ -105,6 +106,7 @@ export default function AuthForm({ searchParams }: {
             <input
               name="email"
               type="email"
+              autoComplete="username"
               placeholder="Email Address"
               required
               className="placeholder:text-zinc-600 flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
@@ -112,6 +114,7 @@ export default function AuthForm({ searchParams }: {
             <input
               name="password"
               type="password"
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
               placeholder="Password"
               required
               className="placeholder:text-zinc-600 flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"
@@ -120,6 +123,7 @@ export default function AuthForm({ searchParams }: {
               <input
                 name="confirm_password"
                 type="password"
+                autoComplete="new-password"
                 placeholder="Confirm Password"
                 required
                 className="placeholder:text-zinc-600 flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none animate-in fade-in"

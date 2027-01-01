@@ -10,7 +10,7 @@ import { isBlank } from '@/lib/entry-merge'
 import type { CoffeeLog } from './LogEntryForm'
 import {
   X, PencilLine, Globe, MapPin, Heart, Calendar,
-  Tag, MessageSquare, Beaker, Copy, Check, RotateCcw, Star, ShoppingBag
+  Tag, MessageSquare, Beaker, Copy, Check, RotateCcw, Share, Star, ShoppingBag
 } from 'lucide-react'
 import { formatDay } from '@/lib/dates'
 
@@ -50,12 +50,24 @@ export default function CoffeeViewCard({
   const isExpert = ['Home Pro', 'Barista', 'Advanced'].includes(experienceLevel)
   const [copied, setCopied] = useState(false)
 
-  const handleCopy = async () => {
+  // Phones open their share menu, which includes Copy. Computers copy the link.
+  const canShare = typeof navigator !== 'undefined' && !!navigator.share && window.matchMedia('(pointer: coarse)').matches
+
+  const handleShare = async () => {
   if (!log.share_code) return
   
   // Construct the deep link
   const baseUrl = window.location.origin
   const shareUrl = `${baseUrl}/join/${log.share_code}`
+
+  if (canShare) {
+    try {
+      await navigator.share({ title: [log.coffee_name, log.roaster_name].filter(Boolean).join(' by '), url: shareUrl })
+      return
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') return // closed the menu
+    }
+  }
 
   try {
     await navigator.clipboard.writeText(shareUrl) // Copies the full URL
@@ -67,13 +79,13 @@ export default function CoffeeViewCard({
 }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/80 backdrop-blur-md p-4 animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/80 backdrop-blur-md panel animate-in fade-in duration-300">
       <div className="relative w-full max-w-xl rounded-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[85svh] flex flex-col font-sans overflow-hidden">
         
         {/* High-Visibility Header */}
         <header className="flex justify-between items-center p-8 border-b border-border/50 bg-card shrink-0">
           <div className="flex items-center gap-5">
-            <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center text-primary-foreground italic font-black text-xs shadow-lg">
+            <div className="hidden sm:flex h-10 w-10 bg-primary rounded-xl items-center justify-center text-primary-foreground italic font-black text-xs shadow-lg">
               TR
             </div>
             
@@ -81,7 +93,8 @@ export default function CoffeeViewCard({
             {isPublic && log.share_code && (
               <div className="relative">
                 <button 
-                  onClick={handleCopy}
+                  onClick={handleShare}
+                  aria-label={canShare ? `Share this coffee, code ${log.share_code}` : undefined}
                   className={`flex flex-col items-start px-6 py-2.5 rounded-2xl border transition duration-300 ${
                     copied 
                     ? 'bg-primary border-primary text-primary-foreground scale-105 shadow-xl' 
@@ -98,7 +111,7 @@ export default function CoffeeViewCard({
                     {copied ? (
                       <Check size={14} strokeWidth={4} />
                     ) : (
-                      <Copy size={14} className="opacity-20 group-hover:opacity-100 transition-opacity" />
+                      canShare ? <Share size={16} /> : <Copy size={14} className="opacity-20 group-hover:opacity-100 transition-opacity" />
                     )}
                   </div>
                 </button>
@@ -110,14 +123,14 @@ export default function CoffeeViewCard({
             onClick={onClose} 
             aria-label="Close"
             title="Close"
-            className="h-12 w-12 flex items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80 transition"
+            className="h-12 w-12 shrink-0 flex items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80 transition"
           >
             <X size={24} />
           </button>
         </header>
 
         {/* Content Scroll Area */}
-        <div className="flex-1 overflow-y-auto no-scrollbar p-8 space-y-12">
+        <div className="flex-1 overflow-y-auto overscroll-contain no-scrollbar p-8 space-y-12">
           {/* Main Identity */}
           <section className="space-y-4">
             <div className="flex justify-between items-start gap-4">
@@ -293,14 +306,14 @@ export default function CoffeeViewCard({
           <div className="flex gap-3">
             <button
               onClick={onRelog}
-              className="h-24 w-24 rounded-[2.5rem] bg-primary-foreground/10 text-primary-foreground flex flex-col items-center justify-center gap-1 active:scale-95 transition hover:bg-primary-foreground/20 group"
+              className="h-24 w-20 min-[360px]:w-24 rounded-[2.5rem] bg-primary-foreground/10 text-primary-foreground flex flex-col items-center justify-center gap-1 active:scale-95 transition hover:bg-primary-foreground/20 group"
             >
               <RotateCcw size={24} className="group-hover:rotate-[-45deg] transition-transform" />
               <span className="text-[11px] font-black uppercase tracking-widest">Log Again</span>
             </button>
             <button
               onClick={onEdit}
-              className="h-24 w-24 rounded-[2.5rem] bg-primary-foreground text-primary flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95 transition hover:bg-white group"
+              className="h-24 w-20 min-[360px]:w-24 rounded-[2.5rem] bg-primary-foreground text-primary flex flex-col items-center justify-center gap-1 shadow-2xl active:scale-95 transition hover:bg-white group"
             >
               <PencilLine size={24} className="group-hover:rotate-12 transition-transform" />
               <span className="text-[11px] font-black uppercase tracking-widest">Modify</span>

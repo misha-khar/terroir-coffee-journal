@@ -33,9 +33,12 @@ export default async function UpdatePasswordPage({
         )}
 
         <form action={updatePassword} className="grid gap-4">
+          {/* Tells password managers which account the new password is for. */}
+          <input type="email" autoComplete="username" value={user.email ?? ''} readOnly hidden />
           <input
             name="password"
             type="password"
+            autoComplete="new-password"
             placeholder="New Password"
             required
             minLength={6}
@@ -44,6 +47,7 @@ export default async function UpdatePasswordPage({
           <input
             name="confirm_password"
             type="password"
+            autoComplete="new-password"
             placeholder="Confirm New Password"
             required
             className="placeholder:text-zinc-600 flex h-12 w-full rounded-xl border border-input bg-zinc-50 px-4 text-sm font-bold focus:ring-2 focus:ring-zinc-900 outline-none"

@@ -144,11 +144,11 @@ export default function AdminUsersPanel({ users }: Props) {
       {/* Modal */}
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm panel animate-in fade-in duration-200"
           onClick={closeModal}
         >
           <div
-            className="max-h-full w-full max-w-sm overflow-y-auto rounded-[2.5rem] bg-white shadow-2xl border border-zinc-100"
+            className="max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-[2.5rem] bg-white shadow-2xl border border-zinc-100"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}

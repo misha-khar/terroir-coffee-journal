@@ -355,8 +355,8 @@ export default function VoiceCapture({ onExtracted }: VoiceCaptureProps) {
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[9999] bg-black/60 flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-label="Voice log">
-          <div className="w-full max-w-xl rounded-t-[2rem] md:rounded-[2rem] bg-card border border-border p-6 space-y-5 shadow-2xl">
+        <div className="fixed inset-0 z-[9999] bg-black/60 panel !p-0 flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-label="Voice log">
+          <div className="w-full max-w-xl rounded-t-[2rem] md:rounded-[2rem] bg-card border border-border p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5 shadow-2xl">
             <div className="flex items-center justify-between">
               <p className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground italic flex items-center gap-2">
                 <Mic size={14} /> Voice log <span className="text-primary/70">· beta</span>

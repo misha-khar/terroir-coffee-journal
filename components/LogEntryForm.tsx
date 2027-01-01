@@ -339,7 +339,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
   }, [state, onClose, onSaved])
 
   return (
-    <div className="relative w-full max-w-xl rounded-t-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[95svh] flex flex-col font-sans overflow-clip animate-in slide-in-from-bottom duration-500">
+    <div className="relative w-full max-w-xl rounded-t-[2.5rem] md:rounded-[3.5rem] bg-card shadow-2xl border border-border h-[95svh] max-h-full flex flex-col font-sans overflow-clip animate-in slide-in-from-bottom duration-500">
       <header className="flex justify-between items-center p-6 md:p-8 border-b border-border bg-card shrink-0 z-30">
         <h2 className="text-xl md:text-2xl font-black text-foreground italic tracking-tighter uppercase flex items-center gap-3">
           {initialData ? <PencilLine size={24} /> : <Zap size={24} />}
@@ -353,7 +353,7 @@ export default function LogEntryForm({ initialData, prefillData, experienceLevel
         </div>
       </header>
 
-      <form action={formAction} className="flex-1 overflow-y-auto no-scrollbar scroll-smooth flex flex-col">
+      <form action={formAction} className="flex-1 overflow-y-auto overscroll-contain no-scrollbar scroll-smooth flex flex-col">
         {/* Preserve share code when editing so upsert doesn't overwrite it with null */}
         {initialData?.share_code && (
           <input type="hidden" name="share_code" value={initialData.share_code} />

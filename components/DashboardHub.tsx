@@ -125,7 +125,7 @@ export default function DashboardHub({ experienceLevel, pinned, moreCount, admin
       {admin && <FeatureTile tile={admin} />}
 
       {isLogging && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/60 backdrop-blur-md p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-background/60 backdrop-blur-md panel animate-in fade-in duration-300">
           <LogEntryForm
             experienceLevel={experienceLevel}
             initialImportCode={importCode}

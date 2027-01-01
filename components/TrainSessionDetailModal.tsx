@@ -140,7 +140,7 @@ export default function TrainSessionDetailModal({ session, coffeeNames, onClose 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/40 backdrop-blur-md p-4 animate-in fade-in duration-300"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/40 backdrop-blur-md panel animate-in fade-in duration-300"
       onClick={onClose}
     >
       <div
@@ -166,7 +166,7 @@ export default function TrainSessionDetailModal({ session, coffeeNames, onClose 
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto no-scrollbar p-8 space-y-8">
+        <div className="flex-1 overflow-y-auto overscroll-contain no-scrollbar p-8 space-y-8">
           {session.kind === 'flavor' ? (
             <>
               {session.coffeeId && coffeeNames[session.coffeeId] && (
