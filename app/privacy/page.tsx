@@ -26,6 +26,7 @@ export default function PrivacyPage() {
             <li><strong>Your account:</strong> your email address. If you sign in with Google, Google also gives us your name and profile picture. If you use a password, we only store it in scrambled (hashed) form.</li>
             <li><strong>Your journal:</strong> the coffees, ratings, notes, cafés, brews, recipes, equipment and training results you add, and your settings.</li>
             <li><strong>Use of some features:</strong> when you use an AI feature or send feedback, so we can apply fair limits.</li>
+            <li><strong>Blocked accounts:</strong> if we block an account for misuse, we keep a scrambled (hashed) copy of its email address, even after it&apos;s deleted, so it can&apos;t simply sign up again.</li>
             <li><strong>Technical records:</strong> our hosting and sign-in providers keep short-term logs, such as IP address and browser type, for security and fixing problems.</li>
           </ul>
           <p>We don&apos;t sell your data, show ads, or use advertising or analytics trackers.</p>
@@ -36,7 +37,7 @@ export default function PrivacyPage() {
           <p>Other users can&apos;t browse your journal. A few things are shared:</p>
           <ul className="list-disc ml-6 space-y-2 text-zinc-600">
             <li><strong>Share codes:</strong> each coffee has a 5-character code. Another signed-in user who has the code can see that coffee&apos;s name, roaster, origin, flavor notes, process, variety, elevation and caffeine level. They can&apos;t see who you are, your rating or your written notes. Share codes work by default on new accounts. To turn them all off, switch off &ldquo;Public Archive Sharing&rdquo; in Settings.</li>
-            <li><strong>Roaster names:</strong> a roaster you add may join the list of suggestions everyone sees, without your name.</li>
+            <li><strong>Roaster names:</strong> a roaster you add may join the list of suggestions everyone sees, without your name. On Standard accounts, that only happens once a few people have logged it.</li>
             <li><strong>Running the app:</strong> the person who runs Terroir can see account details and how many coffees you&apos;ve logged, and can access stored data when needed to fix a problem. They also see combined totals for coffees across all journals.</li>
           </ul>
         </section>
@@ -72,7 +73,7 @@ export default function PrivacyPage() {
         <section className="space-y-4">
           <h2 className="text-lg font-black uppercase tracking-tight">6. Keeping and deleting your data</h2>
           <p>We keep your data while your account is open. You can delete single coffees at any time, or your whole account under &ldquo;Danger Zone&rdquo; in Settings. Deleting your account removes your profile and journal from our database straight away.</p>
-          <p>A few things can remain: backup copies until they&apos;re replaced, short-term provider logs, usage counts that no longer identify you, roaster names on the shared list, and alerts already sent to our private Discord. You can ask us to delete those alerts, but do so before you delete your account.</p>
+          <p>A few things can remain: backup copies until they&apos;re replaced, short-term provider logs, usage counts that no longer identify you, the scrambled address of a blocked account, roaster names on the shared list, and alerts already sent to our private Discord. You can ask us to delete those alerts, but do so before you delete your account.</p>
         </section>
 
         <section className="space-y-4">

@@ -11,11 +11,12 @@ export default async function PendingPage() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('approved')
+    .select('approved, blocked_at')
     .eq('id', user.id)
     .single()
 
   if (profile?.approved === true) redirect('/dashboard')
+  const blocked = profile?.blocked_at != null
 
   return (
     <div className="min-h-svh bg-white flex flex-col items-center justify-center px-6 font-sans">
@@ -28,10 +29,12 @@ export default async function PendingPage() {
 
         <div className="space-y-4">
           <h1 className="text-3xl font-black italic uppercase tracking-tighter text-zinc-900">
-            You&apos;re on the list.
+            {blocked ? 'This account is closed.' : <>You&apos;re on the list.</>}
           </h1>
           <p className="text-sm font-medium text-zinc-500 leading-relaxed">
-            Your account is pending approval. You&apos;ll receive a sign-in link by email once you&apos;re approved.
+            {blocked
+              ? 'It can no longer be used to sign in to Terroir.'
+              : <>New accounts are waiting for approval at the moment. You&apos;ll get a sign-in link by email once you&apos;re approved.</>}
           </p>
         </div>
 

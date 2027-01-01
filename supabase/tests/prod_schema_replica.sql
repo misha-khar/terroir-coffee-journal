@@ -23,7 +23,8 @@ create table auth.users (
   id uuid primary key,
   email text,
   raw_user_meta_data jsonb default '{}'::jsonb,
-  last_sign_in_at timestamptz
+  last_sign_in_at timestamptz,
+  email_confirmed_at timestamptz
 );
 alter table auth.users owner to supabase_auth_admin;
 -- Supabase grants the postgres role full access to auth.users.

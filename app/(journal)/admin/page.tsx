@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, Users, Zap, Search, Activity, ArrowRight, Clock } from 'lucide-react'
 import {
   getAdminUserStats,
+  getSignupStatus,
   getRecentRoasters,
   getGlobalCatalog,
   getNormalizationFeed,
@@ -14,6 +15,7 @@ import RoasterManager from '@/components/RoasterManager'
 import AdminCatalogFilter from '@/components/AdminCatalogFilter'
 import AdminViewSelector from '@/components/AdminViewSelector'
 import AdminUsersPanel from '@/components/AdminUsersPanel'
+import OpenSignups from '@/components/OpenSignups'
 import PendingUsers from '@/components/PendingUsers'
 import AdminPalateBackfill from '@/components/AdminPalateBackfill'
 
@@ -47,8 +49,10 @@ export default async function AdminPage({
   // Only fetch what the active view needs
   const needsUsers   = view === 'requests' || view === 'users'
   const userStats    = needsUsers ? await getAdminUserStats() : []
-  const pendingUsers = userStats.filter(u => !u.approved && !u.waitlistIgnored)
+  const pendingUsers = userStats.filter(u => !u.approved && !u.waitlistIgnored && !u.blocked)
   const activeUsers  = userStats.filter(u =>  u.approved)
+  const blockedUsers = userStats.filter(u =>  u.blocked)
+  const signups      = view === 'requests' ? await getSignupStatus() : null
 
   const recentRoasters = view === 'roasters' ? await getRecentRoasters() : []
   const catalog        = view === 'catalog'  ? await getGlobalCatalog(query, sort) : []
@@ -85,6 +89,7 @@ export default async function AdminPage({
                 <span className="text-[11px] font-black text-amber-500 uppercase tracking-widest">{pendingUsers.length} Pending</span>
               )}
             </header>
+            <OpenSignups status={signups} />
             <PendingUsers users={pendingUsers.map(({ id, name, email }) => ({ id, name, email }))} />
           </section>
         )}
@@ -99,10 +104,10 @@ export default async function AdminPage({
                 </div>
                 <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">Active Users</h2>
               </div>
-              <span className="text-[11px] font-black text-zinc-500 uppercase tracking-widest">{activeUsers.length} Total</span>
+              <span className="text-[11px] font-black text-zinc-500 uppercase tracking-widest">{activeUsers.length} Total{blockedUsers.length > 0 && ` · ${blockedUsers.length} Blocked`}</span>
             </header>
             <AdminPalateBackfill />
-            <AdminUsersPanel users={activeUsers} />
+            <AdminUsersPanel users={[...activeUsers, ...blockedUsers]} />
           </section>
         )}
 
