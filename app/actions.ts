@@ -20,6 +20,7 @@ import { validateProfileSettings } from '@/lib/profile-settings';
 import type { CoffeePreset } from '@/lib/coffee-presets';
 import { claimUsage } from '@/lib/usage-limit';
 import { coffeeTooLong } from '@/lib/coffee-limits';
+import { safeNextPath } from '@/lib/safe-next-path';
 import { SUPPORT_MESSAGE_MAX, SUPPORT_TYPES } from '@/lib/support';
 
 
@@ -82,19 +83,6 @@ async function ensureApproved(user: User): Promise<void> {
   }
 }
 
-
-/**
- * Returns a safe, same-origin relative redirect target, or '/dashboard' if the
- * candidate is unsafe. Rejects absolute URLs, protocol-relative ('//host') and
- * backslash-smuggled ('/\\host') paths that browsers normalise to another origin.
- */
-function safeNextPath(raw: FormDataEntryValue | null | undefined): string {
-  const next = typeof raw === 'string' ? raw : '';
-  if (!next.startsWith('/')) return '/dashboard';
-  if (next.startsWith('//') || next.startsWith('/\\')) return '/dashboard';
-  if (/[\x00-\x1f]/.test(next)) return '/dashboard';
-  return next;
-}
 
 // --- AUTHENTICATION ACTIONS ---
 
@@ -163,29 +151,6 @@ export async function signup(formData: FormData): Promise<never> {
   }
 
   redirect('/?message=Check your email to confirm your account.');
-}
-
-export async function signInWithGoogle(formData?: FormData): Promise<void> {
-  const supabase = await createClient();
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
-
-  // Validate the redirect target to prevent an open redirect after OAuth.
-  const nextParam = safeNextPath(formData?.get('next'));
-
-  const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(nextParam)}`;
-
-  const { data } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo,
-      queryParams: {
-        access_type: 'offline',
-        prompt: 'consent',
-      },
-    },
-  });
-
-  if (data?.url) redirect(data.url);
 }
 
 export async function signOut(): Promise<never> {
