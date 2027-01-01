@@ -1,10 +1,10 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { google } from '@ai-sdk/google'
-import { generateText } from 'ai'
 import { VARIETIES, PROCESSES } from '@/lib/coffee-data'
 import { claimUsage } from '@/lib/usage-limit'
+import { askAi } from '@/lib/ai-service'
+import { isWebAddress, roasterFromWebAddress } from '@/lib/roaster-match'
 
 export interface ExtractedCoffeeData {
   coffee_name:    string | null
@@ -20,7 +20,7 @@ export interface ExtractedCoffeeData {
   roast_date:     string | null   // YYYY-MM-DD
 }
 
-// Runtime sanitizer — Gemini occasionally returns a string where an array is expected.
+// Runtime sanitizer — the AI occasionally returns a string where an array is expected.
 // Coerce gracefully rather than letting bad shapes corrupt form state.
 function sanitize(raw: unknown): ExtractedCoffeeData {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
@@ -36,10 +36,11 @@ function sanitize(raw: unknown): ExtractedCoffeeData {
   const toArr = (v: unknown): string[] | null => {
     if (v === null || v === undefined) return null
     if (Array.isArray(v)) {
-      const filtered = v.filter((x): x is string => typeof x === 'string' && x.trim() !== '')
+      // Numbers too: some varieties are numbers, such as 74110.
+      const filtered = v.filter(x => typeof x === 'string' || typeof x === 'number').map(x => String(x).trim()).filter(Boolean)
       return filtered.length ? filtered : null
     }
-    // Gemini sometimes returns a single string instead of a one-element array
+    // Sometimes a single string comes back instead of a one-element array
     if (typeof v === 'string') return v.trim() ? [v.trim()] : null
     return null
   }
@@ -64,7 +65,7 @@ function sanitize(raw: unknown): ExtractedCoffeeData {
 }
 
 // Extract the first {...} JSON object from a string, handling markdown fences and
-// any prose Gemini may have prepended/appended.
+// any prose the AI may have prepended/appended.
 function extractJson(text: string): string {
   // Strip markdown code fences (``` or ```json)
   const stripped = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim()
@@ -85,8 +86,8 @@ export async function extractCoffeeFromImage(
   // not via form action, so redirect() would surface as an unhandled exception.
   if (!user) return { data: null, error: 'Not authenticated.' }
 
-  const { data: approvalCheck } = await supabase.from('profiles').select('approved').eq('id', user.id).single()
-  if (!approvalCheck?.approved) return { data: null, error: 'Account pending approval.' }
+  const { data: profile } = await supabase.from('profiles').select('approved, is_admin').eq('id', user.id).single()
+  if (!profile?.approved) return { data: null, error: 'Account pending approval.' }
 
   // Input validation
   if (!Array.isArray(images) || images.length === 0 || images.length > 2) {
@@ -105,15 +106,15 @@ export async function extractCoffeeFromImage(
 
 Fields to extract:
 - coffee_name: string | null
-- roaster_name: string | null
+- roaster_name: string | null  (the name printed on the bag; only if there is no name, just a web address, copy the address exactly, letter by letter)
 - origin_country: string[] | null  (list of country names, e.g. ["Ethiopia"])
-- variety: string[] | null  — match to this list when possible: ${VARIETIES.join(', ')}
+- variety: string[] | null  — match to this list when possible: ${VARIETIES.join(', ')}. Some varieties are numbers, e.g. "74110"; copy those as printed
 - process: string[] | null  — match to this list when possible: ${PROCESSES.join(', ')}
-- flavor_notes: string[] | null  — copy the exact words printed on the bag; do NOT paraphrase or substitute synonyms
+- flavor_notes: string[] | null  — copy the exact words printed on the bag; do NOT paraphrase or substitute synonyms; if the bag repeats them in two languages, use the English ones only
 - notes: string | null  (other useful details: farm, lot, elevation, producer — not tasting copy)
 - altitude: string | null  (growing altitude exactly as printed, e.g. "1,950–2,100 masl")
 - roast_level: string | null  (only if printed, e.g. "Light", "Medium")
-- roast_date: string | null  (roast date as YYYY-MM-DD, only if printed with a full day, month and year)
+- roast_date: string | null  (roast date as YYYY-MM-DD, only if printed with a full day, month and year; a date stamped on its own, e.g. "NOV 10 2026", counts, but not a best-before, expiry or harvest date)
 
 Rules:
 - Return null for any field you cannot confidently read from the image.
@@ -123,26 +124,15 @@ Rules:
 - flavor_notes must be tasting/sensory descriptors only — exclude marketing phrases like "perfect balance" or "single origin".`
 
   try {
-    const { text } = await generateText({
-      model: google('gemini-3.5-flash-lite'),
-      messages: [
-        {
-          role: 'user',
-          content: [
-            ...images.map(b64 => ({
-              type: 'image' as const,
-              image: b64,
-              mimeType: 'image/jpeg' as const,
-            })),
-            { type: 'text', text: prompt },
-          ],
-        },
-      ],
-    })
+    const data = await askAi(
+      { feature: 'scan', prompt, images, isAdmin: profile.is_admin === true, timeoutMs: 8_000 },
+      text => sanitize(JSON.parse(extractJson(text))),
+    )
 
-    // Fix #3 + #4: robust JSON extraction + runtime type sanitization
-    const jsonStr = extractJson(text)
-    const data = sanitize(JSON.parse(jsonStr))
+    if (data.roaster_name && isWebAddress(data.roaster_name)) {
+      const { data: roasters } = await supabase.from('roasters').select('name')
+      data.roaster_name = roasterFromWebAddress(data.roaster_name, (roasters ?? []).map(r => r.name))
+    }
 
     return { data, error: null }
   } catch {

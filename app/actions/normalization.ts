@@ -2,11 +2,10 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { google } from "@ai-sdk/google";
-import { generateText } from "ai";
 import { isPlainRoasterName } from '@/lib/coffee-extract'
 import { ACCESS_TIER, isAdmin, toAccessTier } from '@/lib/access'
 import { claimUsage } from '@/lib/usage-limit'
+import { askAi } from '@/lib/ai-service'
 
 // Cost guard for the AI call: per entry, per hour, counted from
 // normalization_logs (admin-only to users, so read with the service role after
@@ -75,8 +74,8 @@ export async function ghostClerkNormalize(entryId: string) {
     if (await claimUsage(user.id, 'roaster')) return;
 
     // 2. Intelligence: Refined Prompt for stricter matching
-    const { text } = await generateText({
-      model: google("gemini-3.5-flash-lite"),
+    const answer = await askAi({
+      feature: 'roaster', isAdmin: me.is_admin === true, think: true, timeoutMs: 25_000,
       system: `You are a precision data normalizer for a specialty coffee database.
                Your job is to deduplicate entries ONLY when they are clear typos or casing errors.`,
       prompt: `Input: "${rawRoaster}"
@@ -88,11 +87,10 @@ export async function ghostClerkNormalize(entryId: string) {
                   return the input exactly as provided. Do NOT merge distinct specialty coffee brands.
                
                Return the name ONLY.`,
-    });
+    }, text => text.trim().replace(/^"(.*)"$/, '$1'));
 
     // The model may only pick a name already on the list. Anything else means
     // "no match", and the name stays as the user typed it.
-    const answer = text.trim().replace(/^"(.*)"$/, '$1');
     const cleanedName = masterList.find(n => n === answer) ?? rawRoaster;
     const wasChanged = cleanedName !== rawRoaster;
 

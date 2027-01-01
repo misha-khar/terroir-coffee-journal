@@ -44,12 +44,12 @@ export default function PrivacyPage() {
 
         <section className="space-y-4">
           <h2 className="text-lg font-black uppercase tracking-tight">3. AI features</h2>
-          <p>Some features send information to Google&apos;s Gemini AI to do their job:</p>
+          <p>Some features send information to an AI service to do their job. That&apos;s Google&apos;s Gemini, or Cloudflare for some bag photos and roaster names:</p>
           <ul className="list-disc ml-6 space-y-2 text-zinc-600">
             <li><strong>When you choose to use them:</strong> bag photos you scan, voice recordings, text from a roaster&apos;s page you link to, and, for insights, matches and recipes, the relevant parts of your journal such as ratings, notes and equipment.</li>
             <li><strong>Automatically:</strong> when you save a coffee from a roaster we don&apos;t recognize, the roaster&apos;s name is checked for typos.</li>
           </ul>
-          <p>We don&apos;t send your name or email address with these requests, so please don&apos;t put personal details in your notes, photos or recordings. We don&apos;t keep the photos or recordings after they&apos;re read. Google handles what it receives under the <a href="https://ai.google.dev/gemini-api/terms" className="underline underline-offset-2" target="_blank" rel="noreferrer">Gemini API terms</a>. AI can be wrong, so check what it fills in.</p>
+          <p>We don&apos;t send your name or email address with these requests, so please don&apos;t put personal details in your notes, photos or recordings. We don&apos;t keep the photos or recordings after they&apos;re read. Google handles what it receives under the <a href="https://ai.google.dev/gemini-api/terms" className="underline underline-offset-2" target="_blank" rel="noreferrer">Gemini API terms</a>. Cloudflare <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" className="underline underline-offset-2" target="_blank" rel="noreferrer">doesn&apos;t use what it receives to train AI</a>. AI can be wrong, so check what it fills in.</p>
         </section>
 
         <section className="space-y-4">
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
             <li><strong>Supabase:</strong> stores accounts and journals, and handles sign-in.</li>
             <li><strong>Vercel:</strong> hosts the website.</li>
             <li><strong>Resend:</strong> delivers account emails, such as confirmations and password resets.</li>
-            <li><strong>Cloudflare:</strong> checks that sign-ins come from people, not bots. It looks at technical details of your browser and connection.</li>
+            <li><strong>Cloudflare:</strong> checks that sign-ins come from people, not bots, by looking at technical details of your browser and connection. It also reads some bag photos and roaster names, as described above.</li>
             <li><strong>Google:</strong> provides Google sign-in, if you use it, and the AI features above.</li>
             <li><strong>Discord:</strong> delivers private alerts to the person who runs Terroir. They include your email address when you sign up, ask for AI access or send feedback, along with your message.</li>
             <li><strong>Claude, by Anthropic:</strong> only if this feature is available to you and you connect it. It can then read and add to your journal until you disconnect it in Settings.</li>
