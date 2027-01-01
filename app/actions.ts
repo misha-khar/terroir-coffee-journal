@@ -307,8 +307,10 @@ export async function deleteAccount() {
     return { error: "Couldn't delete your account. Please try again." };
   }
 
-  // Redirecting on success
-  redirect('/login');
+  // The account is gone; clear this browser's sign-in too.
+  await supabase.auth.signOut({ scope: 'local' });
+  revalidatePath('/', 'layout');
+  redirect(`/?message=${encodeURIComponent('Your account and journal have been deleted.')}`);
 }
 
 // --- JOURNAL (COFFEE LOG) ACTIONS ---
@@ -915,38 +917,58 @@ export async function getAdminUserStats() {
   }));
 }
 
-export async function approveUser(formData: FormData): Promise<void> {
-  const supabase = await createClient();
+const USER_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Emails an approved user their sign-in link. Returns false if it wasn't sent.
+ *
+ * Sent with the server key: there's no robot check to pass on someone else's
+ * behalf, and the link then works in any browser (app/auth/welcome), not just
+ * the one that asked for it.
+ */
+async function emailSignInLink(userId: string): Promise<boolean> {
+  try {
+    const { auth } = createAdminClient();
+    const { data, error: lookupError } = await auth.admin.getUserById(userId);
+    if (lookupError) throw lookupError;
+    const email = data.user.email;
+    if (!email) return false;
+
+    const emailRedirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/welcome`;
+    // Asking for a sign-in link wipes the password of someone who hasn't
+    // confirmed their email yet, so they get their confirmation link again.
+    const { error } = data.user.email_confirmed_at
+      ? await auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo } })
+      : await auth.resend({ type: 'signup', email, options: { emailRedirectTo } });
+    if (error) console.error('Approval email failed:', error.code ?? error.message);
+    return !error;
+  } catch (err) {
+    console.error('Approval email failed:', err instanceof Error ? err.message : err);
+    return false;
+  }
+}
+
+export type ApproveResult = { ok: true; emailed: boolean } | { ok: false; error: string }
+
+/** Approve a user and email them. For someone already approved, just sends the email again. */
+export async function approveUser(targetId: string): Promise<ApproveResult> {
   const user = await getAuthUser();
   await ensureAdmin(user);
 
-  const targetId = String(formData.get('user_id') ?? '');
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId)) return;
-
-  const { data: existing } = await supabase
-    .from('profiles')
-    .select('email, approved')
-    .eq('id', targetId)
-    .single();
-
-  if (!existing) return;
-  if (existing.approved) { revalidatePath('/admin'); return; }
+  if (typeof targetId !== 'string' || !USER_ID_RE.test(targetId)) return { ok: false, error: 'Invalid user ID.' };
 
   const adminClient = createAdminClient();
-  const { error: updateError } = await adminClient.from('profiles').update({ approved: true }).eq('id', targetId);
-  if (updateError) throw new Error(`Failed to approve user: ${updateError.message}`);
-
-  if (existing.email) {
-    await supabase.auth.signInWithOtp({
-      email: existing.email,
-      options: {
-        shouldCreateUser: false,
-        emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/dashboard`,
-      },
-    });
+  const { data: updated, error } = await adminClient
+    .from('profiles').update({ approved: true }).eq('id', targetId).select('id');
+  if (error) {
+    console.error('Approval failed:', error.message);
+    return { ok: false, error: "Couldn't approve them. Please try again." };
   }
+  if (!updated?.length) return { ok: false, error: 'That account no longer exists.' };
 
+  const emailed = await emailSignInLink(targetId);
   revalidatePath('/admin');
+  return { ok: true, emailed };
 }
 
 export async function dismissWaitlistUser(formData: FormData): Promise<void> {

@@ -2,20 +2,19 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Users, Zap, Search, Activity, ArrowRight, Clock, X } from 'lucide-react'
+import { ArrowLeft, Users, Zap, Search, Activity, ArrowRight, Clock } from 'lucide-react'
 import {
   getAdminUserStats,
   getRecentRoasters,
   getGlobalCatalog,
   getNormalizationFeed,
   undoNormalization,
-  approveUser,
-  dismissWaitlistUser,
 } from '@/app/actions'
 import RoasterManager from '@/components/RoasterManager'
 import AdminCatalogFilter from '@/components/AdminCatalogFilter'
 import AdminViewSelector from '@/components/AdminViewSelector'
 import AdminUsersPanel from '@/components/AdminUsersPanel'
+import PendingUsers from '@/components/PendingUsers'
 import AdminPalateBackfill from '@/components/AdminPalateBackfill'
 
 // Profile backfill makes AI calls; give its server action room to finish.
@@ -86,49 +85,7 @@ export default async function AdminPage({
                 <span className="text-[11px] font-black text-amber-500 uppercase tracking-widest">{pendingUsers.length} Pending</span>
               )}
             </header>
-            <div className="rounded-[2.5rem] border border-zinc-100 bg-white overflow-hidden shadow-sm">
-              {pendingUsers.length > 0 ? (
-                pendingUsers.map((u) => (
-                  <div key={u.id} className="px-8 py-6 border-b border-zinc-50 last:border-0 flex items-center gap-4 hover:bg-zinc-50/50 transition-colors">
-                    <div className="space-y-1 min-w-0 flex-1">
-                      <span className="text-sm font-black uppercase italic tracking-tight text-zinc-900 block truncate">{u.name}</span>
-                      <p className="text-[11px] font-bold text-zinc-500 font-mono truncate">{u.email}</p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {/* Dismiss */}
-                      <form action={async (formData) => {
-                        'use server'
-                        await dismissWaitlistUser(formData)
-                      }}>
-                        <input type="hidden" name="user_id" value={u.id} />
-                        <button
-                          type="submit"
-                          title="Dismiss"
-                          className="h-9 w-9 flex items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-700 active:scale-95 transition"
-                        >
-                          <X size={14} />
-                        </button>
-                      </form>
-                      {/* Approve */}
-                      <form action={async (formData) => {
-                        'use server'
-                        await approveUser(formData)
-                      }}>
-                        <input type="hidden" name="user_id" value={u.id} />
-                        <button
-                          type="submit"
-                          className="px-5 py-2.5 rounded-xl bg-zinc-900 text-white text-[11px] font-black uppercase tracking-widest hover:bg-zinc-700 active:scale-95 transition shadow-md"
-                        >
-                          Approve
-                        </button>
-                      </form>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="p-16 text-center text-[11px] font-black uppercase tracking-widest text-zinc-500 italic">No pending requests.</div>
-              )}
-            </div>
+            <PendingUsers users={pendingUsers.map(({ id, name, email }) => ({ id, name, email }))} />
           </section>
         )}
 

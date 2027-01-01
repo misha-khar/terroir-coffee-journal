@@ -7,9 +7,9 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 
 /** AI calls in any 24 hours, by everyone together. Real use is under 30 a day. */
-export const AI_CALLS_PER_DAY_EVERYONE = 400
-/** AI calls in any 24 hours, per person. A full palate rebuild can take 11. */
-export const AI_CALLS_PER_DAY = 100
+export const AI_CALLS_PER_DAY_EVERYONE = 150
+/** AI calls in any 24 hours, per person and bucket (below). A full palate rebuild can take 11. */
+export const AI_CALLS_PER_DAY = 30
 
 const BUCKETS = {
   // Everything a person asks the AI for shares one allowance.

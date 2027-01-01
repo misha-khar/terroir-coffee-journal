@@ -6,10 +6,10 @@ import DashboardHub from '@/components/DashboardHub'
 import { Settings, LogOut } from 'lucide-react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation' // Added for session handling
-import UpdatesSplash from '@/components/UpdatesSplash' 
+import WelcomeDialog from '@/components/WelcomeDialog'
 import { noticeFrom } from '@/lib/notices'
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ error?: string | string[]; message?: string | string[] }> }) {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ error?: string | string[]; message?: string | string[]; import?: string | string[]; log?: string | string[] }> }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -29,7 +29,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id),
   ])
-  const notice = noticeFrom(await searchParams)
+  const params = await searchParams
+  const notice = noticeFrom(params)
 
   // Fallback to defaults if profile sync is pending
   const displayName = profile?.screen_name || 'Taster'
@@ -64,7 +65,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </nav>
 
       <main className="flex-1 mx-auto max-w-2xl w-full px-6 py-12 md:py-24">
-        <UpdatesSplash />
+        {/* New users only. Waits if they came to add a friend's coffee. */}
+        {entryCount === 0 && <WelcomeDialog hold={!!(params.import || params.log)} />}
         <header className="mb-16 space-y-4">
           <h1 className="text-6xl md:text-8xl font-black italic uppercase tracking-tighter leading-[0.85]">
             The<br />Journal
