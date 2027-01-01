@@ -9,6 +9,9 @@ import { AlertCircle, CheckCircle2 } from "lucide-react"
 
 type Mode = 'login' | 'signup' | 'reset'
 
+// Full width and at least 48px tall, so they're easy to hit with a thumb.
+const SWITCH_BUTTON = 'h-auto min-h-12 w-full touch-manipulation whitespace-normal rounded-xl text-xs font-black uppercase tracking-wider'
+
 function SubmitButton({ checking, label, busyLabel, formAction }: {
   checking: boolean
   label: string
@@ -82,13 +85,14 @@ export default function AuthForm({ searchParams }: {
               <SubmitButton checking={robotCheck === 'checking'} label="Send Reset Link" busyLabel="Sending..." />
             </>
           )}
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => setMode('login')}
-            className="text-zinc-500 hover:text-zinc-900 text-[11px] font-black uppercase tracking-widest transition-colors"
+            className={SWITCH_BUTTON}
           >
             Back to sign in
-          </button>
+          </Button>
         </form>
       )}
 
@@ -133,23 +137,25 @@ export default function AuthForm({ searchParams }: {
               busyLabel="Loading..."
             />
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               {mode === 'login' && (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => setMode('reset')}
-                  className="text-zinc-500 hover:text-zinc-900 text-[11px] font-black uppercase tracking-widest transition-colors"
+                  className={SWITCH_BUTTON}
                 >
                   Forgot password?
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
-                className="text-zinc-500 hover:text-zinc-900 text-[11px] font-black uppercase tracking-widest transition-colors"
+                className={SWITCH_BUTTON}
               >
                 {mode === 'login' ? 'Create an account' : 'Already have an account? Sign in'}
-              </button>
+              </Button>
             </div>
           </div>
         </form>
