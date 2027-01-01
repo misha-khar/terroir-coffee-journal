@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { X, Zap, FlaskConical, ShieldCheck, Check, Hand } from 'lucide-react'
-import { setUserAccessTier } from '@/app/actions'
+import { X, Zap, FlaskConical, ShieldCheck, Check, Hand, Ban } from 'lucide-react'
+import { setUserAccessTier, setUserBlocked } from '@/app/actions'
 import { ACCESS_TIER, ACCESS_TIERS, ACCESS_TIER_LABEL, type AccessTier } from '@/lib/access'
 
 const TIER_DESCRIPTION: Record<AccessTier, string> = {
@@ -18,6 +18,7 @@ interface UserStat {
   name: string
   accessTier: AccessTier
   isAdmin: boolean
+  blocked: boolean
   aiRequestedAt: string | null
   entryCount: number
 }
@@ -32,11 +33,13 @@ export default function AdminUsersPanel({ users }: Props) {
   const [localTier, setLocalTier] = useState<AccessTier>(ACCESS_TIER.GLOBAL)
   const [isPending, setIsPending] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [confirmBlock, setConfirmBlock] = useState(false)
 
   function openModal(u: UserStat) {
     setSelected(u)
     setLocalTier(u.accessTier)
     setSaveError(null)
+    setConfirmBlock(false)
   }
 
   function closeModal() {
@@ -67,6 +70,23 @@ export default function AdminUsersPanel({ users }: Props) {
     setIsPending(false)
   }
 
+  async function handleBlock(blocked: boolean) {
+    if (!selected || isPending) return
+    setIsPending(true)
+    setSaveError(null)
+    try {
+      const result = await setUserBlocked(selected.id, blocked)
+      if (result.error) setSaveError(result.error)
+      else {
+        router.refresh()
+        setSelected(null)
+      }
+    } catch {
+      setSaveError("Couldn't reach the server. Please try again.")
+    }
+    setIsPending(false)
+  }
+
   const isDirty = selected !== null && localTier !== selected.accessTier
 
   return (
@@ -82,6 +102,11 @@ export default function AdminUsersPanel({ users }: Props) {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-black uppercase italic tracking-tight text-zinc-900">{u.name}</span>
+                  {u.blocked && (
+                    <span className="bg-red-100 text-red-800 text-[11px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
+                      <Ban size={8} /> Blocked
+                    </span>
+                  )}
                   {u.aiRequestedAt && u.accessTier === ACCESS_TIER.GLOBAL && !u.isAdmin && (
                     <span className="bg-amber-100 text-amber-800 text-[11px] font-black px-2 py-0.5 rounded-full uppercase tracking-[0.1em] flex items-center gap-1">
                       <Hand size={8} /> Requested AI
@@ -123,7 +148,7 @@ export default function AdminUsersPanel({ users }: Props) {
           onClick={closeModal}
         >
           <div
-            className="w-full max-w-sm rounded-[2.5rem] bg-white shadow-2xl border border-zinc-100 overflow-hidden"
+            className="max-h-full w-full max-w-sm overflow-y-auto rounded-[2.5rem] bg-white shadow-2xl border border-zinc-100"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -187,6 +212,34 @@ export default function AdminUsersPanel({ users }: Props) {
               {saveError && (
                 <p className="text-[11px] font-bold text-red-500 uppercase tracking-widest text-center">{saveError}</p>
               )}
+
+              {/* Block */}
+              {!selected.isAdmin && (selected.blocked || confirmBlock ? (
+                <div className="space-y-3 rounded-[1.25rem] border border-red-200 bg-red-50 p-4">
+                  <p className="text-sm font-bold text-red-900">
+                    {selected.blocked
+                      ? 'This account is blocked. Unblocking lets them back into their journal.'
+                      : 'They lose access straight away and can’t sign up again with this email. Their journal is kept.'}
+                  </p>
+                  <div className="flex gap-3">
+                    {!selected.blocked && (
+                      <button type="button" disabled={isPending} onClick={() => setConfirmBlock(false)}
+                        className="h-11 flex-1 rounded-xl border border-red-200 bg-white text-[11px] font-black uppercase tracking-widest text-zinc-700 disabled:opacity-50">
+                        Keep
+                      </button>
+                    )}
+                    <button type="button" disabled={isPending} onClick={() => handleBlock(!selected.blocked)}
+                      className="h-11 flex-1 rounded-xl bg-red-700 text-[11px] font-black uppercase tracking-widest text-white hover:bg-red-800 disabled:opacity-50">
+                      {selected.blocked ? 'Unblock' : 'Yes, block'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button type="button" disabled={isPending} onClick={() => setConfirmBlock(true)}
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 text-[11px] font-black uppercase tracking-widest text-red-700 hover:bg-red-50 disabled:opacity-50">
+                  <Ban size={12} /> Block this account
+                </button>
+              ))}
 
               {/* Actions */}
               <div className="flex gap-3">

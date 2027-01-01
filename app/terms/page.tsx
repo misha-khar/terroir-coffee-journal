@@ -22,7 +22,7 @@ export default function TermsPage() {
 
         <section className="space-y-4">
           <h2 className="text-lg font-black uppercase tracking-tight">1. Your account</h2>
-          <p>You must be at least 13, or older if your country requires it to use online services on your own. Keep your sign-in details to yourself. New accounts need approval, and we may turn down a request.</p>
+          <p>You must be at least 13, or older if your country requires it to use online services on your own. Keep your sign-in details to yourself. We may limit how many new accounts open each day, so you might have to wait for approval, and we may turn down a request.</p>
         </section>
 
         <section className="space-y-4">
@@ -34,7 +34,7 @@ export default function TermsPage() {
             <li>overload the service, get around its limits, or use it through bots we haven&apos;t provided</li>
             <li>share offensive content in names or share codes</li>
           </ul>
-          <p>We may pause or close accounts that do.</p>
+          <p>We may block or close accounts that do.</p>
         </section>
 
         <section className="space-y-4">

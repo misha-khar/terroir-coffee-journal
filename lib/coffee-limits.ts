@@ -36,3 +36,14 @@ export function coffeeTooLong(entry: Record<string, unknown>): string | null {
   }
   return null
 }
+
+/**
+ * What to tell someone who has reached a storage limit, or null for any other
+ * error. The limits are in supabase/migrations/20270101160000_open_signups.sql.
+ */
+export function storageLimitMessage(error: { message?: string } | null | undefined): string | null {
+  const m = error?.message ?? ''
+  if (m.includes('storage_limit_day')) return "You've added a lot of coffees today, which is the daily limit. Your entry wasn't saved. Try again tomorrow."
+  if (m.includes('storage_limit_total') || m.includes('storage_limit_size')) return 'Your journal is full. Delete some old entries, then save again.'
+  return null
+}

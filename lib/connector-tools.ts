@@ -10,6 +10,7 @@ import { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { BREW_FIELDS, BREW_LIST_MAX, bestBrew, brewSpecs, checkNewBrew, cleanLine, formatTime, isDay, sameCoffee, toBrews, BREW_COLUMNS, type Brew } from '@/lib/brews'
 import { addBrew, changeBrew, isUuid, listEntries, readBrews, type CoffeeRef, type Result } from '@/lib/brews-server'
+import { storageLimitMessage } from '@/lib/coffee-limits'
 import { generateCleanCode, slugify } from '@/lib/utils'
 
 interface Entry extends CoffeeRef {
@@ -123,7 +124,12 @@ export async function addCoffee(db: SupabaseClient, userId: string, input: z.inf
   for (let attempt = 0; attempt < 4; attempt++) {
     const { data, error } = await db.from('coffee_entries').insert({ ...row, ...(id && { id }), share_code: generateCleanCode(5) }).select(ENTRY_COLUMNS).single()
     if (!error) return { coffee: describe(data as unknown as Entry), already_in_journal: false }
-    if (error.code !== '23505') { console.error('Connector coffee save failed:', error.message); break }
+    if (error.code !== '23505') {
+      console.error('Connector coffee save failed:', error.message)
+      const full = storageLimitMessage(error)
+      if (full) return { error: full }
+      break
+    }
     // Taken: either the share code (try another) or the id (a copy of this request got there first).
     if (id) {
       const { data: first } = await db.from('coffee_entries').select(ENTRY_COLUMNS).eq('id', id).eq('user_id', userId).maybeSingle()

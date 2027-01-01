@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { notifyNewUserPendingApproval } from '@/lib/discord';
+import { notifyNewUser } from '@/lib/discord';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
@@ -19,7 +19,7 @@ import { BREW_METHODS } from '@/lib/coffee-data';
 import { validateProfileSettings } from '@/lib/profile-settings';
 import type { CoffeePreset } from '@/lib/coffee-presets';
 import { claimUsage } from '@/lib/usage-limit';
-import { coffeeTooLong } from '@/lib/coffee-limits';
+import { coffeeTooLong, storageLimitMessage } from '@/lib/coffee-limits';
 import { safeNextPath } from '@/lib/safe-next-path';
 import { SUPPORT_MESSAGE_MAX, SUPPORT_TYPES } from '@/lib/support';
 
@@ -147,7 +147,7 @@ export async function signup(formData: FormData): Promise<never> {
   const createdRecently = data.user?.created_at &&
     Date.now() - new Date(data.user.created_at).getTime() < 60_000
   if (createdRecently) {
-    notifyNewUserPendingApproval(email, 'Email')
+    notifyNewUser(email, 'Email', 'confirming')
   }
 
   redirect('/?message=Check your email to confirm your account.');
@@ -389,7 +389,7 @@ export async function upsertCoffeeLog(
 
   if (error) {
     console.error('Coffee save failed:', error.message);
-    return { error: "Couldn't save — please try again." };
+    return { error: storageLimitMessage(error) ?? "Couldn't save — please try again." };
   }
 
   // 6. GHOST CLERK TRIGGER: Run AI in the background
@@ -856,7 +856,7 @@ export async function getAdminUserStats() {
   type Row = Record<string, unknown>
   const primary = await supabase
     .from('profiles')
-    .select(`id, email, screen_name, access_tier, is_admin, approved, waitlist_ignored, ai_access_requested_at, coffee_entries:coffee_entries(count)`)
+    .select(`id, email, screen_name, access_tier, is_admin, approved, waitlist_ignored, blocked_at, ai_access_requested_at, coffee_entries:coffee_entries(count)`)
     .order('created_at', { ascending: false })
 
   const fallback = primary.error
@@ -878,6 +878,7 @@ export async function getAdminUserStats() {
     aiRequestedAt: (p.ai_access_requested_at as string | null) ?? null,
     approved: p.approved as boolean ?? false,
     waitlistIgnored: p.waitlist_ignored as boolean ?? false,
+    blocked: p.blocked_at != null,
     entryCount: ((p.coffee_entries as { count: number }[] | null)?.[0]?.count) ?? 0,
   }));
 }
@@ -924,16 +925,60 @@ export async function approveUser(targetId: string): Promise<ApproveResult> {
 
   const adminClient = createAdminClient();
   const { data: updated, error } = await adminClient
-    .from('profiles').update({ approved: true }).eq('id', targetId).select('id');
+    .from('profiles').update({ approved: true }).eq('id', targetId).is('blocked_at', null).select('id');
   if (error) {
     console.error('Approval failed:', error.message);
     return { ok: false, error: "Couldn't approve them. Please try again." };
   }
-  if (!updated?.length) return { ok: false, error: 'That account no longer exists.' };
+  if (!updated?.length) return { ok: false, error: 'That account is blocked or no longer exists.' };
 
   const emailed = await emailSignInLink(targetId);
   revalidatePath('/admin');
   return { ok: true, emailed };
+}
+
+export interface SignupStatus { open: boolean; perDay: number; joinedToday: number }
+
+/** Whether new people get in without approval, and how many have today. Null if it can't be read. */
+export async function getSignupStatus(): Promise<SignupStatus | null> {
+  await ensureAdmin(await getAuthUser());
+  const admin = createAdminClient();
+  const [settings, joined] = await Promise.all([
+    admin.from('app_settings').select('open_signups, open_signups_per_day').single(),
+    admin.from('usage_log').select('id', { count: 'exact', head: true })
+      .eq('bucket', 'signup').gt('used_at', new Date(Date.now() - 86_400_000).toISOString()),
+  ]);
+  if (settings.error || joined.error) {
+    console.error('Sign-up settings failed to load:', (settings.error ?? joined.error)?.message);
+    return null;
+  }
+  return { open: settings.data.open_signups, perDay: settings.data.open_signups_per_day, joinedToday: joined.count ?? 0 };
+}
+
+export async function setOpenSignups(open: boolean): Promise<{ error?: string }> {
+  await ensureAdmin(await getAuthUser());
+  if (typeof open !== 'boolean') return { error: 'Invalid setting.' };
+  const { data, error } = await createAdminClient().from('app_settings')
+    .update({ open_signups: open, updated_at: new Date().toISOString() }).eq('id', true).select('id');
+  if (error || !data?.length) {
+    console.error('Sign-up setting not saved:', error?.message);
+    return { error: "Couldn't change it. Please try again." };
+  }
+  revalidatePath('/admin');
+  return {};
+}
+
+/** Block an account (and its address, if they delete it and sign up again), or let it back in. */
+export async function setUserBlocked(targetId: string, blocked: boolean): Promise<{ error?: string }> {
+  await ensureAdmin(await getAuthUser());
+  if (typeof targetId !== 'string' || !USER_ID_RE.test(targetId) || typeof blocked !== 'boolean') return { error: 'Invalid request.' };
+  const { data, error } = await createAdminClient().rpc('set_user_blocked', { p_user: targetId, p_blocked: blocked });
+  if (error) console.error('Blocking failed:', error.message);
+  if (error) return { error: `Couldn't ${blocked ? 'block' : 'unblock'} them. Please try again.` };
+  if (data === 'admin') return { error: "Admins can't be blocked." };
+  if (data !== 'ok') return { error: 'That account no longer exists.' };
+  revalidatePath('/admin');
+  return {};
 }
 
 export async function dismissWaitlistUser(formData: FormData): Promise<void> {

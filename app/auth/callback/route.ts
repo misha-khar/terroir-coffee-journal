@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { notifyNewUserPendingApproval } from '@/lib/discord'
+import { notifyNewUser } from '@/lib/discord'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
@@ -14,17 +14,17 @@ export async function GET(request: Request) {
     if (!error) {
       const { data: { user } } = await supabase.auth.getUser()
 
-      // Notify Discord when a new OAuth user signs up.
-      // `isOAuth` excludes email/password users (handled in the signup action) and
-      // password-reset flows (those have provider='email'). The !nextParam guard is
-      // intentionally removed so deep-link arrivals (e.g. /join/CODE → Google OAuth)
-      // are also captured.
+      // Tell Discord about new people: everyone who signs up with Google, and
+      // anyone who has just confirmed their email but still needs approval
+      // (the signup action already reported them as confirming).
       if (user) {
-        const ageMs = Date.now() - new Date(user.created_at).getTime()
-        const isNewUser = ageMs < 5 * 60 * 1000
+        const within = (t: string | undefined, minutes: number) => !!t && Date.now() - new Date(t).getTime() < minutes * 60_000
         const isOAuth = user.app_metadata?.provider !== 'email'
-        if (isNewUser && isOAuth) {
-          notifyNewUserPendingApproval(user.email ?? 'unknown', 'Google OAuth')
+        if (isOAuth ? within(user.created_at, 5) : within(user.email_confirmed_at, 5)) {
+          const { data: profile } = await supabase.from('profiles').select('approved, blocked_at').eq('id', user.id).maybeSingle()
+          if (isOAuth || (!profile?.approved && !profile?.blocked_at)) {
+            notifyNewUser(user.email ?? 'unknown', isOAuth ? 'Google OAuth' : 'Email', profile?.approved ? 'joined' : 'waiting')
+          }
         }
       }
 
@@ -47,5 +47,5 @@ export async function GET(request: Request) {
   }
 
   // Return the user to an error page with instructions
-  return NextResponse.redirect(`${origin}/?error=${encodeURIComponent('That link has expired or is invalid. Please try again.')}`)
+  return NextResponse.redirect(`${origin}/?error=${encodeURIComponent("That link didn't sign you in. If you just confirmed your email, sign in with your password. Otherwise, ask for a new link.")}`)
 }

@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { isPlainRoasterName } from '@/lib/coffee-extract'
+import { ACCESS_TIER, isAdmin, toAccessTier } from '@/lib/access'
 import { claimUsage } from '@/lib/usage-limit'
 
 // Cost guard for the AI call: per entry, per hour, counted from
@@ -18,6 +19,14 @@ async function underEntryLimit(admin: ReturnType<typeof createAdminClient>, entr
     .eq('entry_id', entryId).gte('created_at', since)
   if (error) console.error('Normalization limit check failed:', error.message)
   return !error && (count ?? 0) < MAX_RUNS_PER_ENTRY_PER_HOUR
+}
+
+const PEOPLE_TO_LIST_ROASTER = 3
+
+async function loggedByEnough(admin: ReturnType<typeof createAdminClient>, roaster: string): Promise<boolean> {
+  const { data, error } = await admin.from('coffee_entries').select('user_id').eq('roaster_name', roaster).limit(1000)
+  if (error) console.error('Roaster check failed:', error.message)
+  return new Set((data ?? []).map(r => r.user_id)).size >= PEOPLE_TO_LIST_ROASTER
 }
 
 const slugify = (str: string) =>
@@ -39,7 +48,7 @@ export async function ghostClerkNormalize(entryId: string) {
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!UUID_RE.test(entryId)) return;
 
-    const { data: me } = await supabase.from('profiles').select('approved').eq('id', user.id).single();
+    const { data: me } = await supabase.from('profiles').select('approved, is_admin, access_tier').eq('id', user.id).single();
     if (me?.approved !== true) return;
 
     const { data: entry } = await supabase
@@ -116,6 +125,10 @@ export async function ghostClerkNormalize(entryId: string) {
         .eq('id', entryId)
         .eq('user_id', user.id);
     }
+
+    // A name the list doesn't have would be suggested to everyone. From a Standard
+    // account, which anyone can open, it waits until a few people have logged it.
+    if (!masterList.includes(cleanedName) && !isAdmin(me) && toAccessTier(me.access_tier) === ACCESS_TIER.GLOBAL && !(await loggedByEnough(admin, cleanedName))) return;
 
     // 2. UPSERT ROASTER: Now including an 'is_verified' flag for the UI
     const { error: roasterError } = await admin.from('roasters').upsert({ 
