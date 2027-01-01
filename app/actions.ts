@@ -12,6 +12,7 @@ import { generateCleanCode, slugify } from '@/lib/utils';
 import { canUse, parseAccessTier, toAccessTier, AI_ACCESS_MIN_ENTRIES } from '@/lib/access';
 import { waitUntil } from '@vercel/functions';
 import { ghostClerkNormalize } from './actions/normalization';
+import { CLOUDFLARE_AI_MODES, type AiServiceStatus, type CloudflareAiMode } from '@/lib/ai-settings';
 import { ensurePalateProfile } from '@/lib/palate-server';
 import { indexEntries, highlightIds } from '@/lib/palate';
 import { profileContext } from '@/lib/palate-ai';
@@ -962,6 +963,38 @@ export async function setOpenSignups(open: boolean): Promise<{ error?: string }>
     .update({ open_signups: open, updated_at: new Date().toISOString() }).eq('id', true).select('id');
   if (error || !data?.length) {
     console.error('Sign-up setting not saved:', error?.message);
+    return { error: "Couldn't change it. Please try again." };
+  }
+  revalidatePath('/admin');
+  return {};
+}
+
+/** Who gets Cloudflare AI, and how each service did this week. Null if it can't be read. */
+export async function getAiServiceStatus(): Promise<AiServiceStatus | null> {
+  await ensureAdmin(await getAuthUser());
+  const admin = createAdminClient();
+  const [settings, week] = await Promise.all([
+    admin.from('app_settings').select('cloudflare_ai').single(),
+    admin.rpc('ai_service_week'),
+  ]);
+  if (settings.error || week.error) {
+    console.error('Cloudflare AI setting failed to load:', (settings.error ?? week.error)?.message);
+    return null;
+  }
+  return {
+    mode: settings.data.cloudflare_ai,
+    hasKeys: Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_AI_TOKEN),
+    week: week.data ?? [],
+  };
+}
+
+export async function setCloudflareAi(mode: CloudflareAiMode): Promise<{ error?: string }> {
+  await ensureAdmin(await getAuthUser());
+  if (!CLOUDFLARE_AI_MODES.includes(mode)) return { error: 'Invalid setting.' };
+  const { data, error } = await createAdminClient().from('app_settings')
+    .update({ cloudflare_ai: mode, updated_at: new Date().toISOString() }).eq('id', true).select('id');
+  if (error || !data?.length) {
+    console.error('Cloudflare AI setting not saved:', error?.message);
     return { error: "Couldn't change it. Please try again." };
   }
   revalidatePath('/admin');

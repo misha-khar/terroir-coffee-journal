@@ -45,3 +45,14 @@ Protects email sign-in, sign-up and password reset. Off until it is set up, in t
 
 Never do step 3 before step 2 is live, or nobody can sign in with a password. To turn it off, undo step 3 first.
 Supabase is shared by all environments, so password sign-in on preview and local builds then needs a working key as well.
+
+## Cloudflare AI for bag scans
+
+Bag scans and roaster-name clean-up can run on Cloudflare Workers AI, which has a free daily allowance. Gemini takes over if Cloudflare fails, is slow or runs out. Off until it is set up, in this order:
+
+1. Run the `cloudflare_ai` migration.
+2. In Cloudflare, under Workers AI → Use REST API, create a Workers AI API token and copy the account ID.
+3. In Vercel, set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN` (as a sensitive value) for Production, then redeploy.
+4. In Admin → AI Roaster Cleanup, choose **Admins** to try it yourself, then **Everyone**.
+
+To turn it off, choose **Off** there. No redeploy is needed.

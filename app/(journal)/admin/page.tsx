@@ -6,6 +6,7 @@ import { ArrowLeft, Users, Zap, Search, Activity, ArrowRight, Clock } from 'luci
 import {
   getAdminUserStats,
   getSignupStatus,
+  getAiServiceStatus,
   getRecentRoasters,
   getGlobalCatalog,
   getNormalizationFeed,
@@ -16,6 +17,7 @@ import AdminCatalogFilter from '@/components/AdminCatalogFilter'
 import AdminViewSelector from '@/components/AdminViewSelector'
 import AdminUsersPanel from '@/components/AdminUsersPanel'
 import OpenSignups from '@/components/OpenSignups'
+import CloudflareAi from '@/components/CloudflareAi'
 import PendingUsers from '@/components/PendingUsers'
 import AdminPalateBackfill from '@/components/AdminPalateBackfill'
 
@@ -57,6 +59,7 @@ export default async function AdminPage({
   const recentRoasters = view === 'roasters' ? await getRecentRoasters() : []
   const catalog        = view === 'catalog'  ? await getGlobalCatalog(query, sort) : []
   const aiFeed         = view === 'ai'       ? await getNormalizationFeed() : []
+  const aiService      = view === 'ai'       ? await getAiServiceStatus() : null
 
   return (
     <div className="min-h-svh bg-white pb-20 font-sans selection:bg-zinc-900 selection:text-white">
@@ -120,6 +123,7 @@ export default async function AdminPage({
               </div>
               <h2 className="text-xs font-black uppercase tracking-[0.2em] text-zinc-900 italic">AI Roaster Cleanup</h2>
             </header>
+            <CloudflareAi status={aiService} />
             <div className="rounded-[2.5rem] border border-zinc-100 bg-white overflow-hidden shadow-sm divide-y divide-zinc-50">
               {aiFeed.length > 0 ? (
                 aiFeed.map((log) => (

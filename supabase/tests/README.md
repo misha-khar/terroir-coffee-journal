@@ -10,6 +10,7 @@ Shows that a migration changes database access only where intended.
 | `brews.sql` | Brew history: who can read and write, ownership, value limits, and what happens to brews when a coffee or account is deleted. Run it on `qa_after`. |
 | `connector.sql` | The data API refuses the Claude connector's sign-ins and nobody else's |
 | `limits.sql` | Accounts waiting for approval can't write, users can't write the shared tables, size limits, and the AI and support limits. Run it on `qa_after`; prints OK or fails. |
+| `cloudflare_ai.sql` | The Cloudflare AI setting and service log: server only, allowed values, 30-day clean-up and the weekly summary. Run it on `qa_after`; prints OK or fails. |
 | `open_signups.sql` | Who is let in without approval and when the daily number runs out, blocking, storage limits, and the Standard AI allowance. Run it on `qa_after`; prints OK or fails. |
 | `run_checks.sh` | Builds "before" and "after" databases, applies the new migrations to "after" as `db_owner`, and diffs the results. |
 
